@@ -12,21 +12,22 @@ delivered in five bounded stages: make the opt-in path non-overclaiming (lease,
 usage, evidence), add durable attempt attribution and bounded selection, add
 operator visibility, add isolated mutating execution, and only then record a
 benefit measurement. Every stage keeps single-agent and serial behavior as the
-default; stages 002–005 require the operator decisions recorded in the PRD.
+default; stages 003–005 require the operator decisions recorded in the PRD.
 
 Date: 2026-11-23
-Status: **MAOP-001 AUTHORIZED; MAOP-002–MAOP-005 remain unauthorized.**
+Status: **MAOP-002 AUTHORIZED; MAOP-003–MAOP-005 remain unauthorized.**
 Authorized by the operator (Tom Tran, designated approver) on 2026-12-07 for
-MAOP-001 only: leased, attributed, durable analysis-only orchestration at `N=1`.
-See [MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md).
+MAOP-002 only: durable attempt attribution and bounded, non-mutating analysis
+selection at `sop run --parallel-units N`, default `N=1`.
+See [MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md).
 Requirements:
 [PRD-MULTI-AGENT-ORCHESTRATION.md](../requirements/PRD-MULTI-AGENT-ORCHESTRATION.md).
 Architecture: [multi-agent-orchestration.md](../architecture/multi-agent-orchestration.md).
 Review evidence:
 [PRD-MULTI-AGENT-ORCHESTRATION-REVIEW](PRD-MULTI-AGENT-ORCHESTRATION-REVIEW/).
-Baseline: `main` @ `7dcc544b`, 2026-12-07 (MAOP-001 authorization). The MAO-relevant
-code paths are unchanged since the `2462bdc1` review baseline; see the
-authorization record for the path-scoped verification.
+Baseline: `main` @ `97e3fa70`, 2026-12-07 (MAOP-002 authorization). MAOP-001 is
+merged as `bc50f333`; see the MAOP-002 authorization record for the baseline and
+decision evidence.
 
 ## Assumptions
 
@@ -42,11 +43,12 @@ authorization record for the path-scoped verification.
   does not use `Store.Save`'s delete-and-reinsert path.
 - The adoption gate's current REJECT is a safety/cost result, not evidence that
   concurrency lacks benefit. No stage flips a default on an unmeasured dimension.
-- Operator decisions D1–D13 in PRD §15 are unresolved unless marked resolved. D3
-  (additive columns), D4 (one process with N slots), and D11 (graph seam) are
-  resolved. D11 selects the **assignment graph inside `sop orchestrate`**; `sop run`
-  stays serial and gains no concurrency flag. Stage 001 may proceed without any
-  decision because it only makes an existing opt-in path non-overclaiming.
+- Operator decisions: MAOP-002's D1, D12, D13, D14 and F7 are approved; D2–D10,
+  D15 and D16 are confirmed as recorded in the MAOP-002 authorization record. D3,
+  D4 and D11 are resolved. D11 keeps the **assignment graph** as the concurrency
+  seam; D1's operator surface is `sop run --parallel-units N` for analysis-only
+  `N>1`, while the lifecycle graph stays serial. D5, D9 and D10 remain deferred;
+  MAOP-003–MAOP-005 remain unauthorized.
 
 ## Capability inventory
 
@@ -62,6 +64,9 @@ authorization record for the path-scoped verification.
 | Adoption gate                                  | EXISTS (REJECT)        | `internal/orchadopt/orchadopt.go`; `sop gate orchestration`                                                             |
 | Serial dependency-aware graph driver           | EXISTS                 | `internal/cli/drive.go` (`driveGraph`); `internal/scheduler`                                                            |
 | Bounded per-task worktree runner               | PARTIAL (unwired)      | `internal/parallel/parallel.go`; `docs/specs/EXECUTION.md` §8                                                           |
+| Durable attempt attribution                    | EXISTS                 | `internal/store/sqlite.go` schema 8; `domain.Attempt`; `Store.AppendAttempt`                                            |
+| Shared eligibility and read-only batch         | EXISTS                 | `internal/domain/selection.go` (`EligibleTasks`); `scheduler.NextBatch`; `parallel.Select`                              |
+| Bounded analysis waves                         | EXISTS (analysis-only) | `internal/cli/analysis_waves.go`; `sop run --parallel-units N`; `docs/specs/EXECUTION.md` §8                            |
 | Execution lease                                | EXISTS (default off)   | `internal/executionlease/lease.go`; `internal/cli/drive.go`                                                             |
 | Durable run and trace                          | PARTIAL                | `internal/run`; `internal/runtrace`; orchestration producers have no production caller                                  |
 | Per-worker usage accounting on the opt-in path | MISSING                | `internal/cli/orchestrate.go` passes `context.Background()`; `internal/perf/budget.go` fails closed without a collector |
@@ -252,6 +257,8 @@ must be reconciled before MAOP-004.
 - `TestSelectionPredicateIsShared`
 - `TestEffectiveActiveWorkersClampsToMaxWorkers`
 - `TestRunParallelUnitsAnalysisIsNonMutating`
+- `TestRunParallelUnitsDoesNotRepeatProcessedUnits`
+- `TestAnalysisAttemptNumberDoesNotCollideWithLifecycle`
 - `TestRunParallelUnitsRequiresOptInAndRequiredLease`
 - `TestRunParallelUnitsRecordsBudgetExhaustion`
 - `TestDriveAnalysisWavesCancellationIsRecordedAndReadOnly`
