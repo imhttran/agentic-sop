@@ -25,6 +25,7 @@ import (
 	"github.com/imhttran/agentic-sop/internal/recovery"
 	"github.com/imhttran/agentic-sop/internal/redact"
 	"github.com/imhttran/agentic-sop/internal/resume"
+	"github.com/imhttran/agentic-sop/internal/toolharness"
 )
 
 // Version is the CLI version reported by the version command.
@@ -52,6 +53,10 @@ const (
 type deps struct {
 	getwd    func() (string, error)
 	newAgent func(harness, provider, model, class string) (agent.Agent, error)
+	// newWorkerAgent builds a worker agent bound to an explicit root and primary
+	// root mode. It is the per-worker seam MAOP-004B uses; when it is nil, a caller
+	// that needs a bound worker must fail closed (never share a writable agent).
+	newWorkerAgent func(harness, provider, model, class, root string, mode toolharness.RootMode) (agent.Agent, error)
 	// setCargoAgentTool carries the project's cargo.agent_tool permission into the
 	// tool-harness agent factory. It is a setter because the factory is built before
 	// the project configuration is loaded; tests that inject newAgent leave it nil.
@@ -165,91 +170,96 @@ type deps struct {
 
 func defaultDeps() deps {
 	var cargoAgentTool bool
-	d := deps{
-		getwd:            os.Getwd,
-		requireIsolation: true,
-		newAgent: func(harness, provider, model, class string) (agent.Agent, error) {
-			// This is the composition root: it resolves the effective
-			// harness/provider pair the same way the startup summary does, then
-			// builds the matching agent. Environment keeps the highest precedence.
-			h, _ := agent.EffectiveHarness(harness)
-			p, _ := agent.EffectiveProvider(provider)
-			if h == agent.HarnessTool && p == agent.ProviderOllama {
-				// The native path: the Ollama tool loop runs in-process against
-				// the working tree, with all capabilities (including IMPLEMENT and
-				// FIX). SOP remains the workflow authority; the loop owns only
-				// tool-bounded execution.
-				dir, _ := os.Getwd()
+	// build is the single composition root. root=="" keeps the process working
+	// directory; mode=="" keeps the historical read-write primary root. A bound
+	// worker passes its own root and RootReadOnly so it never shares the primary
+	// working directory.
+	build := func(harness, provider, model, class, root string, mode toolharness.RootMode) (agent.Agent, error) {
+		// Resolve the effective harness/provider pair the same way the startup
+		// summary does, then build the matching agent. Environment keeps the
+		// highest precedence. A bound worker supplies its own root.
+		h, _ := agent.EffectiveHarness(harness)
+		p, _ := agent.EffectiveProvider(provider)
+		dir := strings.TrimSpace(root)
+		if dir == "" {
+			dir, _ = os.Getwd()
+		}
+		if h == agent.HarnessTool && p == agent.ProviderOllama {
+			// The native path: the Ollama tool loop runs in-process against
+			// the working tree, with all capabilities (including IMPLEMENT and
+			// FIX). SOP remains the workflow authority; the loop owns only
+			// tool-bounded execution.
+			policy, err := redactionPolicyFromProject(dir)
+			if err != nil {
+				return nil, err
+			}
+			a, err := ollamaagent.NativeAgentFromEnvWithPolicyAt(model, cargoAgentTool, policy, root, mode)
+			if err != nil {
+				return nil, err
+			}
+			return agent.NewChecked(a), nil
+		}
+		if h == agent.HarnessTool && p == agent.ProviderMLX {
+			// The governed oMLX path is opt-in. When enabled, the same bounded
+			// tool loop the native Ollama harness uses drives the MLX/oMLX
+			// OpenAI-compatible endpoint, so IMPLEMENT and FIX run through the
+			// existing controlled tools rather than the text-only transport.
+			// When disabled, the existing text-only MLX path below is unchanged.
+			on, err := agent.MLXToolLoopEnabled()
+			if err != nil {
+				return nil, err
+			}
+			if on {
 				policy, err := redactionPolicyFromProject(dir)
 				if err != nil {
 					return nil, err
 				}
-				a, err := ollamaagent.NativeAgentFromEnvWithPolicy(model, cargoAgentTool, policy)
-				if err != nil {
-					return nil, err
-				}
-				return agent.NewChecked(a), nil
-			}
-			if h == agent.HarnessTool && p == agent.ProviderMLX {
-				// The governed oMLX path is opt-in. When enabled, the same bounded
-				// tool loop the native Ollama harness uses drives the MLX/oMLX
-				// OpenAI-compatible endpoint, so IMPLEMENT and FIX run through the
-				// existing controlled tools rather than the text-only transport.
-				// When disabled, the existing text-only MLX path below is unchanged.
-				on, err := agent.MLXToolLoopEnabled()
-				if err != nil {
-					return nil, err
-				}
-				if on {
-					dir, err := os.Getwd()
-					if err != nil {
-						return nil, err
-					}
-					policy, err := redactionPolicyFromProject(dir)
-					if err != nil {
-						return nil, err
-					}
-					a, err := ollamaagent.NativeOMLXAgentFromEnvWithPolicy(model, cargoAgentTool, policy)
-					if err != nil {
-						return nil, err
-					}
-					return agent.NewChecked(agent.NewRedacted(a, policy)), nil
-				}
-				// Flag off: fall through to the existing text-only MLX transport
-				// built by agent.FromConfig below, exactly as before this change.
-			}
-			if p == agent.ProviderOpenAICompatible {
-				// The generic OpenAI-compatible provider owns its endpoint with the
-				// documented precedence environment > configuration > default. The
-				// agent layer resolves the environment and default tiers; the
-				// composition root adds the project-configuration tier, which the
-				// factory cannot otherwise see (the agent layer cannot import
-				// internal/config). It never substitutes another provider.
-				dir, _ := os.Getwd()
-				policy, err := redactionPolicyFromProject(dir)
-				if err != nil {
-					return nil, err
-				}
-				endpoint, key := openAICompatibleRouteFor(dir, class)
-				a, err := agent.NewOpenAICompatibleExecutionWithKey(endpoint, model, key)
+				a, err := ollamaagent.NativeOMLXAgentFromEnvWithPolicyAt(model, cargoAgentTool, policy, root, mode)
 				if err != nil {
 					return nil, err
 				}
 				return agent.NewChecked(agent.NewRedacted(a, policy)), nil
 			}
-			dir, _ := os.Getwd()
+			// Flag off: fall through to the existing text-only MLX transport
+			// built by agent.FromConfig below, exactly as before this change.
+		}
+		if p == agent.ProviderOpenAICompatible {
+			// The generic OpenAI-compatible provider owns its endpoint with the
+			// documented precedence environment > configuration > default. The
+			// agent layer resolves the environment and default tiers; the
+			// composition root adds the project-configuration tier, which the
+			// factory cannot otherwise see (the agent layer cannot import
+			// internal/config). It never substitutes another provider.
 			policy, err := redactionPolicyFromProject(dir)
 			if err != nil {
 				return nil, err
 			}
-			a, err := agent.FromConfig(provider, model)
+			endpoint, key := openAICompatibleRouteFor(dir, class)
+			a, err := agent.NewOpenAICompatibleExecutionWithKey(endpoint, model, key)
 			if err != nil {
 				return nil, err
 			}
-			if c, ok := a.(*agent.CommandAgent); ok {
-				a = c.WithClass(class)
-			}
 			return agent.NewChecked(agent.NewRedacted(a, policy)), nil
+		}
+		policy, err := redactionPolicyFromProject(dir)
+		if err != nil {
+			return nil, err
+		}
+		a, err := agent.FromConfig(provider, model)
+		if err != nil {
+			return nil, err
+		}
+		if c, ok := a.(*agent.CommandAgent); ok {
+			a = c.WithClass(class)
+		}
+		return agent.NewChecked(agent.NewRedacted(a, policy)), nil
+	}
+	d := deps{
+		getwd:            os.Getwd,
+		requireIsolation: true,
+		newWorkerAgent:   build,
+		newAgent: func(harness, provider, model, class string) (agent.Agent, error) {
+			return build(harness, provider, model, class, "", "")
 		},
 		newResources: func(dir string) (resume.Observer, error) {
 			return &gitHubResources{branches: git.New(dir), prs: github.NewCommandClient(dir)}, nil

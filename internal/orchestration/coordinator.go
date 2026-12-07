@@ -70,6 +70,7 @@ package orchestration
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sort"
 	"sync"
 
@@ -123,6 +124,10 @@ const (
 	// assignment set (too many assignments, distinct workers, or active workers)
 	// before any worker executed. No partial dispatch occurred.
 	FailureBudget FailureCode = "budget_exceeded"
+	// FailurePanic: a worker panicked during execution. It is recovered at the
+	// worker boundary, recorded as an explicit failure, and never discards sibling
+	// outcomes.
+	FailurePanic FailureCode = "panic"
 )
 
 // ExecutionPolicy is the caller-supplied, provider-neutral execution policy.
@@ -223,13 +228,29 @@ func (r ExecutionReport) Succeeded() bool {
 // interface and the ORCH-002 value types; it holds no provider handle, no
 // filesystem handle, and no workflow-state handle.
 type Coordinator struct {
-	agent agent.Agent
+	agent   agent.Agent
+	factory AgentFactory
 }
 
-// NewCoordinator builds a coordinator backed by the given agent. A nil agent is
+// AgentFactory builds the agent for one work unit. It lets each worker run with
+// its own agent, harness, undo registry, and root instead of sharing one. A
+// factory error yields an explicit FailureNoAgent outcome; it never falls back to
+// a shared agent.
+type AgentFactory interface {
+	New(ctx context.Context, unit WorkUnit) (agent.Agent, error)
+}
+
+// NewCoordinator builds a coordinator backed by one fixed agent. A nil agent is
 // allowed: every assignment then yields an explicit FailureNoAgent outcome,
-// never a silent success.
+// never a silent success. It is the compatibility adapter for existing callers.
 func NewCoordinator(a agent.Agent) *Coordinator { return &Coordinator{agent: a} }
+
+// NewCoordinatorWithFactory builds a coordinator that creates a fresh agent for
+// each assignment. A nil factory behaves like a nil fixed agent: an explicit
+// FailureNoAgent, never a silent success or a shared fallback.
+func NewCoordinatorWithFactory(f AgentFactory) *Coordinator {
+	return &Coordinator{factory: f}
+}
 
 // assignmentWorker is the minimal execution dependency the coordinator needs: an
 // object that can Assign a WorkAssignment through the agent boundary. The
@@ -244,12 +265,25 @@ type assignmentWorker interface {
 // coordinator introduces no second execution path to the agent. When that
 // adapter cannot be constructed (no agent) an explicit no-agent outcome is
 // produced by runOne instead.
-func (c *Coordinator) workerFor(a WorkAssignment) assignmentWorker {
-	if c == nil || c.agent == nil {
-		return nil
+func (c *Coordinator) workerFor(ctx context.Context, a WorkAssignment) (assignmentWorker, error) {
+	if c == nil {
+		return nil, nil
 	}
 	unit := WorkUnit{TaskID: a.TaskID, Capability: a.Capability}
-	return NewWorkerAdapter(unit, c.agent, a)
+	if c.factory != nil {
+		workerAgent, err := c.factory.New(ctx, unit)
+		if err != nil {
+			return nil, err
+		}
+		if workerAgent == nil {
+			return nil, nil
+		}
+		return NewWorkerAdapter(unit, workerAgent, a), nil
+	}
+	if c.agent == nil {
+		return nil, nil
+	}
+	return NewWorkerAdapter(unit, c.agent, a), nil
 }
 
 // Run executes assignments under the policy and returns an aggregated report.
@@ -465,12 +499,29 @@ func (c *Coordinator) runParallel(ctx context.Context, policy ExecutionPolicy, a
 // runOne executes a single assignment: it validates the assignment first, runs
 // it through the agent boundary, and validates the result. Each distinct failure
 // maps to its own stable FailureCode; no path yields a silent success.
-func (c *Coordinator) runOne(ctx context.Context, a WorkAssignment) AssignmentOutcome {
-	outcome := AssignmentOutcome{
+func (c *Coordinator) runOne(ctx context.Context, a WorkAssignment) (outcome AssignmentOutcome) {
+	outcome = AssignmentOutcome{
 		AssignmentID: a.AssignmentID,
 		TaskID:       a.TaskID,
 		Capability:   a.Capability,
 	}
+
+	// Recover at the worker boundary: a panic is recorded as an explicit failure
+	// and never takes down the process or discards sibling outcomes. The result is
+	// cleared, so a panicking worker can never leave a partial claim.
+	defer func() {
+		if r := recover(); r != nil {
+			outcome.Result = WorkResult{}
+			outcome.Failure = FailurePanic
+			outcome.Err = fmt.Errorf("worker panic: %v", r)
+		}
+	}()
+
+	// Each worker gets its own cancellation context derived from the run context,
+	// so one worker's cancellation cannot affect a sibling.
+	workerCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	ctx = workerCtx
 
 	// An invalid assignment never reaches the agent.
 	if err := ValidateAssignment(a); err != nil {
@@ -479,7 +530,15 @@ func (c *Coordinator) runOne(ctx context.Context, a WorkAssignment) AssignmentOu
 		return outcome
 	}
 
-	worker := c.workerFor(a)
+	worker, err := c.workerFor(ctx, a)
+	if err != nil {
+		// A factory failure (for example a workspace or read-only harness that
+		// cannot be established) is explicit. There is no fallback to a shared
+		// writable agent.
+		outcome.Failure = FailureNoAgent
+		outcome.Err = err
+		return outcome
+	}
 	if worker == nil {
 		outcome.Failure = FailureNoAgent
 		outcome.Err = errors.New("coordinator has no agent configured")
@@ -492,16 +551,16 @@ func (c *Coordinator) runOne(ctx context.Context, a WorkAssignment) AssignmentOu
 		return outcome
 	}
 
-	result, err := worker.Assign(ctx, a)
-	if err != nil {
+	result, assignErr := worker.Assign(ctx, a)
+	if assignErr != nil {
 		// Distinguish context cancellation from a genuine transport failure.
-		if ctx.Err() != nil || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		if ctx.Err() != nil || errors.Is(assignErr, context.Canceled) || errors.Is(assignErr, context.DeadlineExceeded) {
 			outcome.Failure = FailureCancelled
-			outcome.Err = err
+			outcome.Err = assignErr
 			return outcome
 		}
 		outcome.Failure = FailureTransport
-		outcome.Err = err
+		outcome.Err = assignErr
 		return outcome
 	}
 

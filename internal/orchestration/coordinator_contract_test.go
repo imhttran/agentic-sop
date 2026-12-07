@@ -57,6 +57,7 @@ func TestCoordinatorSourceImportsOnlyAgentAndStdlib(t *testing.T) {
 	allowed := map[string]bool{
 		"context": true,
 		"errors":  true,
+		"fmt":     true, // formats a recovered panic value into a typed failure
 		"sort":    true,
 		"sync":    true,
 		"github.com/imhttran/agentic-sop/internal/agent": true,

@@ -19,6 +19,7 @@ import (
 	"github.com/imhttran/agentic-sop/internal/resume"
 	"github.com/imhttran/agentic-sop/internal/review"
 	"github.com/imhttran/agentic-sop/internal/store"
+	"github.com/imhttran/agentic-sop/internal/toolharness"
 )
 
 // stateExists reports whether a file exists, for test assertions.
@@ -42,6 +43,12 @@ func runCLIWithAgent(t *testing.T, dir string, a agent.Agent, args ...string) (c
 	d := deps{
 		getwd: func() (string, error) { return dir, nil },
 		newAgent: func(_, _, _, _ string) (agent.Agent, error) {
+			if a == nil {
+				return nil, errors.New("no agent configured")
+			}
+			return a, nil
+		},
+		newWorkerAgent: func(_, _, _, _, _ string, _ toolharness.RootMode) (agent.Agent, error) {
 			if a == nil {
 				return nil, errors.New("no agent configured")
 			}
@@ -703,6 +710,12 @@ func runInjectedCLI(t *testing.T, dir, diff string, a agent.Agent, args ...strin
 	d := deps{
 		getwd: func() (string, error) { return dir, nil },
 		newAgent: func(string, string, string, string) (agent.Agent, error) {
+			if a == nil {
+				return nil, errors.New("no agent configured")
+			}
+			return a, nil
+		},
+		newWorkerAgent: func(string, string, string, string, string, toolharness.RootMode) (agent.Agent, error) {
 			if a == nil {
 				return nil, errors.New("no agent configured")
 			}

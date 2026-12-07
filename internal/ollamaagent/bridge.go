@@ -10,6 +10,7 @@ import (
 
 	"github.com/imhttran/agentic-sop/internal/agent"
 	"github.com/imhttran/agentic-sop/internal/redact"
+	"github.com/imhttran/agentic-sop/internal/toolharness"
 )
 
 // NativeAgent is the in-process form of the Ollama tool harness: it satisfies
@@ -66,12 +67,22 @@ func NativeAgentFromEnv(configuredModel string, cargoAgentToolEnabled bool) (*Na
 // model-input policy. The composition root resolves the project configuration
 // and external inventory; the agent layer receives only the resulting policy.
 func NativeAgentFromEnvWithPolicy(configuredModel string, cargoAgentToolEnabled bool, policy redact.Policy) (*NativeAgent, error) {
+	return NativeAgentFromEnvWithPolicyAt(configuredModel, cargoAgentToolEnabled, policy, "", "")
+}
+
+// NativeAgentFromEnvWithPolicyAt is NativeAgentFromEnvWithPolicy with an
+// explicit worker root and primary-root mode. An empty root keeps the process
+// working directory, and an empty mode keeps the historical read-write primary
+// root. It lets an orchestration worker bind to its own read-only workspace
+// without changing the process working directory.
+func NativeAgentFromEnvWithPolicyAt(configuredModel string, cargoAgentToolEnabled bool, policy redact.Policy, root string, primaryMode toolharness.RootMode) (*NativeAgent, error) {
 	cfg, err := ConfigFromEnv()
 	if err != nil {
 		return nil, err
 	}
 	cfg.CargoAgentToolEnabled = cargoAgentToolEnabled
 	cfg.Redaction = policy
+	cfg.PrimaryRootMode = primaryMode
 	if model := strings.TrimSpace(os.Getenv(agent.EnvAgentModel)); model != "" {
 		cfg.Model = model
 	} else if strings.TrimSpace(os.Getenv(agent.EnvOllamaModel)) == "" {
@@ -79,8 +90,16 @@ func NativeAgentFromEnvWithPolicy(configuredModel string, cargoAgentToolEnabled 
 			cfg.Model = model
 		}
 	}
-	root, err := os.Getwd()
-	if err != nil {
+	if strings.TrimSpace(root) == "" {
+		root, err = os.Getwd()
+		if err != nil {
+			return nil, err
+		}
+	}
+	// Establish the primary-root profile through the fail-closed constructor: an
+	// invalid or unenforceable mode (for example an empty read-only root) is an
+	// error, never a silent read-write agent.
+	if _, err := toolharness.NewChecked(root, toolharness.Config{PrimaryRootMode: cfg.PrimaryRootMode}, nil); err != nil {
 		return nil, err
 	}
 	return NewNativeAgent(cfg, root, os.Stderr), nil
@@ -92,6 +111,14 @@ func NativeAgentFromEnvWithPolicy(configuredModel string, cargoAgentToolEnabled 
 // The resulting agent advertises the full capability set because it executes
 // through the same controlled tool loop as the native Ollama harness.
 func NativeOMLXAgentFromEnvWithPolicy(configuredModel string, cargoAgentToolEnabled bool, policy redact.Policy) (*NativeAgent, error) {
+	return NativeOMLXAgentFromEnvWithPolicyAt(configuredModel, cargoAgentToolEnabled, policy, "", "")
+}
+
+// NativeOMLXAgentFromEnvWithPolicyAt is the oMLX variant of
+// NativeAgentFromEnvWithPolicyAt: an explicit worker root and primary-root mode,
+// with the process working directory and read-write default preserved when they
+// are empty.
+func NativeOMLXAgentFromEnvWithPolicyAt(configuredModel string, cargoAgentToolEnabled bool, policy redact.Policy, root string, primaryMode toolharness.RootMode) (*NativeAgent, error) {
 	cfg, err := ConfigFromEnv()
 	if err != nil {
 		return nil, err
@@ -100,6 +127,7 @@ func NativeOMLXAgentFromEnvWithPolicy(configuredModel string, cargoAgentToolEnab
 	cfg.ModelEnv = agent.EnvMLXModel
 	cfg.CargoAgentToolEnabled = cargoAgentToolEnabled
 	cfg.Redaction = policy
+	cfg.PrimaryRootMode = primaryMode
 	cfg.BaseURL = strings.TrimRight(strings.TrimSpace(os.Getenv(agent.EnvMLXBaseURL)), "/")
 	if cfg.BaseURL == "" {
 		cfg.BaseURL = defaultOMLXBaseURL
@@ -126,8 +154,13 @@ func NativeOMLXAgentFromEnvWithPolicy(configuredModel string, cargoAgentToolEnab
 	if strings.TrimSpace(cfg.Model) == "" {
 		return nil, fmt.Errorf("mlx: model is required (set %s or agent.model)", agent.EnvMLXModel)
 	}
-	root, err := os.Getwd()
-	if err != nil {
+	if strings.TrimSpace(root) == "" {
+		root, err = os.Getwd()
+		if err != nil {
+			return nil, err
+		}
+	}
+	if _, err := toolharness.NewChecked(root, toolharness.Config{PrimaryRootMode: cfg.PrimaryRootMode}, nil); err != nil {
 		return nil, err
 	}
 	return NewNativeOMLXAgent(cfg, root, os.Stderr), nil

@@ -389,6 +389,21 @@ func (a *Adapter) Commit(ctx context.Context, message string) error {
 // AddWorktree creates a linked worktree at path on a new branch, so parallel
 // work can proceed in an isolated directory. It refuses an invalid branch name
 // and never forces an existing worktree.
+// DeleteBranch deletes a local branch. It is used to clean up the synthetic
+// branch a per-worker analysis worktree created; analysis workers never commit,
+// so the branch is always merged into HEAD. It validates the name and uses the
+// safe (non-forced) delete, so an unexpected commit is preserved rather than
+// discarded.
+func (a *Adapter) DeleteBranch(ctx context.Context, branch string) error {
+	if err := a.validateBranch(ctx, branch); err != nil {
+		return err
+	}
+	if _, err := run(ctx, a.dir, "branch", "-d", branch); err != nil {
+		return fmt.Errorf("delete branch %s: %w", branch, err)
+	}
+	return nil
+}
+
 func (a *Adapter) AddWorktree(ctx context.Context, path, branch string) error {
 	if err := a.validateBranch(ctx, branch); err != nil {
 		return err
