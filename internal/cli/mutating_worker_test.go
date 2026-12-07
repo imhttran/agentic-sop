@@ -16,6 +16,7 @@ import (
 	"github.com/imhttran/agentic-sop/internal/approval"
 	"github.com/imhttran/agentic-sop/internal/config"
 	"github.com/imhttran/agentic-sop/internal/domain"
+	"github.com/imhttran/agentic-sop/internal/ragclient"
 	runpkg "github.com/imhttran/agentic-sop/internal/run"
 	"github.com/imhttran/agentic-sop/internal/store"
 )
@@ -298,5 +299,21 @@ func TestParkedTaskDoesNotSatisfyDependants(t *testing.T) {
 	unmet, satisfied := dependant.ResolveDependencies(map[string]*domain.Task{"T001": parked, "T002": dependant})
 	if satisfied || len(unmet) != 1 || unmet[0].TaskID != "T001" {
 		t.Fatalf("unmet=%+v satisfied=%v, want the parked task still blocking", unmet, satisfied)
+	}
+}
+
+func TestVerifiedEvidenceTextIncludesRequiredEvidence(t *testing.T) {
+	cfg := config.Config{RAG: config.RAGConfig{
+		Enabled: true, Executable: "/bin/true", Corpus: "docs",
+		AllowedCorpora: []string{"docs"}, TopK: 5, ContextBudgetBytes: 4096,
+	}}
+	d := deps{ragAttempt: attemptRetrieval{
+		Attempted: true,
+		Corpus:    "docs",
+		Evidence:  []ragclient.Evidence{{Corpus: "docs", Source: "guide.md", Text: "EVIDENCE-TEXT"}},
+	}}
+	got := verifiedEvidenceText(cfg, d)
+	if !strings.Contains(got, "EVIDENCE-TEXT") {
+		t.Fatalf("verified evidence not included: %q", got)
 	}
 }

@@ -39,6 +39,9 @@ type CommandAgent struct {
 	// timeout bounds one invocation; maxOutput bounds retained stdout.
 	timeout   time.Duration
 	maxOutput int
+	// dir is the command's working directory. Empty keeps the process working
+	// directory, which is the historical behavior.
+	dir string
 }
 
 // EnvSelectedClass names the variable set in the command's environment to the
@@ -51,6 +54,15 @@ const EnvSelectedClass = "SOP_SELECTED_CLASS"
 func (a *CommandAgent) WithClass(class string) *CommandAgent {
 	c := *a
 	c.class = class
+	return &c
+}
+
+// WithDir returns a copy of a that runs its command in dir. An empty dir keeps
+// the process working directory, so existing callers are unchanged. It is how a
+// per-worker agent is bound to an isolated workspace.
+func (a *CommandAgent) WithDir(dir string) *CommandAgent {
+	c := *a
+	c.dir = strings.TrimSpace(dir)
 	return &c
 }
 
@@ -102,6 +114,9 @@ func (a *CommandAgent) Generate(ctx context.Context, request Request) (Response,
 	defer cancel()
 
 	cmd := exec.CommandContext(runCtx, "sh", "-c", a.command)
+	if a.dir != "" {
+		cmd.Dir = a.dir
+	}
 	cmd.Stdin = bytes.NewReader(payload)
 	cmd.SysProcAttr = sysProcAttrKill()
 	cmd.Cancel = func() error {
