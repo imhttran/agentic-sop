@@ -104,6 +104,10 @@ type Config struct {
 	// Roots are additional task-authorized repository roots (read-only unless a
 	// root is explicitly read-write). They come from trusted configuration/input.
 	Roots []toolharness.Root
+	// PrimaryRootMode selects the write policy of the primary root. The zero value
+	// preserves the historical read-write root; RootReadOnly makes it read-only for
+	// an analysis worker bound to its own workspace.
+	PrimaryRootMode toolharness.RootMode
 	// CommandEvidencePath, when set, receives captured command evidence as JSONL.
 	CommandEvidencePath string
 	// CargoAgentToolEnabled carries the project's cargo.agent_tool permission into

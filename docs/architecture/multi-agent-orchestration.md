@@ -248,7 +248,7 @@ Properties:
 
 | Work type                    | Workspace                        | Agent/harness  | Write scope               |
 | ---------------------------- | -------------------------------- | -------------- | ------------------------- |
-| Non-mutating analysis        | Shared root under `RootReadOnly` | One per worker | Deny-all                  |
+| Non-mutating analysis        | Distinct per-worker worktree under `RootReadOnly` | One per worker | Deny-all |
 | Non-mutating with build/test | Own Git worktree                 | One per worker | Deny-all                  |
 | Mutating implementation      | Own Git worktree                 | One per worker | Declared, proven-disjoint |
 

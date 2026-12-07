@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/imhttran/agentic-sop/internal/agent"
@@ -28,7 +27,7 @@ import (
 // implementation task complete, and never writes through Store.Save.
 //
 // N=1 never reaches this function; it keeps the existing serial lifecycle path.
-func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a agent.Agent, st graphStore, planID string, requested, maxTasks int, stdout, stderr io.Writer) int {
+func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a agent.Agent, d deps, st graphStore, planID string, requested, maxTasks int, stdout, stderr io.Writer) int {
 	budget := orchestrationBudget(cfg)
 	resolvedBudget := budget.ResolveEffective()
 	policy := orchestrationExecutionPolicy(cfg)
@@ -123,11 +122,34 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 
 		wave++
 		start := time.Now().UTC()
-		adapter := newAnalysisResponseAdapter(a, filtered)
-		ev, orchErr := orchestration.Orchestrate(usageCtx, adapter, analysisOrchestrateRequest(cfg, planID, orchestration.RepositoryIdentity{Revision: revision}, filtered, size, policy))
-		end := time.Now().UTC()
 
-		failed := recordAnalysisAttempts(st, cfg, planID, filtered, ev, adapter.contents(), orchErr, start, end, stderr)
+		needsWorkspace, err := analysisWorkerUsesFilesystem(cfg)
+		if err != nil {
+			fmt.Fprintf(stderr, "run: resolve analysis worker profile: %v\n", err)
+			return exitError
+		}
+		content := newAnalysisContent()
+		session := newAnalysisWorkspaceSession(dir, wave)
+		if !needsWorkspace {
+			// Text-only providers never open a working directory; no workspace is
+			// provisioned. Each worker still gets a fresh agent instance.
+			session = nil
+		}
+		factory := &analysisAgentFactory{
+			d:              d,
+			cfg:            cfg,
+			tasks:          taskIndex(filtered),
+			content:        content,
+			session:        session,
+			needsWorkspace: needsWorkspace,
+		}
+		ev, orchErr := orchestration.OrchestrateWithFactory(usageCtx, factory, analysisOrchestrateRequest(cfg, planID, orchestration.RepositoryIdentity{Revision: revision}, filtered, size, policy))
+		end := time.Now().UTC()
+		if session != nil {
+			session.Cleanup(stderr)
+		}
+
+		failed := recordAnalysisAttempts(st, cfg, planID, filtered, ev, content.contents(), orchErr, start, end, stderr)
 		for _, task := range filtered {
 			processed[task.ID] = true
 		}
@@ -330,18 +352,17 @@ func nextAnalysisAttemptNumber(task *domain.Task) int {
 // durable attribution. It never turns a truncation or empty response into
 // success.
 type analysisResponseAdapter struct {
-	inner  agent.Agent
-	byText map[string]string
-	mu     sync.Mutex
-	out    map[string]string
+	inner   agent.Agent
+	byText  map[string]string
+	content *analysisContent
 }
 
-func newAnalysisResponseAdapter(inner agent.Agent, tasks []*domain.Task) *analysisResponseAdapter {
+func newAnalysisResponseAdapter(inner agent.Agent, tasks []*domain.Task, content *analysisContent) *analysisResponseAdapter {
 	byText := make(map[string]string, len(tasks))
 	for _, task := range tasks {
 		byText[analysisTaskText(task)] = task.ID
 	}
-	return &analysisResponseAdapter{inner: inner, byText: byText, out: map[string]string{}}
+	return &analysisResponseAdapter{inner: inner, byText: byText, content: content}
 }
 
 func (a *analysisResponseAdapter) Generate(ctx context.Context, req agent.Request) (agent.Response, error) {
@@ -358,9 +379,7 @@ func (a *analysisResponseAdapter) Generate(ctx context.Context, req agent.Reques
 		content = resp.Outcome.Summary
 	}
 	if taskID != "" && content != "" {
-		a.mu.Lock()
-		a.out[taskID] = content
-		a.mu.Unlock()
+		a.content.set(taskID, content)
 	}
 	if resp.Outcome == nil && !resp.Truncated && strings.TrimSpace(resp.Content) != "" {
 		resp.Outcome = &agent.Outcome{Status: agent.OutcomeCompleted, Summary: firstAnalysisLine(resp.Content)}
@@ -369,13 +388,7 @@ func (a *analysisResponseAdapter) Generate(ctx context.Context, req agent.Reques
 }
 
 func (a *analysisResponseAdapter) contents() map[string]string {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	out := make(map[string]string, len(a.out))
-	for k, v := range a.out {
-		out[k] = v
-	}
-	return out
+	return a.content.contents()
 }
 
 func firstAnalysisLine(text string) string {

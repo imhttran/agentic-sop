@@ -184,6 +184,10 @@ separate implementation authorization for 004A only.
 
 ## 3. MAOP-004B — Worker composition and workspace binding
 
+**Status.** Implemented on `maop-004b-implementation`; pending merge. Boundary
+review: [`docs/reports/maop-004b-boundary-review.md`](../reports/maop-004b-boundary-review.md).
+004C–004D remain unauthorized.
+
 ### 3.1 Objective
 
 Give each concurrent worker its **own working directory** (not the shared primary

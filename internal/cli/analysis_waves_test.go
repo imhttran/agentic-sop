@@ -51,7 +51,7 @@ func TestRunParallelUnitsAnalysisIsNonMutating(t *testing.T) {
 	a := &analysisWaveAgent{}
 	code, stdout, stderr := runInjectedCLI(t, dir, "  \n", a, "run", "PLAN.md", "--parallel-units", "2")
 	if code != exitOK {
-		t.Fatalf("code=%d stderr=%s stdout=%s", code, stderr, stdout)
+		t.Fatalf("code=%d stderr=%s", code, stderr)
 	}
 	if a.count() != 2 {
 		t.Fatalf("agent calls = %d, want 2 (no repeated dispatch)", a.count())
@@ -209,7 +209,9 @@ func TestDriveAnalysisWavesCancellationIsRecordedAndReadOnly(t *testing.T) {
 	gitInitCommit(t, dir)
 	st := &waveStore{tasks: []*domain.Task{{ID: "T1", Status: domain.PLANNED, MaxAttempts: 3}}}
 	ctx, cancel := context.WithCancel(context.Background())
-	code := driveAnalysisWaves(ctx, dir, config.Config{}, cancellingAgent{cancel: cancel}, st, "plan-1", 2, 0, io.Discard, io.Discard)
+	ca := cancellingAgent{cancel: cancel}
+	d := deps{newAgent: func(string, string, string, string) (agent.Agent, error) { return ca, nil }}
+	code := driveAnalysisWaves(ctx, dir, config.Config{}, ca, d, st, "plan-1", 2, 0, io.Discard, io.Discard)
 	if code != exitError {
 		t.Fatalf("code=%d, want cancellation failure", code)
 	}

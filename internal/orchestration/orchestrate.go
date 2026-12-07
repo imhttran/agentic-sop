@@ -69,11 +69,24 @@ type OrchestrateEvidence struct {
 	Progress []ProgressRecord
 }
 
-// Orchestrate runs the bounded end-to-end multi-agent pipeline for one task and
-// returns its evidence. It is pure with respect to lifecycle state: it mutates
-// nothing, transitions nothing, and grants no authority. Identical inputs yield
-// identical evidence.
+// fixedAgentFactory adapts one fixed agent to AgentFactory for callers that do
+// not need per-worker agents (the compatibility path).
+type fixedAgentFactory struct{ a agent.Agent }
+
+func (f fixedAgentFactory) New(context.Context, WorkUnit) (agent.Agent, error) { return f.a, nil }
+
+// Orchestrate runs the bounded end-to-end multi-agent pipeline with one fixed
+// agent. It is the compatibility entry point; callers that need per-worker
+// agents use OrchestrateWithFactory. It is pure with respect to lifecycle state.
 func Orchestrate(ctx context.Context, a agent.Agent, req OrchestrateRequest) (OrchestrateEvidence, error) {
+	return OrchestrateWithFactory(ctx, fixedAgentFactory{a: a}, req)
+}
+
+// OrchestrateWithFactory runs the bounded end-to-end multi-agent pipeline and
+// builds a fresh agent per assignment through f. It is pure with respect to
+// lifecycle state: it mutates nothing, transitions nothing, and grants no
+// authority. A factory failure is an explicit FailureNoAgent outcome.
+func OrchestrateWithFactory(ctx context.Context, f AgentFactory, req OrchestrateRequest) (OrchestrateEvidence, error) {
 	decomposed, err := DecomposeWork(req.Decompose)
 	if err != nil {
 		return OrchestrateEvidence{}, err
@@ -91,7 +104,7 @@ func Orchestrate(ctx context.Context, a agent.Agent, req OrchestrateRequest) (Or
 		routes = append(routes, prepared.Route)
 	}
 
-	report := NewCoordinator(a).RunWithConflicts(ctx, req.Policy, req.Conflict, assignments)
+	report := NewCoordinatorWithFactory(f).RunWithConflicts(ctx, req.Policy, req.Conflict, assignments)
 	return OrchestrateEvidence{
 		Assignments: assignments,
 		Routes:      routes,

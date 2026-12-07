@@ -205,7 +205,7 @@ func runGraph(planArg string, maxTasks, parallelUnits int, stdout, stderr io.Wri
 			fmt.Fprintf(stderr, "run: %v\n", err)
 			return exitError
 		}
-		return driveAnalysisWaves(ctx, dir, cfg, a, st, prepared.PlanID, parallelUnits, maxTasks, stdout, stderr)
+		return driveAnalysisWaves(ctx, dir, cfg, a, d, st, prepared.PlanID, parallelUnits, maxTasks, stdout, stderr)
 	}
 
 	if !d.routingEnabled {

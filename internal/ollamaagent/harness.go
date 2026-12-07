@@ -274,6 +274,7 @@ func NewWithClient(cfg Config, root string, client chatClient) *Harness {
 		CommandTimeout:        cfg.CommandTimeout,
 		MaxOutputBytes:        cfg.MaxOutputBytes,
 		Roots:                 cfg.Roots,
+		PrimaryRootMode:       cfg.PrimaryRootMode,
 		CargoAgentToolEnabled: cfg.CargoAgentToolEnabled,
 	}
 	if ev := newEvidenceSink(cfg.CommandEvidencePath); ev != nil {
