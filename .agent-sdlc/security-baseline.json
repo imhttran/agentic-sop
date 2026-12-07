@@ -650,7 +650,7 @@
       "expires_at": "2027-03-31T00:00:00Z"
     },
     {
-      "fingerprint": "semgrep:3dcf22239e8d13ec5dcc3baab9b377f8f0e56ec5576ea07652217384910fea00",
+      "fingerprint": "semgrep:59a98617f75c37c5a521fa1fd4dfa1ced21ce9344ca52365744d8ff9c653d337",
       "rule_id": "dangerous-exec-command",
       "path": "internal/toolharness/harness.go",
       "reason": "Structurally controlled by mandatory isolation (M1+G3+G4, verified on macOS and Linux). Every model-reachable execution reaches this call only through execIsolated, which builds the OS sandbox and refuses when no backend can be built. The internal/archtest guard TestModelReachableExecIsIsolated fails if a bypass is introduced; re-review at expiry or if that guard changes.",
