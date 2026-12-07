@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/imhttran/agentic-sop/internal/agent"
@@ -14,6 +16,7 @@ import (
 	"github.com/imhttran/agentic-sop/internal/model"
 	"github.com/imhttran/agentic-sop/internal/orchestration"
 	"github.com/imhttran/agentic-sop/internal/perf"
+	"github.com/imhttran/agentic-sop/internal/redact"
 	"github.com/imhttran/agentic-sop/internal/scheduler"
 )
 
@@ -120,10 +123,11 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 
 		wave++
 		start := time.Now().UTC()
-		ev, orchErr := orchestration.Orchestrate(usageCtx, a, analysisOrchestrateRequest(cfg, planID, orchestration.RepositoryIdentity{Revision: revision}, filtered, size, policy))
+		adapter := newAnalysisResponseAdapter(a, filtered)
+		ev, orchErr := orchestration.Orchestrate(usageCtx, adapter, analysisOrchestrateRequest(cfg, planID, orchestration.RepositoryIdentity{Revision: revision}, filtered, size, policy))
 		end := time.Now().UTC()
 
-		failed := recordAnalysisAttempts(st, cfg, planID, filtered, ev, orchErr, start, end, stderr)
+		failed := recordAnalysisAttempts(st, cfg, planID, filtered, ev, adapter.contents(), orchErr, start, end, stderr)
 		for _, task := range filtered {
 			processed[task.ID] = true
 		}
@@ -180,7 +184,9 @@ func analysisOrchestrateRequest(cfg config.Config, planID string, revision orche
 func analysisTaskText(task *domain.Task) string {
 	var b strings.Builder
 	if task.Title != "" {
-		fmt.Fprintf(&b, "# %s\n\n", task.Title)
+		fmt.Fprintf(&b, "# %s — %s\n\n", task.ID, task.Title)
+	} else {
+		fmt.Fprintf(&b, "# %s\n\n", task.ID)
 	}
 	if task.Objective != "" {
 		b.WriteString(task.Objective)
@@ -211,7 +217,7 @@ const (
 	analysisAttemptBase = 1_000_000
 )
 
-func recordAnalysisAttempts(st graphStore, cfg config.Config, planID string, tasks []*domain.Task, ev orchestration.OrchestrateEvidence, orchErr error, started, finished time.Time, stderr io.Writer) bool {
+func recordAnalysisAttempts(st graphStore, cfg config.Config, planID string, tasks []*domain.Task, ev orchestration.OrchestrateEvidence, contentByTask map[string]string, orchErr error, started, finished time.Time, stderr io.Writer) bool {
 	failed := orchErr != nil
 	if orchErr != nil {
 		fmt.Fprintf(stderr, "run: analysis wave failed: %v\n", orchErr)
@@ -253,6 +259,7 @@ func recordAnalysisAttempts(st graphStore, cfg config.Config, planID string, tas
 			Number:      nextAnalysisAttemptNumber(task),
 			Status:      task.Status,
 			Reason:      "analysis-only " + outcome,
+			Output:      analysisOutput(contentByTask[task.ID], out.Result.Findings),
 			Timestamp:   finished,
 			Duration:    finished.Sub(started),
 			WorkflowID:  planID,
@@ -317,6 +324,85 @@ func nextAnalysisAttemptNumber(task *domain.Task) int {
 	return n
 }
 
+// analysisResponseAdapter adapts text-only provider responses (for example the
+// native Ollama/OpenAI-compatible Plan path) to the structured outcome contract
+// the assignment graph expects, while capturing the full analysis output for
+// durable attribution. It never turns a truncation or empty response into
+// success.
+type analysisResponseAdapter struct {
+	inner  agent.Agent
+	byText map[string]string
+	mu     sync.Mutex
+	out    map[string]string
+}
+
+func newAnalysisResponseAdapter(inner agent.Agent, tasks []*domain.Task) *analysisResponseAdapter {
+	byText := make(map[string]string, len(tasks))
+	for _, task := range tasks {
+		byText[analysisTaskText(task)] = task.ID
+	}
+	return &analysisResponseAdapter{inner: inner, byText: byText, out: map[string]string{}}
+}
+
+func (a *analysisResponseAdapter) Generate(ctx context.Context, req agent.Request) (agent.Response, error) {
+	resp, err := a.inner.Generate(ctx, req)
+	if err != nil {
+		return resp, err
+	}
+	taskID := a.byText[req.Task]
+	if taskID == "" {
+		taskID = a.byText[req.Input]
+	}
+	content := resp.Content
+	if content == "" && resp.Outcome != nil {
+		content = resp.Outcome.Summary
+	}
+	if taskID != "" && content != "" {
+		a.mu.Lock()
+		a.out[taskID] = content
+		a.mu.Unlock()
+	}
+	if resp.Outcome == nil && !resp.Truncated && strings.TrimSpace(resp.Content) != "" {
+		resp.Outcome = &agent.Outcome{Status: agent.OutcomeCompleted, Summary: firstAnalysisLine(resp.Content)}
+	}
+	return resp, nil
+}
+
+func (a *analysisResponseAdapter) contents() map[string]string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := make(map[string]string, len(a.out))
+	for k, v := range a.out {
+		out[k] = v
+	}
+	return out
+}
+
+func firstAnalysisLine(text string) string {
+	text = strings.TrimSpace(text)
+	if i := strings.IndexByte(text, '\n'); i >= 0 {
+		text = strings.TrimSpace(text[:i])
+	}
+	if len(text) > 4096 {
+		text = text[:4096]
+	}
+	return text
+}
+
+// analysisOutput persists the full analysis text (redacted and bounded), or the
+// structured findings when a text body was not captured.
+func analysisOutput(content string, findings []string) string {
+	if strings.TrimSpace(content) == "" {
+		content = strings.Join(findings, "\n")
+	}
+	content = redact.ModelInput(content, os.Environ())
+	const maxAnalysisOutput = 64 * 1024
+	if len(content) > maxAnalysisOutput {
+		content = content[:maxAnalysisOutput] + "\n[truncated]"
+	}
+	return content
+}
+
 func printAnalysisWave(w io.Writer, wave int, tasks []*domain.Task, ev orchestration.OrchestrateEvidence, err error) {
 	fmt.Fprintf(w, "wave %d: %d unit(s)", wave, len(tasks))
 	if err != nil {
@@ -325,4 +411,11 @@ func printAnalysisWave(w io.Writer, wave int, tasks []*domain.Task, ev orchestra
 	}
 	fmt.Fprintf(w, " completed=%d needs_human=%d failed=%d cancelled=%d errored=%d\n",
 		ev.Report.Completed, ev.Report.NeedsHuman, ev.Report.Failed, ev.Report.Cancelled, ev.Report.Errored)
+	for _, out := range ev.Report.Outcomes {
+		if out.Failure == orchestration.FailureNone {
+			fmt.Fprintf(w, "  %s: %s\n", out.TaskID, out.Result.Status)
+		} else {
+			fmt.Fprintf(w, "  %s: %s (%s)\n", out.TaskID, out.Failure, out.Result.Status)
+		}
+	}
 }

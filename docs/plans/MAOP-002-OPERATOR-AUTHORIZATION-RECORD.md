@@ -46,7 +46,7 @@ authorize lifecycle concurrency, concurrent mutation, or any later stage.
 ## 3. Authorized implementation
 
 1. Add durable attempt attribution using an additive schema migration and
-   `AppendAttempt`.
+   `AppendAttempt`, including the redacted/bounded analysis body.
 2. Preserve existing attempt records across `Store.Save`.
 3. Add one shared eligibility predicate used by `Next`, `NextBatch`,
    `HasRunnable` and `parallel.Select`.

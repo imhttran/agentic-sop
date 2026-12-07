@@ -176,9 +176,11 @@ assignment graph, while preserving `N=1` behavior and lifecycle authority.
     non-mutating `agent.Plan` assignment, and run the existing coordinator in
     waves;
   - use a wave barrier so the driver is the only writer during a wave;
-  - append attributed attempts with a reserved analysis attempt-number namespace;
-    never call `Save`, never change a task status, and never mark an
-    implementation task complete;
+  - append attributed attempts with a reserved analysis attempt-number namespace,
+    persist the redacted/bounded analysis body in the attempt output, and adapt
+    text-only provider responses into completed analysis claims; never call
+    `Save`, never change a task status, and never mark an implementation task
+    complete;
   - never co-select dependent or mutating units; lifecycle implementation stays
     serial;
   - record cancellation, failure, budget exhaustion, and unknown outcomes
@@ -239,7 +241,8 @@ must be reconciled before MAOP-004.
 - Re-selection does not re-dispatch an already-processed analysis unit in the
   same execution.
 - Analysis attempts are recorded with workflow/work-unit identity, capability,
-  provider/model/locality, outcome, failure code, evidence, and timestamps.
+  provider/model/locality, outcome, failure code, evidence and timestamps; the
+  redacted/bounded analysis body is persisted in the attempt output.
 - Analysis never marks a task completed and never changes its status.
 - Cancellation, failure, budget exhaustion, and unknown outcomes are recorded
   and stop further waves; the single-writer model holds.
@@ -258,6 +261,7 @@ must be reconciled before MAOP-004.
 - `TestEffectiveActiveWorkersClampsToMaxWorkers`
 - `TestRunParallelUnitsAnalysisIsNonMutating`
 - `TestRunParallelUnitsDoesNotRepeatProcessedUnits`
+- `TestRunParallelUnitsAdaptsTextProviderResponses`
 - `TestAnalysisAttemptNumberDoesNotCollideWithLifecycle`
 - `TestRunParallelUnitsRequiresOptInAndRequiredLease`
 - `TestRunParallelUnitsRecordsBudgetExhaustion`

@@ -272,3 +272,47 @@ func TestRunParallelUnitsDoesNotRepeatProcessedUnits(t *testing.T) {
 		}
 	}
 }
+
+// textAnalysisAgent mimics a text-only provider: it returns Content with no
+// structured Outcome and no ChangedFiles.
+type textAnalysisAgent struct {
+	mu    sync.Mutex
+	calls int
+}
+
+func (a *textAnalysisAgent) Generate(context.Context, agent.Request) (agent.Response, error) {
+	a.mu.Lock()
+	a.calls++
+	a.mu.Unlock()
+	return agent.Response{Content: "analysis finding from a text provider"}, nil
+}
+
+func TestRunParallelUnitsAdaptsTextProviderResponses(t *testing.T) {
+	dir := t.TempDir()
+	gitInitCommit(t, dir)
+	writeFile(t, dir, "PLAN.md", parallelAnalysisPlan)
+	writeConfig(t, dir, parallelAnalysisConfig())
+	a := &textAnalysisAgent{}
+	code, _, stderr := runInjectedCLI(t, dir, "  \n", a, "run", "PLAN.md", "--parallel-units", "2")
+	if code != exitOK {
+		t.Fatalf("code=%d stderr=%s", code, stderr)
+	}
+	st, err := store.Open(statePath(dir))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+	tasks, err := st.List()
+	if err != nil || len(tasks) != 2 {
+		t.Fatalf("tasks=%v err=%v", tasks, err)
+	}
+	for _, task := range tasks {
+		if len(task.Attempts) != 1 {
+			t.Fatalf("%s attempts = %d, want one", task.ID, len(task.Attempts))
+		}
+		attempt := task.Attempts[0]
+		if attempt.Outcome != "completed" || !strings.Contains(attempt.Output, "analysis finding") {
+			t.Fatalf("%s attempt = %+v, want completed output", task.ID, attempt)
+		}
+	}
+}
