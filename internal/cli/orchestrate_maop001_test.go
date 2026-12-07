@@ -275,3 +275,26 @@ func TestOrchestrateReleasesLeaseOnCancellation(t *testing.T) {
 		t.Errorf("termination disposition = %q, want FAILED", tr.Termination.Disposition)
 	}
 }
+
+func TestOrchestrateRedactsActivityTitle(t *testing.T) {
+	dir := t.TempDir()
+	writeOrchestrateConfig(t, dir, "")
+	writeFile(t, dir, "TASK.md", "# T001 --- api_key=sk-live-123 widget\n\n## Objective\n\nDo the thing.\n") //gitleaks:allow: synthetic redaction fixture, not a credential
+
+	code, _, stderr := runInjectedCLI(t, dir, "  \n", &orchestrateAgent{}, "orchestrate", "TASK.md")
+	if code != exitOK {
+		t.Fatalf("code=%d stderr=%s", code, stderr)
+	}
+	runs := orchestrateRunDirs(t, dir, "T001")
+	if len(runs) != 1 {
+		t.Fatalf("orchestrate run dirs = %v, want one", runs)
+	}
+	tr := readOrchestrateTrace(t, runs[0])
+	data, err := json.Marshal(tr)
+	if err != nil {
+		t.Fatalf("marshal trace: %v", err)
+	}
+	if strings.Contains(string(data), "sk-live-123") {
+		t.Fatalf("trace leaked a known secret shape from the task title: %s", data)
+	}
+}

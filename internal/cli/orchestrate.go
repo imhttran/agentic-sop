@@ -34,7 +34,9 @@ import (
 // adds no concurrency, multi-unit selection, attempt attribution, or routing
 // change.
 func runOrchestrate(args []string, stdout, stderr io.Writer, d deps) int {
-	return runOrchestrateContext(context.Background(), args, stdout, stderr, d)
+	ctx, stop := executionContext()
+	defer stop()
+	return runOrchestrateContext(ctx, args, stdout, stderr, d)
 }
 
 // runOrchestrateContext is runOrchestrate with an injectable context, so the
@@ -107,7 +109,12 @@ func runOrchestrateContext(ctx context.Context, args []string, stdout, stderr io
 	// collector, the activity recorder and perf.WithUsage to the context, so the
 	// same token-accounting boundary `sop run` uses applies here. It also keeps the
 	// human-facing activity stream gated exactly as before.
-	activityCtx := taskActivityContext(ctx, rn.Dir(), stdout, spec.ID, spec.Title)
+	// The activity recorder emits the task title into the live stream and the trace
+	// collector. Redact it (and the task id) before it reaches either sink; the
+	// normal run path does not carry an operator-supplied title into this boundary.
+	activityID := redact.ModelInput(spec.ID, os.Environ())
+	activityTitle := redact.ModelInput(spec.Title, os.Environ())
+	activityCtx := taskActivityContext(ctx, rn.Dir(), stdout, activityID, activityTitle)
 	started := rn.State().CreatedAt
 
 	revision := orchestration.RepositoryIdentity{Revision: head}
