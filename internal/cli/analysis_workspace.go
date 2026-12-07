@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"strconv"
 	"sync"
@@ -30,6 +31,7 @@ import (
 	"github.com/imhttran/agentic-sop/internal/orchestration"
 	"github.com/imhttran/agentic-sop/internal/parallel"
 	"github.com/imhttran/agentic-sop/internal/toolharness"
+	"github.com/imhttran/agentic-sop/internal/worktreeevidence"
 )
 
 // analysisContent collects per-unit analysis text across per-worker adapters. It
@@ -148,19 +150,30 @@ func analysisWorkerUsesFilesystem(cfg config.Config) (bool, error) {
 // evidence cannot be verified is preserved, never force-removed, and the error is
 // reported without changing the analysis outcome.
 type analysisWorkspaceSession struct {
-	repo    *git.Adapter
-	spaces  parallel.Workspaces
-	wave    int
-	nonce   string
-	mu      sync.Mutex
-	seq     int
-	created []*domain.Task
+	repo       *git.Adapter
+	spaces     parallel.Workspaces
+	projectDir string
+	wave       int
+	nonce      string
+	mu         sync.Mutex
+	seq        int
+	created    []analysisWorkspace
+}
+
+// analysisWorkspace records one provisioned analysis workspace, its synthetic
+// task (used for branch cleanup), and the real task it analyzes.
+type analysisWorkspace struct {
+	task   *domain.Task // synthetic, stable branch identity
+	realID string
+	dir    string
 }
 
 func newAnalysisWorkspaceSession(dir string, wave int) *analysisWorkspaceSession {
 	repo := git.New(dir)
 	root := filepath.Join(dir, stateDirName, "worktrees", "analysis")
-	return newAnalysisWorkspaceSessionWith(repo, parallel.NewGitWorkspaces(repo, root), wave)
+	session := newAnalysisWorkspaceSessionWith(repo, parallel.NewGitWorkspaces(repo, root), wave)
+	session.projectDir = dir
+	return session
 }
 
 func newAnalysisWorkspaceSessionWith(repo *git.Adapter, spaces parallel.Workspaces, wave int) *analysisWorkspaceSession {
@@ -193,38 +206,90 @@ func (s *analysisWorkspaceSession) Create(ctx context.Context, task *domain.Task
 		return "", fmt.Errorf("analysis workspace for %s: %w", task.ID, err)
 	}
 	s.mu.Lock()
-	s.created = append(s.created, synthetic)
+	s.created = append(s.created, analysisWorkspace{task: synthetic, realID: task.ID, dir: dir})
 	s.mu.Unlock()
+	// Record the per-work-unit archive identity before the worker runs. SOP state
+	// is protected from model writes, so the identity is stable for the removal
+	// guard and is unique per attempt (repeated attempts cannot collide).
+	if err := worktreeevidence.WriteWorkUnitIdentity(dir, synthetic.ID); err != nil {
+		return "", fmt.Errorf("analysis workspace identity for %s: %w", task.ID, err)
+	}
 	return dir, nil
 }
 
-// Cleanup removes every workspace it created. It uses a fresh bounded context so
-// a cancelled or expired run context cannot prevent cleanup. A failed removal is
-// reported and the worktree is preserved.
-func (s *analysisWorkspaceSession) Cleanup(stderr io.Writer) {
+// Worktrees returns the real task id to workspace directory map for attempt
+// attribution. Text-only workers have no entry.
+func (s *analysisWorkspaceSession) Worktrees() map[string]string {
 	if s == nil {
-		return
+		return nil
 	}
 	s.mu.Lock()
-	created := append([]*domain.Task(nil), s.created...)
+	defer s.mu.Unlock()
+	out := make(map[string]string, len(s.created))
+	for _, w := range s.created {
+		out[w.realID] = w.dir
+	}
+	return out
+}
+
+// Cleanup removes every workspace it created. It uses a fresh bounded context so
+// a cancelled or expired run context cannot prevent cleanup. Removal preserves
+// evidence first (the git adapter refuses otherwise), is idempotent, and deletes
+// only the synthetic worker branch after the worktree is gone. A failed removal
+// or an evidence-preservation failure is returned per task and the workspace is
+// preserved; it never changes the analysis outcome.
+func (s *analysisWorkspaceSession) Cleanup(stderr io.Writer) map[string]error {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	created := append([]analysisWorkspace(nil), s.created...)
 	s.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	for _, task := range created {
-		if err := s.spaces.Remove(ctx, task); err != nil {
-			fmt.Fprintf(stderr, "run: analysis workspace %s preserved: %v\n", task.ID, err)
+	errs := map[string]error{}
+	for _, w := range created {
+		if _, statErr := os.Stat(w.dir); os.IsNotExist(statErr) {
+			// Idempotent: the worktree is already gone; only the synthetic branch may
+			// remain. Do not treat this as an error.
+			s.deleteSyntheticBranch(ctx, w.task, stderr)
 			continue
 		}
-		if s.repo == nil {
+		// Preserve any lifecycle evidence first; the git adapter verifies the archive
+		// before removal. The archive identity is the per-work-unit identity recorded
+		// in the worktree, so repeated attempts cannot collide.
+		if s.projectDir != "" {
+			archiveRoot := filepath.Join(s.projectDir, stateDirName, "archive", worktreeevidence.ArchiveDirName)
+			if _, err := worktreeevidence.Preserve(w.dir, archiveRoot); err != nil {
+				msg := fmt.Errorf("analysis workspace %s evidence: %w", w.dir, err)
+				errs[w.realID] = msg
+				fmt.Fprintf(stderr, "run: %v\n", msg)
+				continue
+			}
+		}
+		if err := s.spaces.Remove(ctx, w.task); err != nil {
+			msg := fmt.Errorf("analysis workspace %s preserved: %w", w.dir, err)
+			errs[w.realID] = msg
+			fmt.Fprintf(stderr, "run: %v\n", msg)
 			continue
 		}
-		branch, err := git.TaskBranchName(task.ID, task.Title)
-		if err != nil {
-			continue
-		}
-		if err := s.repo.DeleteBranch(ctx, branch); err != nil {
-			fmt.Fprintf(stderr, "run: analysis workspace branch %s not removed: %v\n", branch, err)
-		}
+		s.deleteSyntheticBranch(ctx, w.task, stderr)
+	}
+	return errs
+}
+
+// deleteSyntheticBranch removes only the provably worker-owned synthetic branch.
+// It is best-effort: a failed delete leaves the branch and is reported.
+func (s *analysisWorkspaceSession) deleteSyntheticBranch(ctx context.Context, task *domain.Task, stderr io.Writer) {
+	if s.repo == nil {
+		return
+	}
+	branch, err := git.TaskBranchName(task.ID, task.Title)
+	if err != nil {
+		return
+	}
+	if err := s.repo.DeleteBranch(ctx, branch); err != nil {
+		fmt.Fprintf(stderr, "run: analysis workspace branch %s not removed: %v\n", branch, err)
 	}
 }
 

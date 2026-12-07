@@ -97,6 +97,12 @@ at the existing `WAITING_FOR_HUMAN` boundary for operator integration. A claim n
 completes a task; after approval the ordinary lifecycle verifies the integrated
 repository state (MAOP-004C, 2026-12-07). Automatic patch application/merge remains
 deferred.
+Per-work-unit worktree evidence: worker workspaces record a stable per-work-unit
+archive identity (legacy per-plan archives remain readable); SOP-managed removal
+preserves and verifies evidence first; analysis workspaces clean up idempotently;
+mutating workspaces are preserved; evidence failures are reported separately from
+task outcomes (MAOP-004D, 2026-12-07). Final MAOP-004 acceptance:
+[MAOP-004-FINAL-ACCEPTANCE.md](../plans/MAOP-004-FINAL-ACCEPTANCE.md).
 Agentic evaluation harness: deterministic fixtures evaluated against a run's
 `trace.json` (AGENT-003)
 Canonical execution budget: explicit, configurable iteration/stale/tool-call limits

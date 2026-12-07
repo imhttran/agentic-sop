@@ -35,6 +35,7 @@ import (
 	"github.com/imhttran/agentic-sop/internal/taskfile"
 	"github.com/imhttran/agentic-sop/internal/testrunner"
 	"github.com/imhttran/agentic-sop/internal/toolharness"
+	"github.com/imhttran/agentic-sop/internal/worktreeevidence"
 )
 
 const (
@@ -195,7 +196,16 @@ func createMutatingWorkspace(ctx context.Context, projectDir string, task *domai
 		ID:    "mutating-" + strconv.FormatInt(time.Now().UnixNano(), 10),
 		Title: "mutating",
 	}
-	return spaces.Create(ctx, synthetic)
+	dir, err := spaces.Create(ctx, synthetic)
+	if err != nil {
+		return "", err
+	}
+	// Record the per-work-unit archive identity before the worker runs. It is
+	// unique per attempt and stable for the removal guard.
+	if err := worktreeevidence.WriteWorkUnitIdentity(dir, synthetic.ID); err != nil {
+		return dir, err
+	}
+	return dir, nil
 }
 
 // runParkedMutatingWorker executes one mutating worker in a dedicated workspace,
@@ -241,6 +251,17 @@ func runParkedMutatingWorker(ctx context.Context, dir string, cfg config.Config,
 	evidence := append([]string(nil), claim.Evidence...)
 	if workspace != "" {
 		evidence = append(evidence, "workspace:"+workspace)
+		archiveRoot := filepath.Join(dir, stateDirName, "archive", worktreeevidence.ArchiveDirName)
+		archive, evErr := worktreeevidence.Preserve(workspace, archiveRoot)
+		switch {
+		case evErr != nil:
+			// Evidence failure is recorded separately and never rewrites the claim or
+			// the task outcome. The worktree itself is still preserved.
+			evidence = append(evidence, "evidence-error:"+evErr.Error())
+			fmt.Fprintf(stderr, "run: preserve evidence for %s: %v\n", task.ID, evErr)
+		case archive != "":
+			evidence = append(evidence, "archive:"+archive)
+		}
 	}
 	for _, f := range claim.ChangedFiles {
 		evidence = append(evidence, "changed:"+f)

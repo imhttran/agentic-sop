@@ -170,3 +170,70 @@ func TestArchiveIdentityFallsBackToWorktreeName(t *testing.T) {
 		t.Fatalf("archive = %q, want %q", archive, want)
 	}
 }
+
+func TestWorkUnitIdentityOverridesPlanAndPreventsCollision(t *testing.T) {
+	base := t.TempDir()
+	archiveRoot := filepath.Join(base, "archive")
+
+	first := filepath.Join(base, "wt-first")
+	write(t, first, ".agent-sdlc/plan.meta.json", `{"plan_id":"plan-shared"}`)
+	write(t, first, ".agent-sdlc/state.db", "first")
+	if err := WriteWorkUnitIdentity(first, "wu-1-attempt-1"); err != nil {
+		t.Fatalf("WriteWorkUnitIdentity: %v", err)
+	}
+
+	second := filepath.Join(base, "wt-second")
+	write(t, second, ".agent-sdlc/plan.meta.json", `{"plan_id":"plan-shared"}`)
+	write(t, second, ".agent-sdlc/state.db", "second")
+	if err := WriteWorkUnitIdentity(second, "wu-1-attempt-2"); err != nil {
+		t.Fatalf("WriteWorkUnitIdentity: %v", err)
+	}
+
+	a1, err := Preserve(first, archiveRoot)
+	if err != nil {
+		t.Fatalf("Preserve first: %v", err)
+	}
+	a2, err := Preserve(second, archiveRoot)
+	if err != nil {
+		t.Fatalf("Preserve second: %v", err)
+	}
+	if a1 == a2 {
+		t.Fatalf("repeated attempts collided on archive %q", a1)
+	}
+	if filepath.Base(a1) != "wu-1-attempt-1" || filepath.Base(a2) != "wu-1-attempt-2" {
+		t.Fatalf("archives = %q, %q; want the per-work-unit identities", a1, a2)
+	}
+	if got, _ := os.ReadFile(filepath.Join(a1, "state.db")); string(got) != "first" {
+		t.Fatalf("first archive content = %q", got)
+	}
+	if got, _ := os.ReadFile(filepath.Join(a2, "state.db")); string(got) != "second" {
+		t.Fatalf("second archive content = %q", got)
+	}
+}
+
+func TestLegacyPlanArchiveCompatibility(t *testing.T) {
+	base := t.TempDir()
+	archiveRoot := filepath.Join(base, "archive")
+	legacy := filepath.Join(base, "legacy")
+	write(t, legacy, ".agent-sdlc/plan.meta.json", `{"plan_id":"plan-legacy"}`)
+	write(t, legacy, ".agent-sdlc/state.db", "legacy")
+	archive, err := Preserve(legacy, archiveRoot)
+	if err != nil {
+		t.Fatalf("Preserve: %v", err)
+	}
+	if filepath.Base(archive) != "plan-legacy" {
+		t.Fatalf("legacy archive = %q, want the per-plan identity", archive)
+	}
+	if err := Verify(legacy, archiveRoot); err != nil {
+		t.Fatalf("Verify legacy: %v", err)
+	}
+}
+
+func TestWriteWorkUnitIdentityRejectsUnsafe(t *testing.T) {
+	worktree := t.TempDir()
+	for _, bad := range []string{"", "../escape", "a/b", `a\b`, ".."} {
+		if err := WriteWorkUnitIdentity(worktree, bad); err == nil {
+			t.Errorf("WriteWorkUnitIdentity(%q) accepted an unsafe identity", bad)
+		}
+	}
+}

@@ -320,6 +320,15 @@ identity (MAOP-004D) remain deferred. See
 [MAOP-004C-ARCHITECTURAL-CONFLICT.md](MAOP-004C-ARCHITECTURAL-CONFLICT.md).
 MAOP-004D and MAOP-005 remain unauthorized.
 
+**MAOP-004D (2026-12-07).** Worker workspaces record a stable per-work-unit
+evidence archive identity (legacy per-plan archives remain readable); SOP-managed
+removal preserves and verifies evidence before deletion; analysis workspaces clean
+up idempotently and delete only their synthetic branch; mutating workspaces are
+preserved; evidence-preservation failures are reported separately and never rewrite
+the task outcome. Final MAOP-004 acceptance:
+[MAOP-004-FINAL-ACCEPTANCE.md](MAOP-004-FINAL-ACCEPTANCE.md).
+MAOP-005 and MAO-008 remain unauthorized.
+
 The post-Phase-8 governance pass (POST8-001) is complete. The remaining Phase 8
 follow-up is the persistent cross-run verification cache, tracked above as
 `VERIFCACHE-PERSISTENCE`.
