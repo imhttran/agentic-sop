@@ -283,6 +283,14 @@ multi-agent execution **opt-in**, so default execution stays single-agent and Ph
 changes no default behavior. Plan:
 [PHASE-9-MULTI-AGENT-ORCHESTRATION.md](../history/plans/PHASE-9-MULTI-AGENT-ORCHESTRATION.md).
 
+**MAOP-001 (2026-12-07).** The opt-in `sop orchestrate` path now participates in the
+project execution lease, per-call token accounting, durable run/trace evidence,
+explicit iteration-truncation reporting and redaction, and prints the analysis-only
+`N=1` limit. It remains analysis-only: no concurrent or multi-unit execution, no
+attempt-attribution migration and no routing change. MAOP-002–MAOP-005 remain
+unauthorized; see
+[MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md).
+
 The post-Phase-8 governance pass (POST8-001) is complete. The remaining Phase 8
 follow-up is the persistent cross-run verification cache, tracked above as
 `VERIFCACHE-PERSISTENCE`.

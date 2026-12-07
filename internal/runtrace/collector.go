@@ -23,6 +23,10 @@ type Collector struct {
 	started    time.Time
 	seq        int
 	iterations []Iteration
+	// dropped counts events the collector observed after the bounded iteration
+	// buffer filled. It is exposed so the trace can state explicitly that a
+	// truncated trace is truncated rather than presenting it as complete.
+	dropped int
 }
 
 // NewCollector returns an empty collector. A nil clock uses time.Now.
@@ -61,6 +65,8 @@ func (c *Collector) Emit(e activity.Event) {
 	iter.Sequence = c.seq
 	if len(c.iterations) < maxIterations {
 		c.iterations = append(c.iterations, iter)
+	} else {
+		c.dropped++
 	}
 }
 
@@ -90,6 +96,17 @@ func (c *Collector) Mutations() int {
 		}
 	}
 	return n
+}
+
+// Dropped returns how many observed events were not recorded because the
+// bounded iteration buffer was full. It is nil-safe.
+func (c *Collector) Dropped() int {
+	if c == nil {
+		return 0
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.dropped
 }
 
 // collectorKey keys the collector on a context, so the lifecycle can build the

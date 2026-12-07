@@ -33,6 +33,7 @@ func writeRunTrace(rn *runpkg.Run, res lifeResult, cfg config.Config, tc *runtra
 	}
 	if tc != nil {
 		in.Iterations = tc.Iterations()
+		in.IterationsTruncated = tc.Dropped() > 0
 		in.RepositoryMutations = tc.Mutations()
 	}
 	// The collector observes per-mutation activity only for an agent that emits it
