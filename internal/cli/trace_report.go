@@ -80,6 +80,12 @@ func writeTraceReport(w io.Writer, runDir string) {
 	fmt.Fprintf(w, "  %-22s %d\n", "Stale iterations:", t.Budgets.StaleIterations)
 	fmt.Fprintf(w, "  %-22s %d\n", "Discovery iterations:", t.Budgets.DiscoveryIterations)
 	fmt.Fprintf(w, "  %-22s %d\n", "Tool calls:", t.Budgets.ToolCalls)
+
+	// MAOP-003: render the orchestration graph reconstructed from the persisted
+	// trace. It renders nothing for a serial run with no orchestration events, so
+	// existing reports are unchanged. The graph is read-only and reuses the existing
+	// runtrace reconstructor; nothing here drives a decision.
+	writeOrchestrationGraph(w, t)
 }
 
 // toolActions counts the iterations whose phase is a tool phase (discovery,
