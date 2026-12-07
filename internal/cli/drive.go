@@ -39,6 +39,7 @@ type taskSaver interface {
 type graphStore interface {
 	List() ([]*domain.Task, error)
 	Save(task *domain.Task) error
+	AppendAttempt(taskID string, attempt domain.Attempt) error
 }
 
 // runGraph is `sop run`: the one-command workflow. It brings the project up to a
@@ -46,7 +47,7 @@ type graphStore interface {
 // from a human PLAN/PRD, and creating tasks — then drives the task graph. planArg
 // names an execution PLAN; when it is empty the project's normal plan is
 // discovered. Each step is idempotent and safe to repeat.
-func runGraph(planArg string, maxTasks int, stdout, stderr io.Writer, d deps) int {
+func runGraph(planArg string, maxTasks, parallelUnits int, stdout, stderr io.Writer, d deps) int {
 	dir, ok := projectDir(d.getwd, stderr)
 	if !ok {
 		return exitError
@@ -78,9 +79,33 @@ func runGraph(planArg string, maxTasks int, stdout, stderr io.Writer, d deps) in
 		fmt.Fprintf(stderr, "run: %v\n", err)
 		return exitError
 	}
+	// Parallel analysis is an opt-in execution. It requires the explicit
+	// orchestration switch and the enforced lease mode; off/advisory are refused
+	// rather than silently serialized or run unleased. N=1 keeps the existing
+	// lease semantics unchanged.
+	if parallelUnits > 1 {
+		if !cfg.Orchestration.Enabled {
+			fmt.Fprintln(stderr, "run: --parallel-units requires orchestration.enabled: true (the opt-in multi-agent path is off by default)")
+			return exitError
+		}
+		mode, err := executionlease.ParseMode(cfg.Execution.Lease)
+		if err != nil {
+			fmt.Fprintf(stderr, "run: %v\n", err)
+			return exitError
+		}
+		if mode != executionlease.ModeRequired {
+			fmt.Fprintf(stderr, "run: --parallel-units %d requires execution.lease: required (got %q); refusing rather than running unleased or advisory\n", parallelUnits, mode)
+			return exitError
+		}
+	}
+
 	// One execution per project, held across the whole graph run, so an ACP or MCP
 	// start cannot drive the same project while this invocation is executing.
-	lease, err := executionLease(cfg, dir, executionlease.Owner{Kind: executionlease.KindRun}, stderr)
+	leaseKind := executionlease.KindRun
+	if parallelUnits > 1 {
+		leaseKind = executionlease.KindOrchestrate
+	}
+	lease, err := executionLease(cfg, dir, executionlease.Owner{Kind: leaseKind}, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "run: %v\n", err)
 		return exitError
@@ -175,6 +200,14 @@ func runGraph(planArg string, maxTasks int, stdout, stderr io.Writer, d deps) in
 		fmt.Fprintf(stderr, "run: prepared the plan and tasks, but cannot execute: %v\n", agentErr)
 		return exitError
 	}
+	if parallelUnits > 1 {
+		if err := guardCapability(a, agent.Plan); err != nil {
+			fmt.Fprintf(stderr, "run: %v\n", err)
+			return exitError
+		}
+		return driveAnalysisWaves(ctx, dir, cfg, a, st, prepared.PlanID, parallelUnits, maxTasks, stdout, stderr)
+	}
+
 	if !d.routingEnabled {
 		// The run-level/default selection is what executes only when the automatic
 		// per-task router is off. With the router on, each task's final selection is

@@ -60,6 +60,8 @@ The target keeps **one process, one lease, one lifecycle authority, and N bounde
 slots**.
 
 ```text
+sop run --parallel-units N (N>1, analysis-only front door; D1/D14)
+  └── delegates selection/execution to the assignment graph below
 sop orchestrate (one process, holds execution lease; D11)
   │
   ├── selector: scheduler.NextBatch(ctx, N)     read-only, dependency-aware
@@ -146,6 +148,11 @@ Rules:
 - Selection order is deterministic (lowest task ID first), so no starvation.
 - If the lease is off or advisory, `N > 1` is refused rather than silently run
   serially. The lease is the outer exclusion boundary, not an optional extra.
+- **MAOP-002 surface (approved).** `sop run --parallel-units N` is the
+  operator-facing front door for analysis-only `N>1`; the lifecycle task graph in
+  `sop run` remains serial. The internal concurrency seam is still the assignment
+  graph (D11), `sop orchestrate` remains the single-task analysis path, and
+  `domain.Task` gains no capability field (D14).
 
 Backward compatibility: `Next` keeps its current single-slot contract.
 `sop orchestrate` calls `NextBatch` only when `N > 1`; `N = 1` must be behavior- and
@@ -353,10 +360,12 @@ The EGM verification pass added D11–D13. D11 is resolved; D12 and D13 are reco
 in the PRD §15 and repeated here because they constrain this document. They are not
 resolved.
 
-- **D11 — Graph seam (resolved 2026-11-25).** v1 concurrency runs on the assignment
-  graph inside `sop orchestrate`. `domain.Task` gains no capability, `sop run` stays
-  serial, and `sop orchestrate` maps selected tasks to non-mutating
-  `DecompositionCandidate`s.
+- **D11 — Graph seam (resolved 2026-11-25; surface reconciled 2026-12-07).** The
+  assignment graph remains the internal concurrency seam. `sop run
+  --parallel-units N` (default 1) is the operator-facing front door for
+  analysis-only `N>1`; the lifecycle graph in `sop run` stays serial. `sop
+  orchestrate` remains the single-task analysis path. `domain.Task` gains no
+  capability field (D14).
 - **D12 — Refill model.** Wave barrier (run up to `N`, wait, re-select) or
   continuous refill? Recommended: wave barrier in v1, because it makes the driver
   the only writer during a wave and removes the same-task `Save`/`AppendAttempt`

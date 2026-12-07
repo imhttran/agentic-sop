@@ -670,11 +670,12 @@ with unchanged single-agent behavior.
 
 **Phase MAO-B — Attempt attribution and bounded selection (MAOP-002).**
 Add the additive attribution-column migration and `AppendAttempt`; add the read-only
-bounded batch adapter over the shared eligibility predicate; carry multi-unit
-execution on the assignment graph inside `sop orchestrate` (D11); keep single-slot
-behavior as the default and in tests. Exit: two independent analysis assignments
+bounded batch adapter over the shared eligibility predicate; carry bounded
+analysis execution through `sop run --parallel-units N` into the assignment graph
+(D1/D11/D14); keep single-slot behavior as the default and in tests, and leave the
+lifecycle graph serial. Exit: two independent analysis assignments
 complete under `N=2` with distinct attempts and a resumable state; `N=1` is
-behavior- and artifact-identical (same task fields, same artifacts). **Gate:** D12;
+behavior- and artifact-identical (same task fields, same artifacts). **Gate:** D1, D12, D13, D14, F7;
 D4 is resolved to one process with N slots, and D11 is resolved to the assignment
 graph.
 
@@ -760,12 +761,12 @@ environments. A proposed scenario is not a claim that its test exists.
 
 These are genuine authorization or design choices, not repository questions.
 
-- **D1 — Orchestrate input surface (narrowed by D11).** Multi-work-unit execution
-  lives behind `sop orchestrate`; `sop run` stays serial. How does `sop orchestrate`
-  receive multiple units: a plan file, persisted tasks, or a `--parallel-units N`
-  flag on `sop orchestrate`? Recommendation: a plan-file input plus
-  `--parallel-units N` (default 1), and no `sop run` change. Do not name it
-  `--parallel`, which reads like the existing `--max-tasks`.
+- **D1 — Parallel analysis surface (approved 2026-12-07).** `sop run
+  --parallel-units N`, default 1. `N>1` requires `orchestration.enabled: true` and
+  `execution.lease: required`; `off` and `advisory` are refused. `N>1` is
+  analysis-only through the assignment graph; the lifecycle graph in `sop run`
+  remains serial. Do not name it `--parallel`, which reads like the existing
+  `--max-tasks`.
 - **D2 — First concurrency scope.** Is v1 limited to non-mutating analysis, or does
   it include isolated mutating work? Recommendation: non-mutating first.
 - **D3 — Persistence shape (resolved in this revision).** Additive nullable columns
@@ -791,14 +792,14 @@ These are genuine authorization or design choices, not repository questions.
 - **D10 — Operator visibility.** Ship the task/workflow graph in
   `sop status --detailed` / `sop report`, or defer it? Recommendation: ship it in
   Phase MAO-C; it is read-only and does not block execution.
-- **D11 — Graph seam (resolved 2026-11-25).** v1 concurrency runs on the
-  **assignment graph inside `sop orchestrate`**, not on the lifecycle task graph in
-  `sop run`. `domain.Task` gains no capability field; `sop run` stays serial and
-  keeps its current behavior. `sop orchestrate` selects up to `N` independent tasks
-  (the read-only `NextBatch`), maps each to a `DecompositionCandidate` with a
-  deterministic **non-mutating** capability, and lets the existing coordinator run
-  the resulting `WorkAssignment`s concurrently. A later task-graph concurrency
-  design needs a persisted capability/role and its own decision.
+- **D11 — Graph seam (resolved 2026-11-25; surface reconciled 2026-12-07).** The
+  **assignment graph** remains the concurrency seam. `sop run --parallel-units N`
+  is the operator-facing front door for analysis-only `N>1`; the lifecycle graph in
+  `sop run` stays serial. `sop orchestrate` remains the single-task analysis path,
+  selects up to `N` independent tasks (read-only `NextBatch`), maps each to a
+  non-mutating `DecompositionCandidate`, and runs the existing coordinator. A
+  later lifecycle-task concurrency design needs a persisted capability/role and
+  its own decision.
 - **D12 — Refill model.** Wave barrier (run up to `N`, wait, re-select) or
   continuous refill? Recommendation: wave barrier in v1; it keeps the driver the
   only writer during a wave and removes the same-task `Store.Save` /
@@ -807,6 +808,10 @@ These are genuine authorization or design choices, not repository questions.
 - **D13 — Bound truth.** Clamp `EffectiveActiveWorkers` to `MaxWorkers`, or amend
   this PRD's MAO-002 bound statement? Recommendation: clamp; the current code does
   not enforce the documented `max_workers` ceiling (F2).
+- **D14 — Non-mutating classification (approved 2026-12-07).** `sop run
+  --parallel-units N` maps selected tasks deterministically to non-mutating
+  `agent.Plan` assignments. No `domain.Task` capability field is added. Parallel
+  lifecycle implementation is not authorized.
 
 ## 16. EGM review record
 

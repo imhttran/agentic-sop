@@ -12,21 +12,22 @@ delivered in five bounded stages: make the opt-in path non-overclaiming (lease,
 usage, evidence), add durable attempt attribution and bounded selection, add
 operator visibility, add isolated mutating execution, and only then record a
 benefit measurement. Every stage keeps single-agent and serial behavior as the
-default; stages 002–005 require the operator decisions recorded in the PRD.
+default; stages 003–005 require the operator decisions recorded in the PRD.
 
 Date: 2026-11-23
-Status: **MAOP-001 AUTHORIZED; MAOP-002–MAOP-005 remain unauthorized.**
+Status: **MAOP-002 AUTHORIZED; MAOP-003–MAOP-005 remain unauthorized.**
 Authorized by the operator (Tom Tran, designated approver) on 2026-12-07 for
-MAOP-001 only: leased, attributed, durable analysis-only orchestration at `N=1`.
-See [MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md).
+MAOP-002 only: durable attempt attribution and bounded, non-mutating analysis
+selection at `sop run --parallel-units N`, default `N=1`.
+See [MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md).
 Requirements:
 [PRD-MULTI-AGENT-ORCHESTRATION.md](../requirements/PRD-MULTI-AGENT-ORCHESTRATION.md).
 Architecture: [multi-agent-orchestration.md](../architecture/multi-agent-orchestration.md).
 Review evidence:
 [PRD-MULTI-AGENT-ORCHESTRATION-REVIEW](PRD-MULTI-AGENT-ORCHESTRATION-REVIEW/).
-Baseline: `main` @ `7dcc544b`, 2026-12-07 (MAOP-001 authorization). The MAO-relevant
-code paths are unchanged since the `2462bdc1` review baseline; see the
-authorization record for the path-scoped verification.
+Baseline: `main` @ `97e3fa70`, 2026-12-07 (MAOP-002 authorization). MAOP-001 is
+merged as `bc50f333`; see the MAOP-002 authorization record for the baseline and
+decision evidence.
 
 ## Assumptions
 
@@ -42,11 +43,12 @@ authorization record for the path-scoped verification.
   does not use `Store.Save`'s delete-and-reinsert path.
 - The adoption gate's current REJECT is a safety/cost result, not evidence that
   concurrency lacks benefit. No stage flips a default on an unmeasured dimension.
-- Operator decisions D1–D13 in PRD §15 are unresolved unless marked resolved. D3
-  (additive columns), D4 (one process with N slots), and D11 (graph seam) are
-  resolved. D11 selects the **assignment graph inside `sop orchestrate`**; `sop run`
-  stays serial and gains no concurrency flag. Stage 001 may proceed without any
-  decision because it only makes an existing opt-in path non-overclaiming.
+- Operator decisions: MAOP-002's D1, D12, D13, D14 and F7 are approved; D2–D10,
+  D15 and D16 are confirmed as recorded in the MAOP-002 authorization record. D3,
+  D4 and D11 are resolved. D11 keeps the **assignment graph** as the concurrency
+  seam; D1's operator surface is `sop run --parallel-units N` for analysis-only
+  `N>1`, while the lifecycle graph stays serial. D5, D9 and D10 remain deferred;
+  MAOP-003–MAOP-005 remain unauthorized.
 
 ## Capability inventory
 
@@ -62,6 +64,9 @@ authorization record for the path-scoped verification.
 | Adoption gate                                  | EXISTS (REJECT)        | `internal/orchadopt/orchadopt.go`; `sop gate orchestration`                                                             |
 | Serial dependency-aware graph driver           | EXISTS                 | `internal/cli/drive.go` (`driveGraph`); `internal/scheduler`                                                            |
 | Bounded per-task worktree runner               | PARTIAL (unwired)      | `internal/parallel/parallel.go`; `docs/specs/EXECUTION.md` §8                                                           |
+| Durable attempt attribution                    | EXISTS                 | `internal/store/sqlite.go` schema 8; `domain.Attempt`; `Store.AppendAttempt`                                            |
+| Shared eligibility and read-only batch         | EXISTS                 | `internal/domain/selection.go` (`EligibleTasks`); `scheduler.NextBatch`; `parallel.Select`                              |
+| Bounded analysis waves                         | EXISTS (analysis-only) | `internal/cli/analysis_waves.go`; `sop run --parallel-units N`; `docs/specs/EXECUTION.md` §8                            |
 | Execution lease                                | EXISTS (default off)   | `internal/executionlease/lease.go`; `internal/cli/drive.go`                                                             |
 | Durable run and trace                          | PARTIAL                | `internal/run`; `internal/runtrace`; orchestration producers have no production caller                                  |
 | Per-worker usage accounting on the opt-in path | MISSING                | `internal/cli/orchestrate.go` passes `context.Background()`; `internal/perf/budget.go` fails closed without a collector |
@@ -145,148 +150,124 @@ correctness fix and may proceed without any operator decision.
 
 ## MAOP-002 — Attempt attribution and bounded selection
 
-**Objective.** Add durable attempt attribution and a read-only bounded selection
-adapter, while preserving single-slot behavior as the default.
+**Objective.** Add durable attempt attribution, one shared read-only selection
+predicate, and bounded wave-based **analysis** execution through the existing
+assignment graph, while preserving `N=1` behavior and lifecycle authority.
 
-**Scope.** Add defaulted attribution columns (including `outcome`) to
-`task_attempts`; extend `domain.Attempt` and `insertAttempts` to carry them; add
-`AppendAttempt`; add the eligible-task predicate to `internal/domain/selection.go`;
-add `scheduler.NextBatch(ctx, N)` as a read-only adapter; add the
-`orchestration.max_parallel_tasks` alias for `MaxConcurrency`. Wire multi-unit
-execution into `sop orchestrate` for `N > 1` over **non-mutating assignments**
-(D11, resolved). `sop orchestrate` gains the multi-unit input chosen by D1, selects
-up to `N` independent tasks through `NextBatch`, maps each to a
-`DecompositionCandidate` with a deterministic non-mutating capability, and runs
-the existing coordinator.
-`sop run` stays serial and gains no flag. Mutating units stay serial until
-MAOP-004. Do not promote or save selected tasks in `NextBatch`.
+**Scope.**
 
-**Verified findings (EGM pass, 2026-11-25; read-only against `HEAD a89e5fbb`).**
+- Add defaulted attribution columns to `task_attempts` (schema migration 8):
+  workflow/work-unit identity, capability/role, provider/model/locality,
+  worktree, outcome, failure code, evidence, and start/finish timestamps.
+  Extend `domain.Attempt` and the store read/write paths.
+- Add `AppendAttempt` (`INSERT ... ON CONFLICT(task_id, number) DO UPDATE`). An
+  ordinary `Store.Save` rebuilds only unattributed lifecycle attempts and
+  preserves attributed orchestration attempts.
+- Add one pure `domain.EligibleTasks` predicate. `Next`, `NextBatch`,
+  `HasRunnable`, and `parallel.Select` delegate to it; `NextBatch` is read-only
+  and never promotes or runs the Tier-2 recovery requeue.
+- Add `sop run --parallel-units N`, default `N=1`. `N=1` keeps today's serial
+  lifecycle path, artifacts, and exit codes. `N>1` is an **analysis-only front
+  door** to the existing assignment graph:
+  - require `orchestration.enabled: true` and `execution.lease: required`;
+    refuse `off` and `advisory` rather than silently serializing or running
+    unleased;
+  - select eligible tasks with read-only `NextBatch`, map each to a deterministic
+    non-mutating `agent.Plan` assignment, and run the existing coordinator in
+    waves;
+  - use a wave barrier so the driver is the only writer during a wave;
+  - append attributed attempts with a reserved analysis attempt-number namespace,
+    persist the redacted/bounded analysis body in the attempt output, and adapt
+    text-only provider responses into completed analysis claims; never call
+    `Save`, never change a task status, and never mark an implementation task
+    complete;
+  - never co-select dependent or mutating units; lifecycle implementation stays
+    serial;
+  - record cancellation, failure, budget exhaustion, and unknown outcomes
+    explicitly; stop on a non-completed wave.
+- Add `orchestration.max_parallel_tasks` as an alias for `MaxConcurrency`;
+  clamp `EffectiveActiveWorkers` to `MaxWorkers` and applicable policy limits.
+- Keep `sop orchestrate` as the existing single-task analysis path (D16).
+- Update `PROJECT-STATUS.md`, `BACKLOG.md`, and the applicable plan/architecture
+  wording.
 
-- **F1/F6 — The seam is unresolved, so the driver change is conditional.**
-  `domain.Task` has no capability (`internal/domain/task.go`) and `sop run` imports
-  no `internal/orchestration`, so "non-mutating units" has no source on the task
-  graph. Only `orchestration.WorkAssignment` carries a capability.
-  `sop orchestrate` also sends exactly one `DecompositionCandidate` from one task
-  file today (`internal/cli/orchestrate.go`). **D11 is resolved:** concurrency
-  lives on the assignment graph inside `sop orchestrate`; the task-graph variants
-  (`internal/cli/drive.go`, `internal/cli/run.go`) are dropped. The remaining
-  design work is the multi-unit input form (plan file vs persisted tasks) and the
-  deterministic capability mapping.
-- **F3 — The shared predicate has a fourth caller.** `scheduler.HasRunnable`
-  duplicates the Tier-1 predicate today
-  (`internal/scheduler/scheduler.go`). It must delegate to the same
-  `domain.EligibleTasks` function, or the guard test is incomplete.
-- **F4 — The interleaving test needs a mechanism, not just a test.** `Store.Save`
-  replaces only one task's attempts, so cross-task saves are safe; the hazard is
-  same-task promotion during an in-flight analysis attempt. D12 selects the
-  mechanism. Recommended: a wave barrier, so the driver saves only between waves.
-- **F5 — Reconcile the spec before MAOP-004.** `docs/specs/EXECUTION.md` §8 says V1
-  SHOULD default to no more than two active **implementation** tasks in worktrees;
-  the PRD's D2 recommends analysis-only first. Update §8 or change D2; do not ship
-  both.
+**D1/D11/D14 reconciliation.** `sop run --parallel-units N` is the operator-facing
+front door; the internal concurrency seam remains the assignment graph inside
+`sop orchestrate` (D11). The lifecycle task graph in `sop run` stays serial.
+`domain.Task` gains no capability field (D14). If the operator intended parallel
+lifecycle implementation, that is a different design and is not authorized.
 
 **Files.**
 
-- `internal/store/sqlite.go` [Modify] — migration 8 adds defaulted attribution
-  columns to `task_attempts`; `insertAttempts` writes them; `loadAttempts` reads
-  them; `AppendAttempt` (`INSERT ... ON CONFLICT(task_id, number) DO UPDATE`); no
-  `ClearTasks` change; no new table. Unread columns cannot survive a save: the
-  `loadAttempts` SELECT and `Scan` must include every new column.
-- `internal/domain/task.go` [Modify] — extend `domain.Attempt` with the attribution
-  fields (names and types matching the migration) so `Store.Save` cannot erase
-  them.
-- `internal/store/workunit_test.go` [Create] — migration idempotence, v7
-  compatibility, and an interleaved promotion/append test at N=2.
-- `internal/scheduler/scheduler.go` [Modify] — `Next`, `NextBatch`, and
-  `HasRunnable` call the shared predicate; `NextBatch(ctx, N)` is read-only and
-  ignores in-flight tasks so it can select while one task runs; it does not run the
-  Tier-2 recovery requeue. `Next` keeps its promotion and recovery paths.
-- `internal/domain/selection.go` [Modify] — add `EligibleTasks(tasks, max)` as the
-  single predicate: status `PLANNED` or `READY` and `ResolveDependencies`
-  satisfied; `Next` adds its own `IsRunnable()` (PLANNED) and `CanTransitionTo(READY)`
-  check because it promotes.
-- `internal/scheduler/batch_test.go` [Create] — independence, bound, determinism,
-  diamond progression, predicate reuse, in-flight selection, no recovery requeue,
-  and "NextBatch performs no write".
-- `internal/parallel/parallel.go` [Modify] — `Select` delegates to
-  `domain.EligibleTasks`.
-- `internal/cli/orchestrate.go` [Modify] — accept the multi-unit input chosen by
-  D1 (plan file, persisted tasks, or a `--parallel-units N` flag on
-  `sop orchestrate`); call `NextBatch` for `N > 1`; map each selected task to a
-  `DecompositionCandidate` with a deterministic non-mutating capability
-  (`agent.Plan` in v1); dispatch through the existing `orchestration.Orchestrate`
-  pipeline. Under the recommended wave barrier, no `Next` promotion save runs
-  while a wave is in flight. `sop run` is unchanged.
-- `internal/cli/orchestrate_parallel_test.go` [Create] — serial equivalence at
-  `N = 1`, two independent assignments at `N = 2`, dependent units never
-  co-selected, and the lease refusal.
-- `internal/config/config.go` [Modify] — add `orchestration.max_parallel_tasks` as an
-  alias for `max_concurrency` (zero keeps existing behavior); no top-level key.
-- `internal/config/orchestration_test.go` [Modify] — default, invalid, and omitted
-  values.
-- `internal/orchestration/budget.go` [Modify] — clamp `EffectiveActiveWorkers` to
-  `MaxWorkers`, so the documented bound is enforceable; test the clamp.
-- `internal/orchestration/budget_test.go` [Modify] — max-workers clamp.
-- `docs/specs/EXECUTION.md` [Modify] — replace the "Partial" parallelism statement
-  with the new behavior and the `max_parallel_tasks` key.
-- `internal/run/attempt.go` [Modify], `internal/runtrace/trace.go` [Modify],
-  `internal/runtrace/orchestration_compose.go` [Modify] — carry the derived
-  `workflow_id` (from `plan_id`) and `work_unit_id`; do not clear another worker's
-  attempts.
+- `internal/store/sqlite.go` — schema 8 migration, attribution columns,
+  `AppendAttempt`, attribution-aware read/write and Save preservation.
+- `internal/domain/task.go`, `internal/domain/selection.go` — attribution fields
+  and the shared eligibility predicate.
+- `internal/scheduler/scheduler.go` — `Next`, `NextBatch`, `HasRunnable` delegate
+  to the shared predicate; `NextBatch` is read-only.
+- `internal/parallel/parallel.go` — `Select` delegates to the shared predicate.
+- `internal/cli/run.go`, `internal/cli/drive.go`,
+  `internal/cli/analysis_waves.go` — `--parallel-units`, lease/mode preflight,
+  wave selection, non-mutating assignment mapping, and attributed attempt
+  recording.
+- `internal/config/config.go`, `internal/orchestration/budget.go` —
+  `max_parallel_tasks` alias and `MaxWorkers` clamp.
+- `docs/reference/PROJECT-STATUS.md`, `docs/plans/BACKLOG.md`,
+  `docs/architecture/multi-agent-orchestration.md` — document the analysis-only
+  front door and the retained assignment-graph seam.
+- Focused tests under `internal/store`, `internal/domain`, `internal/scheduler`,
+  `internal/parallel`, `internal/orchestration`, `internal/cli`, and
+  `internal/archtest`.
 
-**Depends on.** MAOP-001; operator decisions D1 (orchestrate input surface), D12
-(refill model), and D13 (bound clamp). D3 (additive columns), D4 (one process with
-N slots), and D11 (assignment graph inside `sop orchestrate`) are resolved. F5
-(spec conflict) must be reconciled before MAOP-004.
+**Depends on.** MAOP-001; approved decisions D1, D12, D13, D14 and F7. D3, D4 and
+D11 are resolved. F5 (the `EXECUTION.md` §8 implementation-concurrency default)
+must be reconciled before MAOP-004.
 
 **Acceptance.**
 
-- A v7 database opens and behaves unchanged; migration 8 is idempotent.
-- `N = 1` selection, artifacts, and exit codes are identical to today.
-- `NextBatch` performs no write; a selected analysis unit is not `READY` and is not
-  treated as in flight.
-- `NextBatch` selects while another task is active and does not run the Tier-2
-  recovery requeue; recovery remains on `Next`.
-- `N = 2` selects two independent non-mutating assignments and never two dependent
-  ones; `sop run` remains serial.
-- Mutating units remain serial until MAOP-004; a request for `N > 1` with a
-  mutating unit is refused, not silently serialized.
-- A diamond graph progresses across iterations; a one-shot batch is not the only
-  selector.
-- `Next`, `NextBatch`, `parallel.Select`, and `scheduler.HasRunnable` share one
-  predicate; a test fails if any caller re-implements it.
-- Under the wave barrier, a promotion `Store.Save` and a same-task
-  `AppendAttempt` never interleave; a test proves no attempt row is lost at `N=2`.
-- The `N > 1` refusal reads `execution.lease` directly, because a contended
-  advisory lease also yields `held == nil`; the refusal never falls back to serial.
-- The effective bound is `EffectiveActiveWorkers` built from the resolved budget
-  and policy; `max_parallel_tasks` maps to `MaxConcurrency`; `EffectiveActiveWorkers`
-  is clamped to `MaxWorkers`; `SOP_ORCH_MAX_*` may clamp it; a larger value cannot
-  widen it.
-- `orchestration.enabled: true` is required for `N > 1`. Multi-unit execution is
-  reached through `sop orchestrate`; `sop run` gains no concurrency flag (D11). The
-  orchestrate input surface is D1.
-- With orchestration enabled and `N > 1` while `execution.lease` is off or
-  advisory, the `sop orchestrate` run refuses with an actionable message.
-- Existing scheduler regression, guardrail, and retry-compatibility tests pass.
+- A v7 database opens and migrates to schema 8; the migration is idempotent and
+  preserves existing lifecycle attempts.
+- `Store.Save` preserves attributed analysis attempts while retaining the
+  existing lifecycle-attempt replacement behavior for unattributed rows.
+- `N=1` selection, artifacts, and exit codes are identical to today.
+- `NextBatch` performs no write and does not promote; it does not run the Tier-2
+  recovery requeue.
+- `Next`, `NextBatch`, `HasRunnable`, and `parallel.Select` share one predicate;
+  a guard test fails if a caller re-implements it.
+- `N>1` requires orchestration opt-in and `execution.lease: required`; `off` and
+  `advisory` are refused.
+- `N>1` selects up to the effective bound, maps units to non-mutating
+  `agent.Plan` assignments, and never co-selects dependent or mutating units.
+- Re-selection does not re-dispatch an already-processed analysis unit in the
+  same execution.
+- Analysis attempts are recorded with workflow/work-unit identity, capability,
+  provider/model/locality, outcome, failure code, evidence and timestamps; the
+  redacted/bounded analysis body is persisted in the attempt output.
+- Analysis never marks a task completed and never changes its status.
+- Cancellation, failure, budget exhaustion, and unknown outcomes are recorded
+  and stop further waves; the single-writer model holds.
+- `EffectiveActiveWorkers` is clamped to `MaxWorkers`;
+  `max_parallel_tasks` aliases `MaxConcurrency`; no fourth limit is introduced.
+- Existing scheduler, lifecycle, recovery, and retry-compatibility tests pass.
 
 **Tests.**
 
-- `TestMigrateAttemptAttributionIsIdempotent`
-- `TestV7DatabaseOpensUnchanged`
-- `TestNextBatchPerformsNoWrite`
-- `TestPromotionAndAttemptAppendDoNotLoseRows`
-- `TestNextBatchRespectsN`
-- `TestNextBatchNeverSelectsDependentTasks`
-- `TestNextBatchDiamondProgresses`
+- `TestMigrationSevenToEightAddsAttributionColumns`
+- `TestAppendAttemptPreservesAttributionAcrossSave`
+- `TestAppendAttemptUpsertsSameNumber`
+- `TestNextBatchIsReadOnlyAndSelectsIndependentEligibleTasks`
+- `TestNextBatchIgnoresActiveAndBlockedTasks`
 - `TestSelectionPredicateIsShared`
-- `TestOrchestrateSerialEquivalenceAtN1`
-- `TestOrchestrateRunsTwoIndependentAssignments`
-- `TestOrchestrateRefusesConcurrencyWithoutLease`
-- `TestEffectiveActiveWorkersClampedToMaxWorkers`
+- `TestEffectiveActiveWorkersClampsToMaxWorkers`
+- `TestRunParallelUnitsAnalysisIsNonMutating`
+- `TestRunParallelUnitsDoesNotRepeatProcessedUnits`
+- `TestRunParallelUnitsAdaptsTextProviderResponses`
+- `TestAnalysisAttemptNumberDoesNotCollideWithLifecycle`
+- `TestRunParallelUnitsRequiresOptInAndRequiredLease`
+- `TestRunParallelUnitsRecordsBudgetExhaustion`
+- `TestDriveAnalysisWavesCancellationIsRecordedAndReadOnly`
 
-**Operator gate.** D1, D12, D13.
+**Operator gate.** D1, D12, D13, D14, F7.
 
 ## MAOP-003 — Operator visibility
 

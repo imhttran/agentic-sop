@@ -291,6 +291,14 @@ attempt-attribution migration and no routing change. MAOP-002–MAOP-005 remain
 unauthorized; see
 [MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md).
 
+**MAOP-002 (2026-12-07).** `sop run --parallel-units N` now provides bounded,
+analysis-only wave execution for `N>1` through the assignment graph. It adds
+durable attempt attribution (schema 8), the read-only `NextBatch`, one shared
+eligibility predicate, lease/budget refusal, and explicit cancellation, failure,
+budget and unknown outcomes. `N=1` remains the serial lifecycle path; mutating
+concurrency remains MAOP-004. See
+[MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md).
+
 The post-Phase-8 governance pass (POST8-001) is complete. The remaining Phase 8
 follow-up is the persistent cross-run verification cache, tracked above as
 `VERIFCACHE-PERSISTENCE`.

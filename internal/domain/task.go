@@ -19,6 +19,23 @@ type Attempt struct {
 	Output    string
 	Duration  time.Duration
 	Timestamp time.Time
+
+	// Attribution records the durable identity of an orchestrated analysis
+	// attempt. These fields are additive and default to empty for the ordinary
+	// lifecycle path, so a single-agent attempt round-trips unchanged.
+	WorkflowID  string    `json:"workflow_id,omitempty"`
+	WorkUnitID  string    `json:"work_unit_id,omitempty"`
+	Capability  string    `json:"capability,omitempty"`
+	Role        string    `json:"role,omitempty"`
+	Provider    string    `json:"provider,omitempty"`
+	Model       string    `json:"model,omitempty"`
+	Locality    string    `json:"locality,omitempty"`
+	Worktree    string    `json:"worktree,omitempty"`
+	Outcome     string    `json:"outcome,omitempty"`
+	FailureCode string    `json:"failure_code,omitempty"`
+	Evidence    []string  `json:"evidence,omitempty"`
+	StartedAt   time.Time `json:"started_at,omitempty"`
+	FinishedAt  time.Time `json:"finished_at,omitempty"`
 }
 
 type Task struct {

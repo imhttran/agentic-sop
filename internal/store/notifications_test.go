@@ -43,7 +43,7 @@ func countRows(t *testing.T, s *Store, table string) int {
 	return n
 }
 
-func TestSchemaVersionIsSeven(t *testing.T) {
+func TestSchemaVersionIsEight(t *testing.T) {
 	s, err := Open(testDB(t))
 	if err != nil {
 		t.Fatalf("Open failed: %v", err)
@@ -54,8 +54,8 @@ func TestSchemaVersionIsSeven(t *testing.T) {
 	if err := s.db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		t.Fatalf("read user_version: %v", err)
 	}
-	if version != 7 {
-		t.Fatalf("user_version = %d, want 7", version)
+	if version != 8 {
+		t.Fatalf("user_version = %d, want 8", version)
 	}
 
 	for _, table := range []string{"notification_events", "notification_deliveries"} {
