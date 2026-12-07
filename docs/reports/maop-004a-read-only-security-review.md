@@ -127,6 +127,12 @@ command policy remain the outer controls. A future hardening could extend
 - `go test ./internal/toolharness/ -run TestPrimaryRootReadOnly -count=1` → pass.
 - `go test ./internal/toolharness/ -count=1` → pass (full package).
 - Focused tests listed in §3.
+- The required repository security gate flagged the pre-existing
+  `dangerous-exec-command` finding on `internal/toolharness/harness.go`'s single
+  `exec.CommandContext`. The finding is unchanged; only its Semgrep fingerprint
+  moved when this change shifted line numbers. The existing baseline entry's
+  `fingerprint` was updated (same path, rule, reason, owner, expiry). No finding
+  was added, suppressed, or reclassified, and the gate was not weakened.
 
 ## 9. Conclusion
 
