@@ -7,7 +7,6 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync"
 
@@ -116,28 +115,7 @@ func Select(tasks []*domain.Task, max int) []*domain.Task {
 	if max < 1 {
 		return nil
 	}
-
-	byID := make(map[string]*domain.Task, len(tasks))
-	for _, task := range tasks {
-		byID[task.ID] = task
-	}
-
-	var candidates []*domain.Task
-	for _, task := range tasks {
-		if task.Status != domain.PLANNED && task.Status != domain.READY {
-			continue
-		}
-		if _, satisfied := task.ResolveDependencies(byID); !satisfied {
-			continue
-		}
-		candidates = append(candidates, task)
-	}
-	sort.Slice(candidates, func(i, j int) bool { return candidates[i].ID < candidates[j].ID })
-
-	if len(candidates) > max {
-		candidates = candidates[:max]
-	}
-	return candidates
+	return domain.EligibleTasks(tasks, max)
 }
 
 func taskIDs(tasks []*domain.Task) []string {

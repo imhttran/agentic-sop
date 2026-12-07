@@ -328,6 +328,9 @@ func distinctWorkers(assignments []WorkAssignment) []WorkUnit {
 func EffectiveActiveWorkers(budget OrchestrationBudget, policy ExecutionPolicy) int {
 	b := budget.ResolveEffective()
 	limit := b.MaxActiveWorkers
+	if b.MaxWorkers > 0 && b.MaxWorkers < limit {
+		limit = b.MaxWorkers
+	}
 	if c := policy.concurrency(); c < limit {
 		limit = c
 	}

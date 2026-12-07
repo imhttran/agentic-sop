@@ -608,6 +608,10 @@ type Orchestration struct {
 	MaxWorkers       int `yaml:"max_workers"`
 	MaxActiveWorkers int `yaml:"max_active_workers"`
 	MaxConcurrency   int `yaml:"max_concurrency"`
+	// MaxParallelTasks is an optional alias for MaxConcurrency. When
+	// MaxConcurrency is zero, a positive value populates it; if both are set,
+	// MaxConcurrency is canonical.
+	MaxParallelTasks int `yaml:"max_parallel_tasks"`
 	// DecompositionLimit bounds how many work units one orchestration run may emit
 	// (ORCH-003). A zero value keeps the canonical bounded default.
 	DecompositionLimit int `yaml:"decomposition_limit"`

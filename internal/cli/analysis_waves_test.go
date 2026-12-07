@@ -1,0 +1,241 @@
+package cli
+
+import (
+	"context"
+	"io"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/imhttran/agentic-sop/internal/agent"
+	"github.com/imhttran/agentic-sop/internal/config"
+	"github.com/imhttran/agentic-sop/internal/domain"
+	"github.com/imhttran/agentic-sop/internal/perf"
+	"github.com/imhttran/agentic-sop/internal/store"
+)
+
+const parallelAnalysisPlan = "# Implementation Plan\n\n## Project\n\nMAOP-002\n\n## Summary\n\nTwo independent analysis units.\n\n## S001 — First\n\nFirst analysis.\n\n### Acceptance Criteria\n\n- first\n\n## S002 — Second\n\nSecond analysis.\n\n### Acceptance Criteria\n\n- second\n"
+
+// analysisWaveAgent records calls and returns a completed claim. It is safe for
+// the coordinator's concurrent wave.
+type analysisWaveAgent struct {
+	mu    sync.Mutex
+	calls int
+	ids   []string
+}
+
+func (a *analysisWaveAgent) Generate(_ context.Context, req agent.Request) (agent.Response, error) {
+	a.mu.Lock()
+	a.calls++
+	a.ids = append(a.ids, string(req.Capability))
+	a.mu.Unlock()
+	return agent.Response{Outcome: &agent.Outcome{Status: agent.OutcomeCompleted, Summary: "done"}}, nil
+}
+
+func (a *analysisWaveAgent) count() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.calls
+}
+
+func parallelAnalysisConfig() string {
+	return "project:\n  name: x\norchestration:\n  enabled: true\nexecution:\n  lease: required\nvalidation:\n  build:\n    - \"true\"\n"
+}
+
+func TestRunParallelUnitsAnalysisIsNonMutating(t *testing.T) {
+	dir := t.TempDir()
+	gitInitCommit(t, dir)
+	writeFile(t, dir, "PLAN.md", parallelAnalysisPlan)
+	writeConfig(t, dir, parallelAnalysisConfig())
+
+	a := &analysisWaveAgent{}
+	code, stdout, stderr := runInjectedCLI(t, dir, "  \n", a, "run", "PLAN.md", "--parallel-units", "2")
+	if code != exitOK {
+		t.Fatalf("code=%d stderr=%s stdout=%s", code, stderr, stdout)
+	}
+	if a.count() != 2 {
+		t.Fatalf("agent calls = %d, want 2 (no repeated dispatch)", a.count())
+	}
+	if !strings.Contains(stdout, "Analysis waves") || !strings.Contains(stdout, "analysis only") {
+		t.Errorf("stdout missing analysis-only evidence: %q", stdout)
+	}
+
+	st, err := store.Open(statePath(dir))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+	tasks, err := st.List()
+	if err != nil {
+		t.Fatalf("list tasks: %v", err)
+	}
+	if len(tasks) != 2 {
+		t.Fatalf("tasks = %d, want 2", len(tasks))
+	}
+	for _, task := range tasks {
+		if task.Status == domain.DONE || task.Status == domain.LOCAL_DONE {
+			t.Errorf("analysis completed implementation task %s (status %s)", task.ID, task.Status)
+		}
+		if len(task.Attempts) != 1 {
+			t.Fatalf("%s attempts = %d, want one analysis attempt", task.ID, len(task.Attempts))
+		}
+		attempt := task.Attempts[0]
+		if attempt.WorkUnitID != task.ID || attempt.WorkflowID == "" || attempt.Capability != string(agent.Plan) || attempt.Role != "worker" {
+			t.Errorf("%s attribution = %+v", task.ID, attempt)
+		}
+		if attempt.Outcome != "completed" || attempt.FailureCode != "" {
+			t.Errorf("%s outcome = %q failure=%q, want completed", task.ID, attempt.Outcome, attempt.FailureCode)
+		}
+		if attempt.Number < analysisAttemptBase {
+			t.Errorf("%s analysis attempt number = %d, want the reserved analysis namespace", task.ID, attempt.Number)
+		}
+		if attempt.StartedAt.IsZero() || attempt.FinishedAt.IsZero() {
+			t.Errorf("%s attempt timestamps missing: %+v", task.ID, attempt)
+		}
+	}
+}
+
+func TestRunParallelUnitsRequiresOptInAndRequiredLease(t *testing.T) {
+	cases := []struct {
+		name   string
+		config string
+		want   string
+	}{
+		{
+			name:   "orchestration disabled",
+			config: "project:\n  name: x\nexecution:\n  lease: required\n",
+			want:   "orchestration.enabled",
+		},
+		{
+			name:   "lease off",
+			config: "project:\n  name: x\norchestration:\n  enabled: true\n",
+			want:   "execution.lease: required",
+		},
+		{
+			name:   "lease advisory",
+			config: "project:\n  name: x\norchestration:\n  enabled: true\nexecution:\n  lease: advisory\n",
+			want:   "execution.lease: required",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeConfig(t, dir, tc.config)
+			code, _, stderr := runInjectedCLI(t, dir, "  \n", &analysisWaveAgent{}, "run", "--parallel-units", "2")
+			if code != exitError {
+				t.Fatalf("code=%d, want refusal; stderr=%s", code, stderr)
+			}
+			if !strings.Contains(stderr, tc.want) {
+				t.Errorf("stderr = %q, want %q", stderr, tc.want)
+			}
+		})
+	}
+}
+
+func TestRunParallelUnitsRefusesTaskFlag(t *testing.T) {
+	dir := t.TempDir()
+	code, _, stderr := runInjectedCLI(t, dir, "  \n", &analysisWaveAgent{}, "run", "--task", "TASK.md", "--parallel-units", "2")
+	if code != exitUsage {
+		t.Fatalf("code=%d, want usage error; stderr=%s", code, stderr)
+	}
+	if !strings.Contains(stderr, "persisted task graph") {
+		t.Errorf("stderr = %q, want the --task/--parallel-units diagnostic", stderr)
+	}
+}
+
+// budgetExhaustedAgent reports over-budget usage so the coordinator returns a
+// transport failure whose underlying error is the token-budget sentinel.
+type budgetExhaustedAgent struct{}
+
+func (budgetExhaustedAgent) Generate(ctx context.Context, _ agent.Request) (agent.Response, error) {
+	perf.AddUsage(ctx, "test", 10, 10)
+	if err := perf.CheckTokenBudget(ctx); err != nil {
+		return agent.Response{}, err
+	}
+	return agent.Response{Outcome: &agent.Outcome{Status: agent.OutcomeCompleted, Summary: "done"}}, nil
+}
+
+func TestRunParallelUnitsRecordsBudgetExhaustion(t *testing.T) {
+	dir := t.TempDir()
+	gitInitCommit(t, dir)
+	writeFile(t, dir, "PLAN.md", "# Implementation Plan\n\n## Project\n\nP\n\n## Summary\n\nOne unit.\n\n## S001 — One\n\nDo it.\n\n### Acceptance Criteria\n\n- ok\n")
+	writeConfig(t, dir, parallelAnalysisConfig())
+	t.Setenv(perf.EnvMaxTotalTokens, "1")
+
+	code, _, stderr := runInjectedCLI(t, dir, "  \n", budgetExhaustedAgent{}, "run", "PLAN.md", "--parallel-units", "2")
+	if code != exitError {
+		t.Fatalf("code=%d, want budget refusal; stderr=%s", code, stderr)
+	}
+	st, err := store.Open(statePath(dir))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+	tasks, err := st.List()
+	if err != nil || len(tasks) != 1 {
+		t.Fatalf("tasks=%v err=%v", tasks, err)
+	}
+	if len(tasks[0].Attempts) != 1 || tasks[0].Attempts[0].Outcome != "budget_exhausted" {
+		t.Fatalf("attempts = %+v, want budget_exhausted", tasks[0].Attempts)
+	}
+	if tasks[0].Status == domain.LOCAL_DONE || tasks[0].Status == domain.DONE {
+		t.Errorf("budget exhaustion completed the task (status %s)", tasks[0].Status)
+	}
+}
+
+// waveStore is the minimal graphStore for the cancellation test.
+type waveStore struct {
+	tasks    []*domain.Task
+	saves    int
+	attempts []domain.Attempt
+}
+
+func (s *waveStore) List() ([]*domain.Task, error) { return s.tasks, nil }
+func (s *waveStore) Save(*domain.Task) error       { s.saves++; return nil }
+func (s *waveStore) AppendAttempt(_ string, attempt domain.Attempt) error {
+	s.attempts = append(s.attempts, attempt)
+	return nil
+}
+
+type cancellingAgent struct{ cancel context.CancelFunc }
+
+func (a cancellingAgent) Generate(context.Context, agent.Request) (agent.Response, error) {
+	a.cancel()
+	return agent.Response{}, context.Canceled
+}
+
+func TestDriveAnalysisWavesCancellationIsRecordedAndReadOnly(t *testing.T) {
+	dir := t.TempDir()
+	gitInitCommit(t, dir)
+	st := &waveStore{tasks: []*domain.Task{{ID: "T1", Status: domain.PLANNED, MaxAttempts: 3}}}
+	ctx, cancel := context.WithCancel(context.Background())
+	code := driveAnalysisWaves(ctx, dir, config.Config{}, cancellingAgent{cancel: cancel}, st, "plan-1", 2, 0, io.Discard, io.Discard)
+	if code != exitError {
+		t.Fatalf("code=%d, want cancellation failure", code)
+	}
+	if st.saves != 0 {
+		t.Errorf("analysis waves saved %d times; they must be read-only", st.saves)
+	}
+	if len(st.attempts) != 1 || st.attempts[0].Outcome != "cancelled" {
+		t.Fatalf("attempts = %+v, want one cancelled attempt", st.attempts)
+	}
+	if st.tasks[0].Status != domain.PLANNED {
+		t.Errorf("cancellation changed task status to %s", st.tasks[0].Status)
+	}
+}
+
+func TestAnalysisAttemptNumberDoesNotCollideWithLifecycle(t *testing.T) {
+	task := &domain.Task{
+		ID: "T1", Attempt: 1,
+		Attempts: []domain.Attempt{
+			{Number: 1, Status: domain.PLANNED},
+			{Number: analysisAttemptBase, Status: domain.PLANNED, WorkUnitID: "T1"},
+		},
+	}
+	if got := nextAnalysisAttemptNumber(task); got != analysisAttemptBase+1 {
+		t.Fatalf("nextAnalysisAttemptNumber = %d, want %d", got, analysisAttemptBase+1)
+	}
+	if task.Attempt != 1 {
+		t.Fatalf("analysis numbering changed the lifecycle Attempt counter to %d", task.Attempt)
+	}
+}

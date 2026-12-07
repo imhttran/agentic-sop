@@ -61,18 +61,19 @@ func runRun(args []string, stdout, stderr io.Writer, d deps) int {
 	if opts.taskArg != "" {
 		return runSingleTask(opts.taskArg, stdout, stderr, d)
 	}
-	return runGraph(opts.planArg, opts.maxTasks, stdout, stderr, d)
+	return runGraph(opts.planArg, opts.maxTasks, opts.parallelUnits, stdout, stderr, d)
 }
 
 // runUsage is the one-line usage for `sop run`.
-const runUsage = "usage: sop run [--max-tasks N] [--model-class small|medium|large] [PLAN.md | --task TASK.md]"
+const runUsage = "usage: sop run [--max-tasks N] [--parallel-units N] [--model-class small|medium|large] [PLAN.md | --task TASK.md]"
 
 // runOptions are the parsed arguments of `sop run`.
 type runOptions struct {
-	planArg    string
-	taskArg    string
-	modelClass string
-	maxTasks   int
+	planArg       string
+	taskArg       string
+	modelClass    string
+	maxTasks      int
+	parallelUnits int
 }
 
 // parseRunArgs parses "sop run [--model-class CLASS] [PLAN.md | --task TASK.md]":
@@ -113,6 +114,26 @@ func parseRunArgs(args []string, stderr io.Writer) (runOptions, bool) {
 			}
 			opts.maxTasks = n
 			i++
+		case a == "--parallel-units":
+			if i+1 >= len(args) {
+				fmt.Fprintln(stderr, runUsage)
+				return runOptions{}, false
+			}
+			n, ok := parseMaxTasks(args[i+1])
+			if !ok {
+				fmt.Fprintf(stderr, "invalid --parallel-units value %q: want a positive integer\n%s\n", args[i+1], runUsage)
+				return runOptions{}, false
+			}
+			opts.parallelUnits = n
+			i++
+		case strings.HasPrefix(a, "--parallel-units="):
+			raw := strings.TrimPrefix(a, "--parallel-units=")
+			n, ok := parseMaxTasks(raw)
+			if !ok {
+				fmt.Fprintf(stderr, "invalid --parallel-units value %q: want a positive integer\n%s\n", raw, runUsage)
+				return runOptions{}, false
+			}
+			opts.parallelUnits = n
 		case strings.HasPrefix(a, "--max-tasks="):
 			raw := strings.TrimPrefix(a, "--max-tasks=")
 			n, ok := parseMaxTasks(raw)
@@ -137,6 +158,11 @@ func parseRunArgs(args []string, stderr io.Writer) (runOptions, bool) {
 		return runOptions{}, false
 	}
 	if opts.taskArg != "" && opts.maxTasks > 0 {
+		fmt.Fprintln(stderr, runUsage)
+		return runOptions{}, false
+	}
+	if opts.taskArg != "" && opts.parallelUnits > 1 {
+		fmt.Fprintln(stderr, "run: --parallel-units applies to the persisted task graph, not a single --task invocation")
 		fmt.Fprintln(stderr, runUsage)
 		return runOptions{}, false
 	}

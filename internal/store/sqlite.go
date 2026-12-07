@@ -2,8 +2,10 @@ package store
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/imhttran/agentic-sop/internal/domain"
@@ -50,7 +52,7 @@ func (s *Store) Close() error {
 }
 
 // schemaVersion is the current on-disk schema version.
-const schemaVersion = 7
+const schemaVersion = 8
 
 func (s *Store) migrate() error {
 	var version int
@@ -71,6 +73,7 @@ func (s *Store) migrate() error {
 		4: s.migrateRequiredEvidence,
 		5: s.migrateBlockedDetail,
 		6: s.migrateNotifications,
+		7: s.migrateAttemptAttribution,
 	}
 	for version < schemaVersion {
 		migrate, ok := migrations[version]
@@ -328,10 +331,13 @@ func replaceDependencies(tx *sql.Tx, task *domain.Task) error {
 	return insertDependencies(tx, task)
 }
 
-// replaceAttempts deletes this task's own attempt rows and reinserts them from
-// the value. Other tasks' attempts are never touched.
+// replaceAttempts refreshes the task's ordinary lifecycle attempts while
+// preserving attributed orchestration attempts that the in-memory value does
+// not carry. Only rows with an empty work_unit_id (the lifecycle path) are
+// rebuilt; attributed rows are append-only and survive Save. Other tasks'
+// attempts are never touched.
 func replaceAttempts(tx *sql.Tx, task *domain.Task) error {
-	if _, err := tx.Exec("DELETE FROM task_attempts WHERE task_id = ?", task.ID); err != nil {
+	if _, err := tx.Exec("DELETE FROM task_attempts WHERE task_id = ? AND work_unit_id = ''", task.ID); err != nil {
 		return err
 	}
 	return insertAttempts(tx, task)
@@ -494,12 +500,7 @@ func insertDependencies(tx *sql.Tx, task *domain.Task) error {
 
 func insertAttempts(tx *sql.Tx, task *domain.Task) error {
 	for _, attempt := range task.Attempts {
-		if _, err := tx.Exec(`
-			INSERT INTO task_attempts
-			(task_id, number, status, reason, output, duration, timestamp)
-			VALUES (?, ?, ?, ?, ?, ?, ?)
-		`, task.ID, attempt.Number, string(attempt.Status), attempt.Reason, attempt.Output,
-			attempt.Duration.Nanoseconds(), attempt.Timestamp.UTC().Format(time.RFC3339Nano)); err != nil {
+		if err := upsertAttempt(tx, task.ID, attempt); err != nil {
 			return err
 		}
 	}
@@ -639,7 +640,9 @@ func (s *Store) loadDependencies(task *domain.Task) error {
 
 func (s *Store) loadAttempts(task *domain.Task) error {
 	rows, err := s.db.Query(`
-		SELECT number, status, reason, output, duration, timestamp
+		SELECT number, status, reason, output, duration, timestamp,
+		       workflow_id, work_unit_id, capability, role, provider, model,
+		       locality, worktree, outcome, failure_code, evidence, started_at, finished_at
 		FROM task_attempts
 		WHERE task_id = ?
 		ORDER BY number
@@ -654,8 +657,12 @@ func (s *Store) loadAttempts(task *domain.Task) error {
 		var number int
 		var status, reason, output, timestampStr string
 		var durationNs int64
+		var workflowID, workUnitID, capability, role, provider, model, locality string
+		var worktree, outcome, failureCode, evidenceRaw, startedRaw, finishedRaw string
 
-		if err := rows.Scan(&number, &status, &reason, &output, &durationNs, &timestampStr); err != nil {
+		if err := rows.Scan(&number, &status, &reason, &output, &durationNs, &timestampStr,
+			&workflowID, &workUnitID, &capability, &role, &provider, &model,
+			&locality, &worktree, &outcome, &failureCode, &evidenceRaw, &startedRaw, &finishedRaw); err != nil {
 			return err
 		}
 
@@ -670,12 +677,25 @@ func (s *Store) loadAttempts(task *domain.Task) error {
 		}
 
 		task.Attempts = append(task.Attempts, domain.Attempt{
-			Number:    number,
-			Status:    attStatus,
-			Reason:    reason,
-			Output:    output,
-			Duration:  time.Duration(durationNs),
-			Timestamp: timestamp,
+			Number:      number,
+			Status:      attStatus,
+			Reason:      reason,
+			Output:      output,
+			Duration:    time.Duration(durationNs),
+			Timestamp:   timestamp,
+			WorkflowID:  workflowID,
+			WorkUnitID:  workUnitID,
+			Capability:  capability,
+			Role:        role,
+			Provider:    provider,
+			Model:       model,
+			Locality:    locality,
+			Worktree:    worktree,
+			Outcome:     outcome,
+			FailureCode: failureCode,
+			Evidence:    decodeEvidence(evidenceRaw),
+			StartedAt:   parseOptionalTime(startedRaw),
+			FinishedAt:  parseOptionalTime(finishedRaw),
 		})
 	}
 
@@ -706,4 +726,180 @@ func normalizeStatus(raw string) (domain.TaskStatus, bool) {
 
 func isValidStatus(status domain.TaskStatus) bool {
 	return status.Valid()
+}
+
+// migrateAttemptAttribution adds the MAOP-002 attempt-attribution columns
+// (schema version 8). The migration is additive and defaulted: a v7 database
+// opens unchanged, and every existing lifecycle attempt keeps empty attribution
+// values. The whole migration runs in one transaction so a failure leaves the
+// previous version intact and a retry is safe.
+func (s *Store) migrateAttemptAttribution() error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	existing, err := tableColumns(tx, "task_attempts")
+	if err != nil {
+		return err
+	}
+	columns := []struct {
+		name string
+		ddl  string
+	}{
+		{"workflow_id", "TEXT NOT NULL DEFAULT ''"},
+		{"work_unit_id", "TEXT NOT NULL DEFAULT ''"},
+		{"capability", "TEXT NOT NULL DEFAULT ''"},
+		{"role", "TEXT NOT NULL DEFAULT ''"},
+		{"provider", "TEXT NOT NULL DEFAULT ''"},
+		{"model", "TEXT NOT NULL DEFAULT ''"},
+		{"locality", "TEXT NOT NULL DEFAULT ''"},
+		{"worktree", "TEXT NOT NULL DEFAULT ''"},
+		{"outcome", "TEXT NOT NULL DEFAULT ''"},
+		{"failure_code", "TEXT NOT NULL DEFAULT ''"},
+		{"evidence", "TEXT NOT NULL DEFAULT '[]'"},
+		{"started_at", "TEXT NOT NULL DEFAULT ''"},
+		{"finished_at", "TEXT NOT NULL DEFAULT ''"},
+	}
+	for _, col := range columns {
+		if existing[col.name] {
+			continue
+		}
+		if _, err := tx.Exec("ALTER TABLE task_attempts ADD COLUMN " + col.name + " " + col.ddl); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(`CREATE INDEX IF NOT EXISTS idx_task_attempts_work_unit ON task_attempts(work_unit_id)`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("PRAGMA user_version = 8"); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// tableColumns returns the set of column names on table. It is used by the
+// idempotent migration so a partially migrated or re-run database is safe.
+func tableColumns(tx *sql.Tx, table string) (map[string]bool, error) {
+	rows, err := tx.Query("PRAGMA table_info(" + table + ")")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var cid int
+		var name, typ string
+		var notNull, pk int
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &typ, &notNull, &dflt, &pk); err != nil {
+			return nil, err
+		}
+		out[name] = true
+	}
+	return out, rows.Err()
+}
+
+// AppendAttempt inserts or updates one attributed attempt without touching any
+// other attempt row and without changing the task's lifecycle status. It is the
+// orchestration path's append-only write primitive; the ordinary lifecycle keeps
+// using Save's replace semantics for unattributed attempts.
+func (s *Store) AppendAttempt(taskID string, attempt domain.Attempt) error {
+	if strings.TrimSpace(taskID) == "" {
+		return fmt.Errorf("append attempt: task id is required")
+	}
+	if attempt.Number < 1 {
+		return fmt.Errorf("append attempt: number must be positive")
+	}
+	if strings.TrimSpace(attempt.WorkUnitID) == "" {
+		return fmt.Errorf("append attempt: work_unit_id is required for an attributed attempt")
+	}
+	if !attempt.Status.Valid() {
+		return fmt.Errorf("append attempt: invalid status %q", attempt.Status)
+	}
+	return upsertAttempt(s.db, taskID, attempt)
+}
+
+// attemptExecer is the shared Exec surface of *sql.DB and *sql.Tx.
+type attemptExecer interface {
+	Exec(query string, args ...any) (sql.Result, error)
+}
+
+func upsertAttempt(db attemptExecer, taskID string, attempt domain.Attempt) error {
+	_, err := db.Exec(`
+		INSERT INTO task_attempts
+		(task_id, number, status, reason, output, duration, timestamp,
+		 workflow_id, work_unit_id, capability, role, provider, model, locality,
+		 worktree, outcome, failure_code, evidence, started_at, finished_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(task_id, number) DO UPDATE SET
+			status = excluded.status,
+			reason = excluded.reason,
+			output = excluded.output,
+			duration = excluded.duration,
+			timestamp = excluded.timestamp,
+			workflow_id = excluded.workflow_id,
+			work_unit_id = excluded.work_unit_id,
+			capability = excluded.capability,
+			role = excluded.role,
+			provider = excluded.provider,
+			model = excluded.model,
+			locality = excluded.locality,
+			worktree = excluded.worktree,
+			outcome = excluded.outcome,
+			failure_code = excluded.failure_code,
+			evidence = excluded.evidence,
+			started_at = excluded.started_at,
+			finished_at = excluded.finished_at
+	`, taskID, attempt.Number, string(attempt.Status), attempt.Reason, attempt.Output,
+		attempt.Duration.Nanoseconds(), attempt.Timestamp.UTC().Format(time.RFC3339Nano),
+		attempt.WorkflowID, attempt.WorkUnitID, attempt.Capability, attempt.Role,
+		attempt.Provider, attempt.Model, attempt.Locality, attempt.Worktree,
+		attempt.Outcome, attempt.FailureCode, encodeEvidence(attempt.Evidence),
+		formatOptionalTime(attempt.StartedAt), formatOptionalTime(attempt.FinishedAt))
+	return err
+}
+
+func encodeEvidence(evidence []string) string {
+	if len(evidence) == 0 {
+		return "[]"
+	}
+	data, err := json.Marshal(evidence)
+	if err != nil {
+		return "[]"
+	}
+	return string(data)
+}
+
+func decodeEvidence(raw string) []string {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	var out []string
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		return nil
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func formatOptionalTime(t time.Time) string {
+	if t.IsZero() {
+		return ""
+	}
+	return t.UTC().Format(time.RFC3339Nano)
+}
+
+func parseOptionalTime(raw string) time.Time {
+	if strings.TrimSpace(raw) == "" {
+		return time.Time{}
+	}
+	t, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil {
+		return time.Time{}
+	}
+	return t
 }

@@ -164,12 +164,11 @@ func (s *Scheduler) Next(_ context.Context) (Result, error) {
 	}
 
 	// Tier 1: normal runnable work is always selected before recovery work.
+	// Eligibility is the one shared predicate; Next adds the promotion
+	// constraints it owns (PLANNED and READY-transitionable).
 	var eligible []*domain.Task
-	for _, task := range tasks {
+	for _, task := range domain.EligibleTasks(tasks, 0) {
 		if !task.IsRunnable() {
-			continue
-		}
-		if _, satisfied := task.ResolveDependencies(byID); !satisfied {
 			continue
 		}
 		if !task.CanTransitionTo(domain.READY) {
@@ -179,7 +178,6 @@ func (s *Scheduler) Next(_ context.Context) (Result, error) {
 	}
 
 	if len(eligible) > 0 {
-		sort.Slice(eligible, func(i, j int) bool { return eligible[i].ID < eligible[j].ID })
 		next := eligible[0]
 
 		// Stage the transition on a copy so a failed save cannot leave the
@@ -320,18 +318,28 @@ func (s *Scheduler) HasRunnable() bool {
 	if err != nil {
 		return false
 	}
-	byID := index(tasks)
-	for _, task := range tasks {
-		if !task.IsRunnable() {
-			continue
+	for _, task := range domain.EligibleTasks(tasks, 0) {
+		if task.IsRunnable() && task.CanTransitionTo(domain.READY) {
+			return true
 		}
-		if _, satisfied := task.ResolveDependencies(byID); !satisfied {
-			continue
-		}
-		if !task.CanTransitionTo(domain.READY) {
-			continue
-		}
-		return true
 	}
 	return false
+}
+
+// NextBatch returns up to n eligible tasks without promoting or saving them.
+// It is the read-only batch adapter over the same predicate as Next, HasRunnable
+// and parallel.Select. Selection order is deterministic (lowest task ID first);
+// a non-positive n returns no tasks. It never runs the Tier-2 recovery requeue.
+func (s *Scheduler) NextBatch(_ context.Context, n int) ([]*domain.Task, error) {
+	if n < 1 {
+		return nil, nil
+	}
+	tasks, err := s.store.List()
+	if err != nil {
+		return nil, err
+	}
+	if err := checkDependenciesExist(tasks); err != nil {
+		return nil, err
+	}
+	return domain.EligibleTasks(tasks, n), nil
 }

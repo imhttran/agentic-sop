@@ -263,11 +263,18 @@ policy, MUST NOT wrap past `large`, and MUST be bounded by
 Only dependency-independent tasks MAY run concurrently, each in its own Git
 worktree so no two tasks share a working directory. Parallelism MUST remain bounded
 rather than allowing unrestricted agent spawning, and concurrency MUST be a
-conservative, configurable limit (V1 SHOULD default to no more than two active
-implementation tasks). **Partial:** the worktree-based runner (`internal/parallel`)
-exists and is exercised by the e2e dogfood test, but `sop run` itself drives the
-graph one task at a time and `max_parallel_tasks` is not yet a configuration key;
-wiring the bounded runner to `sop run` remains future work.
+conservative, configurable limit.
+
+**Implemented (MAOP-002, 2026-12-07):** `sop run --parallel-units N` (default 1)
+provides bounded, **analysis-only** wave execution for `N>1` through the existing
+assignment graph. It requires `orchestration.enabled: true` and
+`execution.lease: required`; `off` and `advisory` are refused. Selection is the
+read-only `NextBatch`; analysis never marks a task complete or changes lifecycle
+state. `orchestration.max_parallel_tasks` aliases `max_concurrency`, and
+`EffectiveActiveWorkers` is clamped to `max_workers`. `N=1` remains the serial
+lifecycle path. Concurrent **implementation** in worktrees and the earlier V1
+"two active implementation tasks" default remain future work; mutating units stay
+serial until MAOP-004.
 
 ## 9. Human Gate — No Remote Writes
 

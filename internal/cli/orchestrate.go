@@ -331,11 +331,10 @@ func assignmentIDs(assignments []orchestration.WorkAssignment) []string {
 	return out
 }
 
-// orchestrateRequest assembles the deterministic opt-in request from config and the
-// task file. The initial production policy is parallel reasoning/proposal (a
-// non-mutating analysis unit with a deny-all write scope) plus controlled
-// integration, per the Phase 9 plan.
-func orchestrateRequest(cfg config.Config, spec *taskfile.Spec, revision orchestration.RepositoryIdentity) orchestration.OrchestrateRequest {
+// orchestrationBudget resolves the canonical orchestration envelope from config.
+// A zero field keeps the documented bounded default; the environment overrides
+// are applied by the coordinator's ResolveEffective path at enforcement time.
+func orchestrationBudget(cfg config.Config) orchestration.OrchestrationBudget {
 	budget := orchestration.Defaults()
 	if cfg.Orchestration.MaxAssignments > 0 {
 		budget.MaxAssignments = cfg.Orchestration.MaxAssignments
@@ -346,12 +345,31 @@ func orchestrateRequest(cfg config.Config, spec *taskfile.Spec, revision orchest
 	if cfg.Orchestration.MaxActiveWorkers > 0 {
 		budget.MaxActiveWorkers = cfg.Orchestration.MaxActiveWorkers
 	}
-	policy := orchestration.ExecutionPolicy{
-		Mode:           orchestration.ExecutionParallel,
-		MaxConcurrency: cfg.Orchestration.MaxConcurrency,
-		Ownership:      orchestration.OwnershipSingleWriter,
-		Budget:         budget,
+	return budget
+}
+
+// orchestrationExecutionPolicy resolves the execution policy. max_parallel_tasks
+// is an alias for max_concurrency; max_concurrency is canonical when both are
+// set. The policy carries the same single-writer ownership the lifecycle uses.
+func orchestrationExecutionPolicy(cfg config.Config) orchestration.ExecutionPolicy {
+	concurrency := cfg.Orchestration.MaxConcurrency
+	if concurrency == 0 {
+		concurrency = cfg.Orchestration.MaxParallelTasks
 	}
+	return orchestration.ExecutionPolicy{
+		Mode:           orchestration.ExecutionParallel,
+		MaxConcurrency: concurrency,
+		Ownership:      orchestration.OwnershipSingleWriter,
+		Budget:         orchestrationBudget(cfg),
+	}
+}
+
+// orchestrateRequest assembles the deterministic opt-in request from config and the
+// task file. The initial production policy is parallel reasoning/proposal (a
+// non-mutating analysis unit with a deny-all write scope) plus controlled
+// integration, per the Phase 9 plan.
+func orchestrateRequest(cfg config.Config, spec *taskfile.Spec, revision orchestration.RepositoryIdentity) orchestration.OrchestrateRequest {
+	policy := orchestrationExecutionPolicy(cfg)
 	return orchestration.OrchestrateRequest{
 		Decompose: orchestration.DecomposeRequest{
 			Candidates: []orchestration.DecompositionCandidate{{

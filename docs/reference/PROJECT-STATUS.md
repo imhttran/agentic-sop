@@ -79,8 +79,12 @@ state transition — that distinguish progress from activity (AGENT-001/AGENT-00
 Opt-in multi-agent orchestration (`sop orchestrate`) now participates in the
 project execution lease, per-call token accounting, durable run/trace evidence,
 explicit iteration-truncation reporting and redaction, and prints the
-analysis-only N=1 limit. Multi-unit/concurrent execution is not implemented
-(MAOP-001, 2026-12-07).
+analysis-only N=1 limit (MAOP-001, 2026-12-07).
+Bounded analysis selection (`sop run --parallel-units N`): durable attempt
+attribution in SQLite schema 8, read-only `NextBatch`, one shared eligibility predicate,
+wave-barrier execution through the assignment graph, and attributed
+cancellation/failure/budget/unknown outcomes. `N=1` remains the serial lifecycle
+path (MAOP-002, 2026-12-07).
 Agentic evaluation harness: deterministic fixtures evaluated against a run's
 `trace.json` (AGENT-003)
 Canonical execution budget: explicit, configurable iteration/stale/tool-call limits
@@ -288,9 +292,12 @@ its behavior is defined; this list exists so none is lost, and scheduled future 
 - **`sop orchestrate` is analysis-only at N=1.** MAOP-001 wires the opt-in path
   into the execution lease, token accounting, durable run/trace evidence,
   truncation reporting and redaction, but it adds no concurrent or multi-unit
-  execution, no attempt-attribution migration and no routing change. MAOP-002–
-  MAOP-005 remain unauthorized. See
+  execution, no attempt-attribution migration and no routing change. See
   [../plans/MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md](../plans/MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md).
+- **`sop run --parallel-units N` is analysis-only for N>1.** MAOP-002 records
+  attributed analysis attempts but never completes or mutates a task; lifecycle
+  implementation stays serial. Mutating concurrency remains MAOP-004. See
+  [../plans/MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md](../plans/MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md).
 - **The full `internal/cli` suite can stall in the SQLite store on constrained
   machines.** Under the whole-package load, `store.Open`'s schema migration
   (`internal/store/sqlite.go`, `modernc.org/sqlite`) can block in `fsync` long enough
