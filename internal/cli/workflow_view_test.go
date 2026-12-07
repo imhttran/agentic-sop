@@ -353,3 +353,61 @@ func TestReportOmitsOrchestrationGraphForSerialRun(t *testing.T) {
 		t.Errorf("serial report must not render an orchestration graph:\n%s", out)
 	}
 }
+
+// seedTraceOnly writes a run directory with trace.json but no report.json, matching
+// the opt-in `sop orchestrate` path.
+func seedTraceOnly(t *testing.T, dir, id string, trace runtrace.Trace) {
+	t.Helper()
+	runDir := filepath.Join(dir, stateDirName, "runs", id)
+	if err := os.MkdirAll(runDir, 0o755); err != nil {
+		t.Fatalf("mkdir run dir: %v", err)
+	}
+	data, err := json.Marshal(trace)
+	if err != nil {
+		t.Fatalf("marshal trace: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(runDir, runtrace.FileName), data, 0o644); err != nil {
+		t.Fatalf("write trace.json: %v", err)
+	}
+}
+
+// TestReportRendersOrchestrationWithoutReportJSON proves `sop report <id>` reaches
+// the orchestration graph for a real `sop orchestrate` run, which persists trace.json
+// but no report.json.
+func TestReportRendersOrchestrationWithoutReportJSON(t *testing.T) {
+	dir := t.TempDir()
+	initProject(t, dir)
+	seedTraceOnly(t, dir, "R1", orchestratedTrace())
+
+	code, out, errOut := runCLI(t, dir, "report", "R1")
+	if code != exitOK {
+		t.Fatalf("report code=%d stderr=%s", code, errOut)
+	}
+	for _, want := range []string{"Trace:", "Orchestration graph:", "task:T001", "assignment:A1"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("orchestration-only report missing %q:\n%s", want, out)
+		}
+	}
+}
+
+// TestReportTraceOnlyWithoutOrchestrationStillErrors proves a trace with no
+// orchestration events and no report.json keeps the previous "no report" behavior.
+func TestReportTraceOnlyWithoutOrchestrationStillErrors(t *testing.T) {
+	dir := t.TempDir()
+	initProject(t, dir)
+	now := time.Now().UTC()
+	seedTraceOnly(t, dir, "R1", runtrace.Trace{
+		SchemaVersion: runtrace.SchemaVersion,
+		RunID:         "R1",
+		StartedAt:     now.Add(-time.Minute),
+		CompletedAt:   now,
+	})
+
+	code, _, errOut := runCLI(t, dir, "report", "R1")
+	if code == exitOK {
+		t.Fatalf("report should still error with no report and no orchestration events")
+	}
+	if !strings.Contains(errOut, "no report for run R1") {
+		t.Errorf("unexpected stderr: %s", errOut)
+	}
+}

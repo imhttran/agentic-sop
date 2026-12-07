@@ -18,9 +18,11 @@ package cli
 // implementation and no graph engine.
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -254,4 +256,25 @@ func durationOrUnavailable(a domain.Attempt) string {
 		return a.Duration.String()
 	}
 	return "unavailable"
+}
+
+// writeOrchestrationTraceReport renders a reportable orchestration run that has no
+// report.json (the `sop orchestrate` path persists state.json and trace.json only).
+// It is a read-only fallback: it renders the existing trace and graph and returns
+// true only when the run actually carries orchestration events, so a run with no
+// report and no orchestration evidence still reports "no report" as before.
+func writeOrchestrationTraceReport(w io.Writer, runDir string) bool {
+	data, err := os.ReadFile(filepath.Join(runDir, runtrace.FileName))
+	if err != nil {
+		return false
+	}
+	var t runtrace.Trace
+	if err := json.Unmarshal(data, &t); err != nil {
+		return false
+	}
+	if len(t.OrchestrationEvents) == 0 {
+		return false
+	}
+	writeTraceReport(w, runDir)
+	return true
 }
