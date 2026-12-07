@@ -52,13 +52,18 @@ enabling stages needed before that definition can be met.
   has no implementation or production caller. 004C creates that seam.
 - Schema 8 already carries `worktree`, `evidence`, and timings. **No database
   migration is required** by any prerequisite stage.
+- Architecture §6 lists non-mutating analysis as a “shared root under
+  `RootReadOnly`”. That conflicts with the parent plan/PRD criterion that
+  concurrent workers never share a working directory. This plan follows the
+  stricter criterion (a distinct per-worker read-only workspace) and proposes an
+  architecture text amendment (S2) for approval.
 
 ## 1. Stage map and sequencing
 
 | Stage | Objective | Depends on | Deliverable PR | Operator gate |
 | --- | --- | --- | --- | --- |
 | 004A | Additive, default-preserving primary-root read-only mode in `toolharness` | — | 1 PR (security-sensitive) | PA1, PA1a, PA1b |
-| 004B | Worker composition and per-worker workspace binding | 004A | 1 PR | PA2 |
+| 004B | Worker composition, distinct per-worker workspaces, and enforced read-only analysis | 004A | 1 PR | PA2, PA2a |
 | 004C | Serial mutating worker executor in dedicated worktrees | 004A, 004B | 1 PR | PA3 |
 | 004D | Evidence archive integration and original acceptance | 004C | 1 PR | PA4 |
 
@@ -177,9 +182,11 @@ separate implementation authorization for 004A only.
 
 ### 3.1 Objective
 
-Give each worker an explicit root/workspace and an independent agent, harness,
-undo registry, cancellation context, and panic boundary. Wire enforced
-`RootReadOnly` (004A) into the existing analysis orchestration path.
+Give each concurrent worker its **own working directory** (not the shared primary
+root), plus an independent agent, harness, undo registry, cancellation context,
+and panic boundary. Wire enforced `RootReadOnly` (004A) into the existing analysis
+orchestration path. The parent MAOP-004 criterion is literal: two concurrent units
+never share a working directory.
 
 ### 3.2 Existing abstractions to reuse
 
@@ -190,6 +197,10 @@ undo registry, cancellation context, and panic boundary. Wire enforced
   accepts an explicit root; `ConfigFromEnv`.
 - `internal/cli/cli.go`: the `deps.newAgent(harness, provider, model, class)`
   composition seam.
+- `internal/parallel/parallel.go`: `GitWorkspaces`, `NewGitWorkspaces` (exists,
+  unwired) — the per-worker working directory.
+- `internal/git/git.go`: `AddWorktree`/`RemoveWorktree` with the evidence guard.
+- `internal/worktreeevidence`: evidence-preserving removal (fully integrated in 004D).
 - `internal/perf` usage accounting and `redact` (unchanged).
 - `internal/domain` lifecycle authority (workers hold none).
 
@@ -215,8 +226,23 @@ undo registry, cancellation context, and panic boundary. Wire enforced
 - In `runOne`, derive `ctx, cancel := context.WithCancel(ctx)` per worker and
   `defer cancel()`, and add a `defer recover()` that records `FailurePanic`
   without discarding sibling outcomes.
-- `analysis_waves.go` builds an `AgentFactory` that returns a fresh, read-only
-  agent per assignment (primary repo root, `RootReadOnly`).
+- Add a `WorkspaceProvider` seam in `internal/cli`, used by the analysis
+  `AgentFactory`:
+  ```go
+  type WorkspaceProvider interface {
+      Create(ctx context.Context, unit orchestration.WorkUnit) (dir string, cleanup func() error, err error)
+  }
+  ```
+  For a concurrent worker that accesses the filesystem, the default provider
+  reuses `parallel.NewGitWorkspaces` to create a **distinct read-only worktree**
+  for that unit, and the 004A read-only primary mode is applied to that worktree.
+  Removal is evidence-preserving (004D); until 004D lands the worktree is retained
+  and cleanup reports the evidence condition.
+- A worker that never opens a working directory (a text-only provider) has no
+  directory to share; the factory does not create a worktree for it. The criterion
+  applies to workers that read or write a working directory.
+- `analysis_waves.go` builds an `AgentFactory` that returns a fresh agent bound to
+  that unit's distinct workspace with `RootReadOnly`.
 
 ### 3.4 Security and lifecycle invariants
 
@@ -229,10 +255,14 @@ undo registry, cancellation context, and panic boundary. Wire enforced
 
 ### 3.5 Dependencies
 
-004A (the read-only primary mode the analysis factory uses).
+004A (the read-only primary mode the analysis factory uses). The workspace
+provider reuses the existing `internal/parallel.GitWorkspaces`; no new workspace
+infrastructure is introduced.
 
 ### 3.6 Acceptance criteria
 
+- `TestAnalysisWorkersUseDistinctWorkingDirectories`
+- `TestAnalysisWorkspacesAreReadOnly`
 - `TestWorkersUseDistinctHarnesses`
 - `TestReadOnlyProfileRefusesWrites` (on the orchestration path)
 - `TestWorkerPanicIsIsolated`
@@ -256,13 +286,15 @@ undo registry, cancellation context, and panic boundary. Wire enforced
 
 ### 3.9 Implementation and verification boundaries
 
-- Touches `internal/orchestration` and `internal/cli` analysis wiring.
-- No worktree yet; no routing/JEV change.
+- Touches `internal/orchestration`, `internal/cli` analysis wiring, and the
+  workspace-provider seam (reusing `internal/parallel`/`internal/git`).
+- 004C reuses this provider for read-write mutating worktrees.
+- No routing/JEV change.
 - Focused tests plus coordinator/orchestrate regression suites.
 
 ### 3.10 Required operator authorization
 
-PA2, plus a separate implementation authorization for 004B only.
+PA2 and PA2a, plus a separate implementation authorization for 004B only.
 
 ## 4. MAOP-004C — Serial mutating worker executor
 
