@@ -120,6 +120,12 @@ func runReport(args []string, stdout, stderr io.Writer, getwd func() (string, er
 			if writePromptReport(stdout, filepath.Join(runsRoot, id)) {
 				return exitOK
 			}
+			// The opt-in `sop orchestrate` path persists trace.json but no report.json.
+			// Render its read-only trace and orchestration graph rather than reporting a
+			// missing lifecycle report.
+			if writeOrchestrationTraceReport(stdout, filepath.Join(runsRoot, id)) {
+				return exitOK
+			}
 			fmt.Fprintf(stderr, "report: no report for run %s\n", id)
 			return exitError
 		}
