@@ -615,6 +615,12 @@ type Orchestration struct {
 	// DecompositionLimit bounds how many work units one orchestration run may emit
 	// (ORCH-003). A zero value keeps the canonical bounded default.
 	DecompositionLimit int `yaml:"decomposition_limit"`
+	// MutatingWorktrees enables the MAOP-004C park-and-report mode: a mutating
+	// lifecycle task runs serially in a dedicated worktree, records a claim, and
+	// parks for operator integration instead of completing. It is false by
+	// default, and Enabling orchestration alone does not enable it. When false,
+	// serial execution is byte-for-byte unchanged.
+	MutatingWorktrees bool `yaml:"mutating_worktrees"`
 }
 
 // Lifecycle configures the operator-enabled verdict gate (SOP-HARD-01).

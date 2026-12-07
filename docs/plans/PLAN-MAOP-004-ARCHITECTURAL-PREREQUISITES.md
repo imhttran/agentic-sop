@@ -306,6 +306,11 @@ PA2 and PA2a, plus a separate implementation authorization for 004B only.
 
 ## 4. MAOP-004C — Serial mutating worker executor
 
+**Status.** Implemented on `maop-004c-park` (park-and-report scope extension);
+pending merge. Boundary review:
+[`docs/reports/maop-004c-boundary-review.md`](../reports/maop-004c-boundary-review.md).
+004D remains unauthorized.
+
 ### 4.1 Objective
 
 Run a mutating unit in its own dedicated worktree, one unit at a time, through a

@@ -308,7 +308,17 @@ the orchestration graph from `trace.json` using the existing
 Reporting mutates no task, attempt, lifecycle state or routing, and analysis
 outcomes are never shown as implementation completion. See
 [MAOP-003-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-003-OPERATOR-AUTHORIZATION-RECORD.md).
-MAOP-004–MAOP-005 remain unauthorized.
+
+**MAOP-004C (2026-12-07).** `orchestration.mutating_worktrees` (default false) runs a
+mutating lifecycle task serially in a dedicated worktree, records a typed worker
+claim (schema 8 attribution plus workspace), preserves the workspace, and parks the
+run at the existing `WAITING_FOR_HUMAN` boundary. A claim never completes a task or
+advances dependants; the persisted approval blocks redispatch across restarts; after
+operator integration and approval the ordinary lifecycle verifies the integrated
+repository before completion. Automatic patch/merge and per-work-unit archive
+identity (MAOP-004D) remain deferred. See
+[MAOP-004C-ARCHITECTURAL-CONFLICT.md](MAOP-004C-ARCHITECTURAL-CONFLICT.md).
+MAOP-004D and MAOP-005 remain unauthorized.
 
 The post-Phase-8 governance pass (POST8-001) is complete. The remaining Phase 8
 follow-up is the persistent cross-run verification cache, tracked above as
