@@ -20,9 +20,10 @@ import (
 )
 
 // SchemaVersion is the version of the persisted trace contract. It makes future
-// trace evolution explicit. Version 7 added the OrchestrationEvents graph records
-// (ORCH-009); version 6 added Stages (ORCH-007).
-const SchemaVersion = 7
+// trace evolution explicit. Version 8 adds the explicit iteration-truncation flag;
+// version 7 added the OrchestrationEvents graph records (ORCH-009); version 6 added
+// Stages (ORCH-007).
+const SchemaVersion = 8
 
 // FileName is the run artifact holding the structured trace.
 const FileName = "trace.json"
@@ -51,6 +52,10 @@ type Trace struct {
 	Iterations   []Iteration    `json:"iterations"`
 	Verification []Verification `json:"verification"`
 	Termination  Termination    `json:"termination"`
+
+	// IterationsTruncated reports that the bounded iteration collector observed
+	// events it could not record. A truncated trace is never presented as complete.
+	IterationsTruncated bool `json:"iterations_truncated,omitempty"`
 
 	// Stages records the explicit orchestration stages the run traversed, in order
 	// (WORK -> RESULTS -> INTEGRATE -> VERIFY). It makes integration a first-class,
@@ -218,6 +223,11 @@ type Inputs struct {
 	Verification []Verification
 	Termination  Termination
 
+	// IterationsTruncated reports that the iteration collector dropped one or more
+	// observed events. The trace records the truncation explicitly rather than
+	// presenting a bounded trajectory as complete.
+	IterationsTruncated bool
+
 	// Stages is the ordered orchestration-stage record composed by the harness,
 	// including the INTEGRATE stage's inputs and outputs.
 	Stages []StageRecord
@@ -248,6 +258,7 @@ func Build(in Inputs) Trace {
 		Iterations:          in.Iterations,
 		Verification:        in.Verification,
 		Termination:         in.Termination,
+		IterationsTruncated: in.IterationsTruncated,
 		Stages:              in.Stages,
 		OrchestrationEvents: in.OrchestrationEvents,
 		Progress:            progress,

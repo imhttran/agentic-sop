@@ -213,9 +213,10 @@ model host must not be oversubscribed.
 unit, `sop run` behaves exactly as it does today.
 
 **Operator surface (must be specified before implementation):**
-`sop run` remains the lifecycle entry point; `sop orchestrate` remains opt-in.
-Whether multi-work-unit execution is reached through `sop orchestrate` or a new
-`--parallel` flag on `sop run` is operator decision **D1**.
+`sop run` remains the lifecycle entry point and stays serial; `sop orchestrate`
+remains opt-in and carries multi-unit execution (D11). The remaining operator
+decision **D1** is the `sop orchestrate` input surface (plan file, persisted tasks,
+or a `--parallel-units` flag on `sop orchestrate`).
 
 ## 7. Requirements
 
@@ -247,7 +248,7 @@ lease held), `advisory` (contention recorded but not blocked), and `required`
 | -------------------------------- | --- | ------------------ | -------------------------- | ----------------- |
 | `sop run` (single task or graph) | 1   | allowed, unchanged | acquire; contention logged | acquire or refuse |
 | `sop orchestrate`                | 1   | allowed, unchanged | acquire; contention logged | acquire or refuse |
-| `sop orchestrate` / `sop run`    | >1  | **refuse**         | **refuse**                 | acquire or refuse |
+| `sop orchestrate`                | >1  | **refuse**         | **refuse**                 | acquire or refuse |
 
 **Acceptance criteria.**
 
@@ -609,13 +610,14 @@ full comparison.
 
 1. **Extend the scheduler or add orchestration?** Extend `internal/scheduler` with
    a bounded batch adapter over **one** shared eligibility predicate. Put the
-   predicate in `internal/domain` as a pure function so `Next`, `NextBatch`, and
-   `parallel.Select` share one implementation without inverting package layering.
-   Keep `internal/orchestration` as the non-mutating coordination model. Do not add
-   a framework. Phase 9's single-lifecycle-authority invariant forbids a second
-   authority.
-2. **Task-level parallelism or role pipelines?** One task graph with role metadata.
-   A role pipeline is a dependency edge, not a second scheduler.
+   predicate in `internal/domain` as a pure function so `Next`, `NextBatch`,
+   `parallel.Select`, and `scheduler.HasRunnable` share one implementation without
+   inverting package layering. Keep `internal/orchestration` as the non-mutating
+   coordination model. Do not add a framework. Phase 9's single-lifecycle-authority
+   invariant forbids a second authority.
+2. **Task-level parallelism or role pipelines?** One task graph for selection and
+   one assignment graph for execution (D11). A role pipeline is a dependency edge,
+   not a second scheduler.
 3. **Worktrees or another isolation mechanism?** Use the existing
    `toolharness.RootReadOnly` profile for non-mutating units and
    `internal/parallel.GitWorkspaces` for mutating units. A read-only unit that must
@@ -668,11 +670,13 @@ with unchanged single-agent behavior.
 
 **Phase MAO-B — Attempt attribution and bounded selection (MAOP-002).**
 Add the additive attribution-column migration and `AppendAttempt`; add the read-only
-bounded batch adapter over the shared eligibility predicate; keep single-slot
-behavior as the default and in tests. Exit: a two-task independent graph completes
-under `N=2` with distinct attempts and a resumable state; `N=1` is behavior- and
-artifact-identical (same task fields, same artifacts). **Gate:** D1; D4 is
-resolved to one process with N slots.
+bounded batch adapter over the shared eligibility predicate; carry multi-unit
+execution on the assignment graph inside `sop orchestrate` (D11); keep single-slot
+behavior as the default and in tests. Exit: two independent analysis assignments
+complete under `N=2` with distinct attempts and a resumable state; `N=1` is
+behavior- and artifact-identical (same task fields, same artifacts). **Gate:** D12;
+D4 is resolved to one process with N slots, and D11 is resolved to the assignment
+graph.
 
 **Phase MAO-C — Operator visibility (MAOP-003).**
 Render the task/workflow graph, attempts, blocked reasons, and key timings through
@@ -756,10 +760,12 @@ environments. A proposed scenario is not a claim that its test exists.
 
 These are genuine authorization or design choices, not repository questions.
 
-- **D1 — Entry point.** Does multi-work-unit execution live behind `sop orchestrate`,
-  a new `sop run --parallel-units N` flag, or both? Recommendation: extend `sop run`
-  with a default-1 bound and keep `sop orchestrate` as the analysis-only opt-in. Do
-  not name it `--parallel`, which reads like the existing `--max-tasks`.
+- **D1 — Orchestrate input surface (narrowed by D11).** Multi-work-unit execution
+  lives behind `sop orchestrate`; `sop run` stays serial. How does `sop orchestrate`
+  receive multiple units: a plan file, persisted tasks, or a `--parallel-units N`
+  flag on `sop orchestrate`? Recommendation: a plan-file input plus
+  `--parallel-units N` (default 1), and no `sop run` change. Do not name it
+  `--parallel`, which reads like the existing `--max-tasks`.
 - **D2 — First concurrency scope.** Is v1 limited to non-mutating analysis, or does
   it include isolated mutating work? Recommendation: non-mutating first.
 - **D3 — Persistence shape (resolved in this revision).** Additive nullable columns
@@ -785,6 +791,22 @@ These are genuine authorization or design choices, not repository questions.
 - **D10 — Operator visibility.** Ship the task/workflow graph in
   `sop status --detailed` / `sop report`, or defer it? Recommendation: ship it in
   Phase MAO-C; it is read-only and does not block execution.
+- **D11 — Graph seam (resolved 2026-11-25).** v1 concurrency runs on the
+  **assignment graph inside `sop orchestrate`**, not on the lifecycle task graph in
+  `sop run`. `domain.Task` gains no capability field; `sop run` stays serial and
+  keeps its current behavior. `sop orchestrate` selects up to `N` independent tasks
+  (the read-only `NextBatch`), maps each to a `DecompositionCandidate` with a
+  deterministic **non-mutating** capability, and lets the existing coordinator run
+  the resulting `WorkAssignment`s concurrently. A later task-graph concurrency
+  design needs a persisted capability/role and its own decision.
+- **D12 — Refill model.** Wave barrier (run up to `N`, wait, re-select) or
+  continuous refill? Recommendation: wave barrier in v1; it keeps the driver the
+  only writer during a wave and removes the same-task `Store.Save` /
+  `AppendAttempt` interleave (F4). Continuous refill needs an in-flight set
+  excluded from `Next` plus a merge-safe save.
+- **D13 — Bound truth.** Clamp `EffectiveActiveWorkers` to `MaxWorkers`, or amend
+  this PRD's MAO-002 bound statement? Recommendation: clamp; the current code does
+  not enforce the documented `max_workers` ceiling (F2).
 
 ## 16. EGM review record
 
@@ -814,8 +836,8 @@ The report records `not run` for any reviewer that did not complete; none did.
 - [x] Fresh-context EGM review completed and recorded.
 - [x] Risks, decisions, and acceptance cases reviewed.
 - [x] Implementation plan created in the repository's plan format.
-- [ ] Operator decisions D1, D2, D5–D10 resolved or accepted as deferred (D3 and
-      D4 are resolved in this revision).
+- [ ] Operator decisions D1, D2, D5–D13 resolved or accepted as deferred (D3, D4
+      and D11 are resolved).
 - [x] Documentation-only PR opened and linked; no implementation or merge implied:
       <https://github.com/imhttran/agentic-sop/pull/645> (draft).
 

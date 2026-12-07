@@ -72,10 +72,15 @@ Local-first model tiers (routing/configuration hardening): SMALL runs a local
 model and switches to its configured cloud fallback (`nemotron-3-nano:30b-cloud`)
 only when a read-only observation says the local runtime cannot serve it; MEDIUM is
 `nemotron-3-super:cloud` and LARGE is `deepseek-v4.1-flash:cloud`
-Structured run trace (`trace.json`, schema 4): a versioned, observational record
+Structured run trace (`trace.json`, currently schema 8): a versioned, observational record
 of a run's execution identity, iterations, verification, and termination, plus
 structured progress signals — discovery, repository mutation, verification, and
 state transition — that distinguish progress from activity (AGENT-001/AGENT-002)
+Opt-in multi-agent orchestration (`sop orchestrate`) now participates in the
+project execution lease, per-call token accounting, durable run/trace evidence,
+explicit iteration-truncation reporting and redaction, and prints the
+analysis-only N=1 limit. Multi-unit/concurrent execution is not implemented
+(MAOP-001, 2026-12-07).
 Agentic evaluation harness: deterministic fixtures evaluated against a run's
 `trace.json` (AGENT-003)
 Canonical execution budget: explicit, configurable iteration/stale/tool-call limits
@@ -280,6 +285,12 @@ its behavior is defined; this list exists so none is lost, and scheduled future 
   runtime cannot serve it. The fallback is owned by the per-task and per-prompt
   routing seam in `internal/cli`. See
   [../specs/MODEL-ROUTING.md](../specs/MODEL-ROUTING.md) §"Local-First Fallback".
+- **`sop orchestrate` is analysis-only at N=1.** MAOP-001 wires the opt-in path
+  into the execution lease, token accounting, durable run/trace evidence,
+  truncation reporting and redaction, but it adds no concurrent or multi-unit
+  execution, no attempt-attribution migration and no routing change. MAOP-002–
+  MAOP-005 remain unauthorized. See
+  [../plans/MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md](../plans/MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md).
 - **The full `internal/cli` suite can stall in the SQLite store on constrained
   machines.** Under the whole-package load, `store.Open`'s schema migration
   (`internal/store/sqlite.go`, `modernc.org/sqlite`) can block in `fsync` long enough

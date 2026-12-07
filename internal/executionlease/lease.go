@@ -76,8 +76,9 @@ func ParseMode(s string) (Mode, error) {
 
 // Kind names what holds the lease.
 const (
-	KindRun    = "run"
-	KindPrompt = "prompt"
+	KindRun         = "run"
+	KindPrompt      = "prompt"
+	KindOrchestrate = "orchestrate"
 )
 
 // Owner is the record written into the lease file.
