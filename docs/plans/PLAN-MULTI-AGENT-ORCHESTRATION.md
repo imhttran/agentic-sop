@@ -315,6 +315,10 @@ MAOP-001/002; do not add a second graph implementation).
 
 ## MAOP-004 — Isolated mutating execution
 
+**Status.** **BLOCKED** pending the architectural prerequisites in
+[`PLAN-MAOP-004-ARCHITECTURAL-PREREQUISITES.md`](PLAN-MAOP-004-ARCHITECTURAL-PREREQUISITES.md)
+(MAOP-004A–004D). No implementation has begun. The original acceptance criteria
+below remain the definition of done.
 **Objective.** Let a mutating work unit run in its own worktree with its own
 agent/harness, without sharing mutable state with another worker.
 
