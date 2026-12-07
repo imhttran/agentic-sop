@@ -260,10 +260,12 @@ policy, MUST NOT wrap past `large`, and MUST be bounded by
 
 ## 8. Controlled Parallelism
 
-Only dependency-independent tasks MAY run concurrently, each in its own Git
-worktree so no two tasks share a working directory. Parallelism MUST remain bounded
-rather than allowing unrestricted agent spawning, and concurrency MUST be a
-conservative, configurable limit.
+Only dependency-independent units MAY run concurrently. Concurrent **mutating
+implementation** units MUST each run in their own Git worktree so no two tasks
+share a working directory; non-mutating analysis units run under the read-only
+profile, and a unit that must run build or test commands gets its own worktree.
+Parallelism MUST remain bounded rather than allowing unrestricted agent spawning,
+and concurrency MUST be a conservative, configurable limit.
 
 **Implemented (MAOP-002, 2026-12-07):** `sop run --parallel-units N` (default 1)
 provides bounded, **analysis-only** wave execution for `N>1` through the existing
