@@ -239,3 +239,36 @@ func TestAnalysisAttemptNumberDoesNotCollideWithLifecycle(t *testing.T) {
 		t.Fatalf("analysis numbering changed the lifecycle Attempt counter to %d", task.Attempt)
 	}
 }
+
+func TestRunParallelUnitsDoesNotRepeatProcessedUnits(t *testing.T) {
+	dir := t.TempDir()
+	gitInitCommit(t, dir)
+	plan := "# Implementation Plan\n\n## Project\n\nP\n\n## Summary\n\nFour units.\n\n"
+	for _, id := range []string{"S001", "S002", "S003", "S004"} {
+		plan += "## " + id + " — Unit\n\nDo it.\n\n### Acceptance Criteria\n\n- ok\n\n"
+	}
+	writeFile(t, dir, "PLAN.md", plan)
+	writeConfig(t, dir, parallelAnalysisConfig())
+	a := &analysisWaveAgent{}
+	code, stdout, stderr := runInjectedCLI(t, dir, "  \n", a, "run", "PLAN.md", "--parallel-units", "2")
+	if code != exitOK {
+		t.Fatalf("code=%d stderr=%s stdout=%s", code, stderr, stdout)
+	}
+	if a.count() != 4 {
+		t.Fatalf("agent calls = %d, want 4 (two waves, no repeats/skips)", a.count())
+	}
+	st, err := store.Open(statePath(dir))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+	tasks, err := st.List()
+	if err != nil || len(tasks) != 4 {
+		t.Fatalf("tasks=%v err=%v", tasks, err)
+	}
+	for _, task := range tasks {
+		if len(task.Attempts) != 1 || task.Attempts[0].Outcome != "completed" {
+			t.Errorf("%s attempts = %+v, want one completed analysis attempt", task.ID, task.Attempts)
+		}
+	}
+}

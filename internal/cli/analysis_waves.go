@@ -100,7 +100,10 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 		if size > remaining {
 			size = remaining
 		}
-		batch, err := sch.NextBatch(usageCtx, size)
+		// NextBatch is read-only, so processed tasks remain eligible. Ask for
+		// enough low-ID candidates to see past the processed prefix, then filter;
+		// this never dispatches a unit twice and never skips a later unit.
+		batch, err := sch.NextBatch(usageCtx, size+len(processed))
 		if err != nil {
 			fmt.Fprintf(stderr, "run: select analysis units: %v\n", err)
 			return exitError
