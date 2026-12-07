@@ -33,10 +33,12 @@ provider/model in this packet.
 <task description and relevant context only>
 
 **Acceptance criteria:**
+
 1. <criterion>
 2. <criterion>
 
 **Dependencies:**
+
 - <dependency, or "none stated">
 
 **Known file count:** unknown (do not infer one)
@@ -50,11 +52,11 @@ decision, reason, escalation, outcome or model name.
 Use these capability descriptions, not the router's decision rules. Judge what
 the task needs, not what any router would choose.
 
-| Class | Capability description |
-| --- | --- |
-| `small` | Localized, well-specified work with low ambiguity and low risk; a small capable model can complete it without broad reasoning or cross-cutting changes. |
-| `medium` | Moderate reasoning, scope or risk; a mid-tier model is appropriate, but the task is not a high-consequence or cross-cutting change. |
-| `large` | High reasoning demand, cross-cutting or architectural change, high ambiguity, high risk, or sensitive work; a top-tier model is appropriate. |
+| Class    | Capability description                                                                                                                                                         |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `small`  | Localized, well-specified work with low ambiguity and low risk; a small capable model can complete it without broad reasoning or cross-cutting changes.                        |
+| `medium` | Moderate reasoning, scope or risk; a mid-tier model is appropriate, but the task is not a high-consequence or cross-cutting change.                                            |
+| `large`  | High reasoning demand, cross-cutting or architectural change, high ambiguity, or high-consequence safety, privacy or compliance implications; a top-tier model is appropriate. |
 
 Adjacent sets are allowed: `small+medium` or `medium+large`. Non-adjacent sets
 (`small+large`) are not allowed. If you are genuinely unsure between two
@@ -95,7 +97,7 @@ class or a historical class.
 - Opaque task ID: SR0-T____
 - Screener:
 - Date:
-- Sensitive: [ ] yes  [ ] no  [ ] unsure
+- Sensitive: [ ] yes [ ] no [ ] unsure
 - Categories (mark all that apply; spec categories):
   - [ ] security
   - [ ] credentials / secret sensitivity
@@ -159,6 +161,7 @@ counted or labelled.
 zero, negative and mixed-sign inputs.
 
 **Acceptance criteria:**
+
 1. The function returns the correct sum.
 2. A table-driven test covers the four cases.
 3. The package builds and tests pass.
