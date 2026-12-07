@@ -89,6 +89,13 @@ type Config struct {
 	// disjoint from the primary root is ignored, so an accidental overlap cannot
 	// widen the primary boundary.
 	Roots []Root
+	// PrimaryRootMode selects the write policy of the primary repository root.
+	// The zero value and RootReadWrite preserve the historical read-write primary
+	// root, so existing callers are unchanged. RootReadOnly makes the primary root
+	// read-only: every mutation tool and repository-mutating shell command is
+	// refused there. Any other value fails closed to RootReadOnly in New and is
+	// rejected by NewChecked, so a misconfiguration can never widen the boundary.
+	PrimaryRootMode RootMode
 	// CargoAgentToolEnabled, when true, lets a supported Cargo command (build,
 	// test, check, clippy, fmt --check) run through internal/commandpolicy.
 	// It is off by default and independent of the acceptance-check permission.
@@ -223,12 +230,16 @@ func New(root string, cfg Config, auditor Auditor) *Harness {
 		// built-in default keeps every capture finite.
 		cfg.MaxOutputBytes = DefaultConfig().MaxOutputBytes
 	}
+	// Resolve once and store the enforced value, so the harness and its recorded
+	// configuration cannot diverge (an unknown mode fails closed to read-only).
+	primaryMode := resolvePrimaryRootMode(cfg)
+	cfg.PrimaryRootMode = primaryMode
 	h := &Harness{
 		root:     canonical,
 		cfg:      cfg,
 		auditor:  auditor,
 		identity: &identityRegistry{},
-		roots:    []authorizedRoot{{path: canonical, mode: RootReadWrite, primary: true}},
+		roots:    []authorizedRoot{{path: canonical, mode: primaryMode, primary: true}},
 	}
 	for _, r := range cfg.Roots {
 		p := canonicalDir(strings.TrimSpace(r.Path))
@@ -242,6 +253,54 @@ func New(root string, cfg Config, auditor Auditor) *Harness {
 		h.roots = append(h.roots, authorizedRoot{path: p, mode: mode})
 	}
 	return h
+}
+
+// NewChecked is New with explicit validation and fails closed. An unknown
+// PrimaryRootMode, or a read-only request that cannot be established (for example
+// an empty primary root), returns an error instead of constructing a harness.
+// It never silently downgrades a read-only request to read-write, and it does not
+// depend on the caller invoking Config.Validate: validation happens here.
+func NewChecked(root string, cfg Config, auditor Auditor) (*Harness, error) {
+	if err := validatePrimaryRootMode(cfg.PrimaryRootMode); err != nil {
+		return nil, err
+	}
+	if cfg.PrimaryRootMode == RootReadOnly && canonicalDir(root) == "" {
+		return nil, fmt.Errorf("toolharness: cannot establish a read-only primary root from an empty path")
+	}
+	h := New(root, cfg, auditor)
+	// Defensive assertion: the constructed primary root must honor the requested
+	// mode. New resolves the same value, so this can only fail if a future change
+	// reintroduces a silent downgrade.
+	want := resolvePrimaryRootMode(cfg)
+	if h.roots[0].mode != want {
+		return nil, fmt.Errorf("toolharness: primary root mode %q is not enforceable", cfg.PrimaryRootMode)
+	}
+	return h, nil
+}
+
+// resolvePrimaryRootMode returns the enforced primary-root write policy. An
+// omitted or RootReadWrite mode is read-write; RootReadOnly stays read-only; any
+// other value fails closed to RootReadOnly so a typo can never widen the
+// boundary. Callers that want a validation error use NewChecked.
+func resolvePrimaryRootMode(cfg Config) RootMode {
+	switch cfg.PrimaryRootMode {
+	case "", RootReadWrite:
+		return RootReadWrite
+	case RootReadOnly:
+		return RootReadOnly
+	default:
+		return RootReadOnly
+	}
+}
+
+// validatePrimaryRootMode reports whether mode is a supported primary-root mode.
+func validatePrimaryRootMode(mode RootMode) error {
+	switch mode {
+	case "", RootReadWrite, RootReadOnly:
+		return nil
+	default:
+		return fmt.Errorf("toolharness: unknown primary root mode %q (want %q or %q)", mode, RootReadWrite, RootReadOnly)
+	}
 }
 
 // canonicalDir returns an absolute, symlink-resolved form of p, or "" for empty.
@@ -802,7 +861,8 @@ func (h *Harness) checkCommandIn(root authorizedRoot, argv []string) error {
 	}
 	// A read-only root must not be writable through command execution. A command
 	// that can intentionally modify repository contents is refused there, the same
-	// way the mutation tools are; the primary (read-write) root is unaffected.
+	// way the mutation tools are. This applies to every read-only root, including
+	// the primary root when Config.PrimaryRootMode is RootReadOnly.
 	if root.mode != RootReadWrite && CommandMutatesRepository(argv) {
 		return fmt.Errorf("%w: %q may modify a read-only repository root", errReadOnlyRoot, strings.Join(argv, " "))
 	}

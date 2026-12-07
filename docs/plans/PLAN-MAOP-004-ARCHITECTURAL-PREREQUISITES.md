@@ -74,6 +74,10 @@ authorized. 004A must merge before 004B; 004C depends on both; 004D depends on
 
 ## 2. MAOP-004A — Primary-root read-only enforcement
 
+**Status.** Implemented on `maop-004a-implementation`; pending merge. Security
+review: [`docs/reports/maop-004a-read-only-security-review.md`](../reports/maop-004a-read-only-security-review.md).
+004B–004D remain unauthorized.
+
 ### 2.1 Objective
 
 Add an additive, default-preserving way to construct a `toolharness.Harness`
