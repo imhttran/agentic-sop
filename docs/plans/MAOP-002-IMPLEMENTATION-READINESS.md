@@ -4,24 +4,24 @@ Status: **read-only assessment; MAOP-002 implementation unauthorized.** This
 document prepares the next stage only. It does not change code, worktrees,
 lifecycle evidence or uncommitted files.
 
-**Critical post-merge finding:** PR #647 is merged; **PR #648 (MAOP-001) is still
-open and is not on `origin/main`.** MAOP-001 is implemented and CI-green at
-`origin/maop-001-honest-safe` `473f5b24`, but the merged source at
-`origin/main` `a0008a32` does not contain it. MAOP-002 cannot be implemented on
-merged source until PR #648 merges. See §2.
+**Post-merge status:** PR #647 merged as `a0008a32`; PR #648 (MAOP-001) merged
+as `bc50f333`; PR #649 (these documents) merged as `97e3fa70`. MAOP-001 is now
+present on `origin/main`. The combined post-merge CI is the run for `97e3fa70`;
+#648's own merge run was superseded when #649 landed seconds later. This revision
+is the post-merge correction to the pre-merge #649 text.
 
 Sources:
 
 - Requirements: `docs/requirements/PRD-MULTI-AGENT-ORCHESTRATION.md` (the
-  November 25 working-tree revision, carried by PR #648; `origin/main` still has
-  the earlier text).
-- Plan: `docs/plans/PLAN-MULTI-AGENT-ORCHESTRATION.md` (same revision).
+  November 25 revision, merged via PR #648).
+- Plan: `docs/plans/PLAN-MULTI-AGENT-ORCHESTRATION.md` (same revision, merged
+  via PR #648).
 - Architecture: `docs/architecture/multi-agent-orchestration.md` (same
-  revision).
+  revision, merged via PR #648).
 - MAOP-001 readiness: `docs/plans/MAOP-001-IMPLEMENTATION-READINESS.md`.
 - MAOP-001 authorization: `docs/plans/MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md`.
-- Merged source: `origin/main` `a0008a32` (2026-12-07).
-- MAOP-001 source: `origin/maop-001-honest-safe` `473f5b24`.
+- Merged source: `origin/main` `97e3fa70` (2026-12-07).
+- MAOP-001 source: PR #648 head `473f5b24`, merged as `bc50f333`.
 
 ## 1. Post-merge state
 
@@ -30,47 +30,46 @@ Sources:
 | PR #647 (Semantic Routing Stage 0 docs) | **MERGED** as `a0008a32` |
 | PR #647 files on `origin/main` | Present: assessment, packet, preparation, template, authorization record |
 | PR #647 post-merge CI | **All 19 check runs succeeded** on `a0008a32` |
-| PR #648 (MAOP-001 implementation) | **OPEN**, not merged; no merge commit |
-| PR #648 head CI | All required checks pass at `473f5b24` |
-| MAOP-001 code on `origin/main` | **Absent** (`KindOrchestrate`, `writeOrchestrationTrace`, `IterationsTruncated` not found) |
-| MAOP-001 code on #648 head | Present |
-| Primary checkout | Fast-forwarded `a89e5fbb` → `a0008a32`; user-owned changes preserved |
-| Backup | `.agent-sdlc/post-merge-backup-20261207/` (status, diff, hashes, copies) |
+| PR #648 (MAOP-001 implementation) | **MERGED** as `bc50f333` |
+| PR #648 head CI | All required checks passed at `473f5b24` |
+| PR #648 post-merge CI | Superseded/cancelled when #649 merged; the combined `97e3fa70` run is authoritative |
+| PR #649 (MAOP-002 docs) | **MERGED** as `97e3fa70` |
+| MAOP-001 code on `origin/main` | **Present** (`KindOrchestrate`, `writeOrchestrationTrace`, `IterationsTruncated`) |
+| MAOP-001 code on #648 head | Present; now merged |
+| Primary checkout | Fast-forwarded `a89e5fbb` → `a0008a32` → `97e3fa70`; user-owned changes preserved |
+| Backup | `.agent-sdlc/post-merge-backup-20261207/` and `...-2/` (status, diff, hashes, copies) |
 | Worktrees | Preserved; none removed |
 
-The primary checkout still carries the user-owned November 25 MAO revisions and
-the unrelated ACP plan edit. The #647 documents that were locally untracked are
-now tracked on `origin/main` and are byte-identical to the preserved copies. The
-November 25 MAO revisions are **not** identical to a merged version because
-PR #648 is unmerged; they remain the working-tree source of record and are
-carried by #648.
+The primary checkout now matches the merged November 25 MAO revisions. The
+unrelated ACP plan edit and the untracked Semantic Routing Stage 0 plan remain
+user-owned and preserved. The #647 and #649 documents are tracked on
+`origin/main`; the pre-merge copies are in the backups.
 
 ## 2. MAOP-001 foundation verification
 
-Verified at `origin/main` `a0008a32`:
+Verified at `origin/main` `97e3fa70`:
 
 | Foundation element | Merged source |
 | --- | --- |
-| `KindOrchestrate` | **Absent** |
-| `writeOrchestrationTrace` | **Absent** |
-| `IterationsTruncated` / collector drop count | **Absent** |
+| `KindOrchestrate` | **Present** |
+| `writeOrchestrationTrace` | **Present** |
+| `IterationsTruncated` / collector drop count | **Present** |
 | SQLite `schemaVersion` | **7** |
 | `NextBatch` | **Absent** |
 | `HasRunnable` | Present |
 | `AppendAttempt` | **Absent** |
 | `orchestration.max_parallel_tasks` | **Absent** |
 
-Verified at `origin/maop-001-honest-safe` `473f5b24`:
+Verified at PR #648 head `473f5b24` (merged as `bc50f333`):
 
 - `KindOrchestrate`, lease acquisition/release, usage context and budget
   enforcement, unique orchestration run directory, `trace.json`, truncation
   flag, redaction, and the analysis-only N=1 output are present.
 - Focused tests and all required PR checks pass.
 
-**Consequence:** the MAOP-002 plan can be written, but its implementation
-baseline must be `main` **after #648 merges**, not current `main`. Writing
-MAOP-002 on top of the open branch would duplicate or fork the MAOP-001
-foundation.
+**Consequence:** the MAOP-001 foundation is now on merged source. MAOP-002 can
+be implemented once the decisions and authorization are recorded; do not fork or
+re-implement the #648 foundation.
 
 ## 3. Proposed direction and the D1/D11 reconciliation
 
@@ -141,7 +140,7 @@ binding, and a new decision. It is not recommended for MAOP-002.
 
 ## 5. Migration numbering
 
-Verified `origin/main` `a0008a32`: `internal/store/sqlite.go`
+Verified `origin/main` `97e3fa70`: `internal/store/sqlite.go`
 `schemaVersion = 7`. Migration **8** is therefore available. The proposed shape
 is the November 25 additive migration:
 
@@ -174,7 +173,7 @@ migration lands first, use the next number and rebase the additive columns.
 | Bound inflation | Clamp `EffectiveActiveWorkers` to `MaxWorkers`; `max_parallel_tasks` is an alias, not a fourth limit; add the guard test. |
 | Shared predicate drift | `Next`, `NextBatch`, `HasRunnable`, and `parallel.Select` delegate to one pure predicate in `internal/domain`; guard test covers all four. |
 | Routing/JEV behavior drift | `N=1` `sop run` routing is unchanged; non-mutating units reuse the existing orchestration routing; no `router.Decide`, `adaptiveroute` or JEV change. |
-| MAOP-001 foundation absent on main | Merge PR #648 first; rebase MAOP-002 on the merge commit; do not fork the foundation. |
+| MAOP-001 foundation now merged | Use the merged `bc50f333`/`97e3fa70` baseline; do not re-implement or fork the #648 branch. |
 
 ## 7. Readiness verdict
 
@@ -193,45 +192,41 @@ Ready:
 
 Blocked:
 
-1. **PR #648 is not merged.** MAOP-001 lease/usage/run/trace foundation is absent
-   from `origin/main`.
-2. **D1/D11 reconciliation** must be authorized explicitly: the `sop run` flag is
+1. **D1/D11 reconciliation** must be authorized explicitly: the `sop run` flag is
    a front door to the assignment graph, not lifecycle concurrency.
-3. **D14 non-mutating classification** must be confirmed; if the operator wants
+2. **D14 non-mutating classification** must be confirmed; if the operator wants
    parallel lifecycle implementation, MAOP-002 must stop for a larger design.
-4. **D12/D13/F7** and the remaining decision confirmations must be recorded.
-5. **MAOP-002 implementation authorization** is separate.
+3. **D12/D13/F7** and the remaining decision confirmations must be recorded.
+4. **MAOP-002 implementation authorization** is separate.
 
 ## 8. Remaining authorization requirements
 
 Before any MAOP-002 implementation:
 
-1. Merge PR #648 (MAOP-001) or explicitly authorize development against its
-   branch despite `main` lacking the foundation.
-2. Record D1 = `sop run --parallel-units N` (default 1) with opt-in + required
+1. Record D1 = `sop run --parallel-units N` (default 1) with opt-in + required
    lease for N>1.
-3. Record the D11 reconciliation: assignment graph remains the internal seam;
+2. Record the D11 reconciliation: assignment graph remains the internal seam;
    `sop run` is the operator surface; no lifecycle concurrency.
-4. Record D14: non-mutating front-door model; no `domain.Task` capability; stop
+3. Record D14: non-mutating front-door model; no `domain.Task` capability; stop
    if lifecycle concurrency is intended.
-5. Record D12 wave barrier, D13 `MaxWorkers` clamp, and F7 lease-mode refusal.
-6. Confirm D2, D3, D4, D5–D10, D15 and D16.
-7. Authorize MAOP-002 implementation in a separate record.
-8. Keep Semantic Routing Stage 0 independent; it remains pending its own
+4. Record D12 wave barrier, D13 `MaxWorkers` clamp, and F7 lease-mode refusal.
+5. Confirm D2, D3, D4, D5–D10, D15 and D16.
+6. Authorize MAOP-002 implementation in a separate record.
+7. Keep Semantic Routing Stage 0 independent; it remains pending its own
    operator and human-review requirements.
 
 ## 9. Evidence index
 
 - `docs/requirements/PRD-MULTI-AGENT-ORCHESTRATION.md` (November 25 revision,
-  pending #648).
-- `docs/plans/PLAN-MULTI-AGENT-ORCHESTRATION.md` (November 25 revision, pending
-  #648).
+  merged via #648).
+- `docs/plans/PLAN-MULTI-AGENT-ORCHESTRATION.md` (November 25 revision, merged
+  via #648).
 - `docs/architecture/multi-agent-orchestration.md` (November 25 revision,
-  pending #648).
+  merged via #648).
 - `docs/plans/MAOP-001-IMPLEMENTATION-READINESS.md`.
 - `docs/plans/MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md`.
-- `origin/main` `a0008a32`; `origin/maop-001-honest-safe` `473f5b24`.
-- `internal/cli/orchestrate.go` (PR #648 head), `internal/executionlease`,
+- `origin/main` `97e3fa70`; #648 merge `bc50f333`; #648 head `473f5b24`.
+- `internal/cli/orchestrate.go` (merged via #648), `internal/executionlease`,
   `internal/runtrace`, `internal/perf`, `internal/run`.
 - `internal/scheduler/scheduler.go` (`Next`, `HasRunnable`),
   `internal/parallel/parallel.go` (`Select`).

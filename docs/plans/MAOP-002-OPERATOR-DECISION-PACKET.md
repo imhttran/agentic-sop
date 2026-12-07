@@ -6,14 +6,15 @@ authorized.** No code has been changed.
 This packet asks for the decisions MAOP-002 needs after the read-only
 [MAOP-002 readiness assessment](MAOP-002-IMPLEMENTATION-READINESS.md).
 
-**Prerequisite blocker:** PR #648 (MAOP-001) is **open, not merged**. The merged
-source at `origin/main` `a0008a32` does not contain the MAOP-001 lease, usage,
-run/trace, truncation or redaction foundation. Merge #648, or explicitly
-authorize development against its branch, before MAOP-002 implementation.
+**Prerequisite status:** PR #648 (MAOP-001) merged as `bc50f333`; the MAOP-001
+lease, usage, run/trace, truncation and redaction foundation is present on
+`origin/main`. This revision is the post-merge correction to PR #649 (merged as
+`97e3fa70`). The remaining blocker is the decision set below and a separate
+MAOP-002 implementation authorization.
 
-Sources: the November 25 PRD, plan and architecture revisions (carried by
-PR #648; `origin/main` still has the earlier text), the MAOP-001 readiness and
-authorization records, and `origin/main` `a0008a32`.
+Sources: the November 25 PRD, plan and architecture revisions (merged via
+PR #648), the MAOP-001 readiness and authorization records, and `origin/main`
+`97e3fa70`.
 
 ## Decision register
 
@@ -126,7 +127,7 @@ lease.
 
 ## D15 — Migration numbering
 
-Verified at `origin/main` `a0008a32`: `internal/store/sqlite.go`
+Verified at `origin/main` `97e3fa70`: `internal/store/sqlite.go`
 `schemaVersion = 7`. Migration 8 is available. The implementation must re-read
 `schemaVersion` on its actual baseline; do not hardcode 8 if another migration
 lands first.
@@ -150,7 +151,7 @@ not remove the existing command.
 - Lease off/advisory misuse for N>1.
 - `MaxWorkers` bound inflation and shared-predicate drift.
 - Routing/JEV/adaptive behavior drift.
-- MAOP-001 foundation absent from `main`.
+- MAOP-001 foundation is merged; do not fork or re-implement #648.
 
 ## Authorization record template
 
@@ -159,7 +160,7 @@ not remove the existing command.
 
 **Status:** <APPROVED | REJECTED | DEFERRED> — decided by <name> on <YYYY-MM-DD>.
 
-- **Prerequisite #648:** <merged | development authorized against branch | not authorized>.
+- **Prerequisite #648:** merged as `bc50f333` (confirmed).
 - **D1 — surface:** `sop run --parallel-units N` (default 1); N>1 opt-in + required lease: <approved | rejected | changes: …>.
 - **D11 — graph seam:** assignment graph remains; `sop run` is the front door: <approved | rejected | changes: …>.
 - **D14 — non-mutating classification:** front-door model; no `domain.Task` capability: <approved | rejected | stop for lifecycle-concurrency design>.
@@ -172,13 +173,12 @@ not remove the existing command.
 - **D15 — migration:** <schema 8 at current main; re-check | changes: …>.
 - **D16 — orchestrate compatibility:** <keep | retire later>.
 - **MAOP-002 implementation authorization:** <authorized | not authorized>.
-- **Merge PR #648:** <authorized | not authorized>.
+- **PR #648:** merged as `bc50f333` (no action required).
 - **Expiry / review date:** <…>.
 ```
 
 ## Do not implement
 
-MAOP-002 implementation must not start until this record is signed, PR #648 is
-merged (or explicitly bypassed), and the D1/D11/D14 reconciliation is recorded.
-Semantic Routing Stage 0 remains independent and pending its own operator and
-human-review requirements.
+MAOP-002 implementation must not start until this record is signed and the
+D1/D11/D14 reconciliation is recorded. Semantic Routing Stage 0 remains
+independent and pending its own operator and human-review requirements.
