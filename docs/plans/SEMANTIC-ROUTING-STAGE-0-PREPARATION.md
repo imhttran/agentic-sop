@@ -43,17 +43,17 @@ Eligibility criteria:
 
 Aggregate eligibility (from the local manifest, 2026-12-07):
 
-| Measure | Count |
-| --- | --- |
-| Recorded `task.md` rows | 225 |
-| Artifact-eligible (acceptance criteria ≥ 1) | 225 |
-| Dependencies = 0 | 223 |
-| Dependencies > 0 | 2 |
-| Acceptance criteria ≤ 3 | 62 |
-| Acceptance criteria 4–6 | 129 |
-| Acceptance criteria ≥ 7 | 34 |
-| JEV-present | 0 |
-| Sensitivity marked | 0 (225 pending human pre-screen) |
+| Measure                                     | Count                            |
+| ------------------------------------------- | -------------------------------- |
+| Recorded `task.md` rows                     | 225                              |
+| Artifact-eligible (acceptance criteria ≥ 1) | 225                              |
+| Dependencies = 0                            | 223                              |
+| Dependencies > 0                            | 2                                |
+| Acceptance criteria ≤ 3                     | 62                               |
+| Acceptance criteria 4–6                     | 129                              |
+| Acceptance criteria ≥ 7                     | 34                               |
+| JEV-present                                 | 0                                |
+| Sensitivity marked                          | 0 (225 pending human pre-screen) |
 
 Local manifest: `.agent-sdlc/semantic-routing-stage0/eligible-tasks.json`
 (git-ignored, not in the PR). SHA-256:
@@ -279,43 +279,47 @@ Raw task text and the opaque mapping stay local and access-controlled.
 These are the discovered gaps. They are recorded separately so Stage 0 does not
 absorb them into the baseline result. Full evidence is in the assessment §9.
 
-| ID | Gap | Stage 0 treatment | Do not do in Stage 0 |
-| --- | --- | --- | --- |
-| FU-01 | Router input gap: `FilesAffected` is never populated by `sop run`; the file-count bound is not exercised. | Replay uses `FilesAffected=0`/unknown; a file-count variant is separate and labelled. | Do not synthesize file counts or change the router input. |
-| FU-02 | Sensitivity gap: the router sees sensitivity only through typed JEV categories; JEV-absent sensitive tasks return `medium`. | The sensitive group is measured by human pre-screen and reported separately. | Do not add an independent sensitivity signal or an automatic sensitive label. |
-| FU-03 | Specification gap: `MODEL-ROUTING.md` is incomplete for the live CTX-011 `adaptiveroute`; persisted classes are not the baseline. | Primary baseline is `router.Decide`; adaptive path and historical classes are out of scope. | Do not amend the spec or call/emulate `adaptiveroute`. |
-| FU-04 | Historical evidence gap: 0 policy-routed `sop run` records, 0 JEV-present, sparse `routing.json`. | Proxy off; JEV-present inconclusive; inputs reconstructed from `task.md`. | Do not backfill JEV or treat historical classes as the baseline. |
+| ID    | Gap                                                                                                                               | Stage 0 treatment                                                                           | Do not do in Stage 0                                                          |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| FU-01 | Router input gap: `FilesAffected` is never populated by `sop run`; the file-count bound is not exercised.                         | Replay uses `FilesAffected=0`/unknown; a file-count variant is separate and labelled.       | Do not synthesize file counts or change the router input.                     |
+| FU-02 | Sensitivity gap: the router sees sensitivity only through typed JEV categories; JEV-absent sensitive tasks return `medium`.       | The sensitive group is measured by human pre-screen and reported separately.                | Do not add an independent sensitivity signal or an automatic sensitive label. |
+| FU-03 | Specification gap: `MODEL-ROUTING.md` is incomplete for the live CTX-011 `adaptiveroute`; persisted classes are not the baseline. | Primary baseline is `router.Decide`; adaptive path and historical classes are out of scope. | Do not amend the spec or call/emulate `adaptiveroute`.                        |
+| FU-04 | Historical evidence gap: 0 policy-routed `sop run` records, 0 JEV-present, sparse `routing.json`.                                 | Proxy off; JEV-present inconclusive; inputs reconstructed from `task.md`.                   | Do not backfill JEV or treat historical classes as the baseline.              |
 
 ## 9. Remaining operator decisions, reviewer assignments and authorization
 
 ### Decisions still outstanding
 
-| ID | What is needed | Recommended |
-| --- | --- | --- |
-| D-02 | Adapter contract | Complexity-only, raise-only; never `JEVAvailable`, `Risk`, `Sensitive`, `Scope` |
-| D-03 | Stage 1 small-evidence arm | Defer to Stage 1; no Stage 0 work |
-| D-04 | Sample source, unit and exclusions | Primary `sop run` `task.md` pool; one row per task; exclude fixtures/tests/contrived tasks |
-| D-05 | Sample size and minima | 40 total; JEV-present 10; JEV-absent 10; sensitive 10; inconclusive if not met |
-| D-06 | Review protocol | A labels 40; B labels 20; 80% exact-set; third-human adjudication; stop if below floor or >10% unresolved |
-| D-07 | Gate and interval | X = 10% (≥4/40); 95% two-sided Clopper–Pearson |
-| D-08 | Calibration proxy | Off |
-| D-09 | JEV-present definition | Valid persisted early-checkpoint evidence only; no backfill |
-| D-10 | Replay inputs | `taskfile.Load` counts; `FilesAffected=0`/unknown; no synthesis |
-| D-11 | Baseline vs adaptive | Primary `router.Decide`; adaptive path and historical classes out of scope |
-| D-12 | Data handling | Raw text local; opaque IDs; aggregates only |
-| D-13 | Plan schema | Task contract only, or reconcile before any SOP execution |
-| D-14 | Reviewer appointments | Name A, B, adjudicator and sensitivity screener; confirm independence |
-| D-15 | Explicit authorization | Record D-02–D-14; authorize SR0-003 only |
+The pending sign-off form is
+[`SEMANTIC-ROUTING-STAGE-0-OPERATOR-AUTHORIZATION-RECORD.md`](SEMANTIC-ROUTING-STAGE-0-OPERATOR-AUTHORIZATION-RECORD.md).
+It is unsigned and records the recommended decisions as proposals only.
+
+| ID   | What is needed                     | Recommended                                                                                               |
+| ---- | ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| D-02 | Adapter contract                   | Complexity-only, raise-only; never `JEVAvailable`, `Risk`, `Sensitive`, `Scope`                           |
+| D-03 | Stage 1 small-evidence arm         | Defer to Stage 1; no Stage 0 work                                                                         |
+| D-04 | Sample source, unit and exclusions | Primary `sop run` `task.md` pool; one row per task; exclude fixtures/tests/contrived tasks                |
+| D-05 | Sample size and minima             | 40 total; JEV-present 10; JEV-absent 10; sensitive 10; inconclusive if not met                            |
+| D-06 | Review protocol                    | A labels 40; B labels 20; 80% exact-set; third-human adjudication; stop if below floor or >10% unresolved |
+| D-07 | Gate and interval                  | X = 10% (≥4/40); 95% two-sided Clopper–Pearson                                                            |
+| D-08 | Calibration proxy                  | Off                                                                                                       |
+| D-09 | JEV-present definition             | Valid persisted early-checkpoint evidence only; no backfill                                               |
+| D-10 | Replay inputs                      | `taskfile.Load` counts; `FilesAffected=0`/unknown; no synthesis                                           |
+| D-11 | Baseline vs adaptive               | Primary `router.Decide`; adaptive path and historical classes out of scope                                |
+| D-12 | Data handling                      | Raw text local; opaque IDs; aggregates only                                                               |
+| D-13 | Plan schema                        | Task contract only, or reconcile before any SOP execution                                                 |
+| D-14 | Reviewer appointments              | Name A, B, adjudicator and sensitivity screener; confirm independence                                     |
+| D-15 | Explicit authorization             | Record D-02–D-14; authorize SR0-003 only                                                                  |
 
 ### Reviewer assignment table
 
-| Role | Name | Responsibility | Independence check |
-| --- | --- | --- | --- |
-| Sensitivity screener | ______ | Mark sensitive/not before replay | Not a label reviewer preferred; flags recorded before labels |
-| Reviewer A | ______ | Label all 40 | Blind to router/history and B's labels; no AI labels |
-| Reviewer B | ______ | Label the 20-task subset | Blind to router/history and A's labels; no AI labels |
-| Adjudicator | ______ | Resolve disagreements before unblinding | Sees both labels and the packet, not the router |
-| Operator | ______ | Approve decisions, freeze and authorization | Owns the data-handling and publication decision |
+| Role                 | Name   | Responsibility                              | Independence check                                           |
+| -------------------- | ------ | ------------------------------------------- | ------------------------------------------------------------ |
+| Sensitivity screener | ______ | Mark sensitive/not before replay            | Not a label reviewer preferred; flags recorded before labels |
+| Reviewer A           | ______ | Label all 40                                | Blind to router/history and B's labels; no AI labels         |
+| Reviewer B           | ______ | Label the 20-task subset                    | Blind to router/history and A's labels; no AI labels         |
+| Adjudicator          | ______ | Resolve disagreements before unblinding     | Sees both labels and the packet, not the router              |
+| Operator             | ______ | Approve decisions, freeze and authorization | Owns the data-handling and publication decision              |
 
 ### Authorization checklist before SR0-003
 

@@ -138,9 +138,11 @@ operator archive.
 evidence, every historical task is JEV-absent. Because `FilesAffected` is also
 always unknown, the baseline for a JEV-absent task is deterministically
 `medium`. Stage 0 on this pool therefore measures one question: **for what
-fraction of selected tasks does the reviewers' acceptable set exclude
-`medium`?** That is a legitimate but narrow baseline. The JEV-present group
-cannot be populated without a JEV model call, which Stage 0 forbids.
+fraction of selected tasks is the reviewers' acceptable set entirely above
+`medium` (i.e., `{large}`)?** A `{small}`-only set is over-routing and does not
+count toward the Entry gate; report it separately. That is a legitimate but
+narrow baseline. The JEV-present group cannot be populated without a JEV model
+call, which Stage 0 forbids.
 
 ## 5. Reuse assessment
 

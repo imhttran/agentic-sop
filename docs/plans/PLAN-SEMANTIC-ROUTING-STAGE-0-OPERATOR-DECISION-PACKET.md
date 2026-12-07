@@ -25,6 +25,9 @@ is not part of this docs-only PR). The read-only evidence is
 The preparation artifacts are
 [`SEMANTIC-ROUTING-STAGE-0-PREPARATION.md`](SEMANTIC-ROUTING-STAGE-0-PREPARATION.md)
 and [`SEMANTIC-ROUTING-STAGE-0-LABELLING-TEMPLATE.md`](SEMANTIC-ROUTING-STAGE-0-LABELLING-TEMPLATE.md).
+The pending operator record is
+[`SEMANTIC-ROUTING-STAGE-0-OPERATOR-AUTHORIZATION-RECORD.md`](SEMANTIC-ROUTING-STAGE-0-OPERATOR-AUTHORIZATION-RECORD.md);
+it is unsigned and approves nothing until the operator fills it.
 
 Source pins: `origin/main` = `7dcc544b`; `HEAD` = `a89e5fbb`; the cited paths are
 identical between them; Go 1.27.4 darwin/arm64.
@@ -207,11 +210,13 @@ prior routed class, escalation, outcome and any router reason.
   reported as inconclusive, not as pass or fail.
 
 Important interpretation: because the JEV-absent baseline is deterministically
-`medium`, the gate measures the fraction of selected tasks whose acceptable set
-**excludes `medium`**. A high rate is a real finding about missing typed
-evidence, but it is not by itself proof that a semantic classifier is the right
-remedy; the PRD's default branch is to extend the existing router with typed
-signals. The report must say this.
+`medium`, the Entry-gate numerator is only tasks whose acceptable set is
+**entirely above `medium`** (for this pool, `{large}`). A `{small}`-only
+acceptable set is over-routing, not under-routing, and **must not count toward
+the gate** (PRD §7). Report over-routing separately. A high under-routing rate is
+a real finding about missing typed evidence, but it is not by itself proof that a
+semantic classifier is the right remedy; the PRD's default branch is to extend
+the existing router with typed signals. The report must say this.
 
 ## D-08 — Optional calibration proxy (recommended: off)
 
@@ -434,6 +439,8 @@ If any value is blank when the first run is due, **do not start the run** (PRD
   disagreement resolution and freeze procedure.
 - `docs/plans/SEMANTIC-ROUTING-STAGE-0-LABELLING-TEMPLATE.md` — blind packet,
   reviewer instructions and label form.
+- `docs/plans/SEMANTIC-ROUTING-STAGE-0-OPERATOR-AUTHORIZATION-RECORD.md` — pending
+  operator record; the recommended decisions are proposed, not approved.
 - `.agent-sdlc/semantic-routing-stage0/eligible-tasks.json` — local git-ignored
   eligibility manifest, SHA-256 `7493d3e0…`; no task text, no router output.
 - `internal/router/router.go` — `SignalsFrom`, `Merge`, `decideClass`,
