@@ -48,7 +48,7 @@ func runCLIWithAgent(t *testing.T, dir string, a agent.Agent, args ...string) (c
 			}
 			return a, nil
 		},
-		newWorkerAgent: func(_, _, _, _, _ string, _ toolharness.RootMode) (agent.Agent, error) {
+		newWorkerAgent: func(_, _, _, _, _, _ string, _ toolharness.RootMode) (agent.Agent, error) {
 			if a == nil {
 				return nil, errors.New("no agent configured")
 			}
@@ -715,7 +715,7 @@ func runInjectedCLI(t *testing.T, dir, diff string, a agent.Agent, args ...strin
 			}
 			return a, nil
 		},
-		newWorkerAgent: func(string, string, string, string, string, toolharness.RootMode) (agent.Agent, error) {
+		newWorkerAgent: func(string, string, string, string, string, string, toolharness.RootMode) (agent.Agent, error) {
 			if a == nil {
 				return nil, errors.New("no agent configured")
 			}

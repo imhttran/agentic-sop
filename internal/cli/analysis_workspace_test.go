@@ -28,16 +28,18 @@ type fakeWorkspaces struct {
 	mu         sync.Mutex
 	created    []string
 	removed    []string
+	tasks      []*domain.Task
 	failRemove bool
 	n          int
 }
 
-func (w *fakeWorkspaces) Create(_ context.Context, _ *domain.Task) (string, error) {
+func (w *fakeWorkspaces) Create(_ context.Context, task *domain.Task) (string, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.n++
 	dir := "ws-" + strings.Repeat("x", w.n)
 	w.created = append(w.created, dir)
+	w.tasks = append(w.tasks, task)
 	return dir, nil
 }
 
@@ -63,16 +65,18 @@ func TestAnalysisWorkersUseDistinctWorkingDirectories(t *testing.T) {
 	var mu sync.Mutex
 	var roots []string
 	var modes []toolharness.RootMode
+	var projects []string
 
 	d := deps{
 		newAgent: func(string, string, string, string) (agent.Agent, error) {
 			t.Fatal("text-only factory used for a filesystem-backed worker")
 			return nil, nil
 		},
-		newWorkerAgent: func(_, _, _, _, root string, mode toolharness.RootMode) (agent.Agent, error) {
+		newWorkerAgent: func(_, _, _, _, root, project string, mode toolharness.RootMode) (agent.Agent, error) {
 			mu.Lock()
 			roots = append(roots, root)
 			modes = append(modes, mode)
+			projects = append(projects, project)
 			mu.Unlock()
 			return completedAnalysisAgent{}, nil
 		},
@@ -81,6 +85,7 @@ func TestAnalysisWorkersUseDistinctWorkingDirectories(t *testing.T) {
 	f := &analysisAgentFactory{
 		d: d, cfg: config.Config{}, tasks: taskIndex(tasks),
 		content: newAnalysisContent(), session: session, needsWorkspace: true,
+		projectDir: "/project",
 	}
 
 	var wg sync.WaitGroup
@@ -102,6 +107,11 @@ func TestAnalysisWorkersUseDistinctWorkingDirectories(t *testing.T) {
 	for _, mode := range modes {
 		if mode != toolharness.RootReadOnly {
 			t.Errorf("worker mode = %q, want %q", mode, toolharness.RootReadOnly)
+		}
+	}
+	for _, project := range projects {
+		if project != "/project" {
+			t.Errorf("worker project dir = %q, want the original project directory", project)
 		}
 	}
 	created, _ := ws.snapshot()
@@ -191,6 +201,28 @@ func TestAnalysisWorkerUsesFilesystem(t *testing.T) {
 		}
 		if got != tc.want {
 			t.Errorf("%s: usesFilesystem = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestAnalysisWorkspaceSyntheticIdentityIsASCII(t *testing.T) {
+	ws := &fakeWorkspaces{}
+	session := newAnalysisWorkspaceSessionWith(nil, ws, 1)
+	if _, err := session.Create(context.Background(), &domain.Task{ID: "T1", Title: "\u5206\u6790"}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	ws.mu.Lock()
+	defer ws.mu.Unlock()
+	if len(ws.tasks) != 1 {
+		t.Fatalf("tasks = %d, want 1", len(ws.tasks))
+	}
+	got := ws.tasks[0]
+	if got.Title != "analysis" {
+		t.Errorf("synthetic title = %q, want a fixed ASCII title", got.Title)
+	}
+	for _, r := range got.ID {
+		if r > 127 {
+			t.Fatalf("synthetic id %q is not ASCII", got.ID)
 		}
 	}
 }

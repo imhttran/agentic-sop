@@ -23,6 +23,11 @@ Decision gates: PA2, PA2a, S2, PS1, PS2 (confirmed). Scope:
     loop) get a distinct ephemeral worktree from the existing
     `parallel.GitWorkspaces`, bound with `RootReadOnly`;
   - text-only workers get a fresh agent and no workspace.
+- The worker root may be a worktree that does not carry the project's gitignored
+  `.agent-sdlc` configuration, so operator policy (redaction inventory, routes) is
+  resolved from the **original project directory** and carried into each worker.
+- Workspace identities are synthetic and ASCII-only, so a task title with no
+  sluggable characters cannot make branch creation fail.
 - `NativeAgentFromEnvWithPolicyAt` / `NativeOMLXAgentFromEnvWithPolicyAt` accept
   an explicit root and primary mode and establish the profile through
   `toolharness.NewChecked` (fail closed).
@@ -39,6 +44,7 @@ Decision gates: PA2, PA2a, S2, PS1, PS2 (confirmed). Scope:
 | A worker panics | Recovered as `FailurePanic`; siblings still report |
 | Cancellation of one worker affects siblings | Per-worker contexts; each outcome recorded |
 | Workspace removal loses lifecycle evidence | Removal is evidence-preserving; failure preserves the worktree |
+| A worktree lacks the project's gitignored `.agent-sdlc` config, silently disabling redaction | Resolve the operator policy from the original project directory, not the worktree |
 | Text-only worker needlessly gets a workspace | No workspace when there is no filesystem access |
 
 ## 3. Verified controls
@@ -57,6 +63,8 @@ Decision gates: PA2, PA2a, S2, PS1, PS2 (confirmed). Scope:
 | Construction failure fails closed | `newWorkerAgent == nil` with a filesystem worker returns an error | `TestAnalysisFactoryFailsClosedWithoutWorkerFactory` |
 | Evidence-preserving removal | `GitWorkspaces.Remove` → git adapter evidence guard; failure reported, worktree preserved | `TestAnalysisWorkspaceRemovalFailureIsPreserved`; existing git evidence tests |
 | Sandbox unchanged | No isolation change in this stage | Existing isolation/security suites |
+| Redaction policy source | `newWorkerAgent(..., root, projectDir, mode)`; `redactionPolicyFromProject(projectDir)` | `TestAnalysisWorkersUseDistinctWorkingDirectories` (asserts the original project dir is passed) |
+| ASCII workspace identity | Synthetic ASCII-only ID and a fixed `analysis` title, independent of task title | `TestAnalysisWorkspaceSyntheticIdentityIsASCII` |
 
 ## 4. Why the analysis profile cannot execute repository code
 
