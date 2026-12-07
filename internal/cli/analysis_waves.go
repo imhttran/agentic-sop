@@ -146,11 +146,14 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 		}
 		ev, orchErr := orchestration.OrchestrateWithFactory(usageCtx, factory, analysisOrchestrateRequest(cfg, planID, orchestration.RepositoryIdentity{Revision: revision}, filtered, size, policy))
 		end := time.Now().UTC()
+		var worktrees map[string]string
+		var evidenceErrs map[string]error
 		if session != nil {
-			session.Cleanup(stderr)
+			worktrees = session.Worktrees()
+			evidenceErrs = session.Cleanup(stderr)
 		}
 
-		failed := recordAnalysisAttempts(st, cfg, planID, filtered, ev, content.contents(), orchErr, start, end, stderr)
+		failed := recordAnalysisAttempts(st, cfg, planID, filtered, ev, content.contents(), worktrees, evidenceErrs, orchErr, start, end, stderr)
 		for _, task := range filtered {
 			processed[task.ID] = true
 		}
@@ -240,7 +243,7 @@ const (
 	analysisAttemptBase = 1_000_000
 )
 
-func recordAnalysisAttempts(st graphStore, cfg config.Config, planID string, tasks []*domain.Task, ev orchestration.OrchestrateEvidence, contentByTask map[string]string, orchErr error, started, finished time.Time, stderr io.Writer) bool {
+func recordAnalysisAttempts(st graphStore, cfg config.Config, planID string, tasks []*domain.Task, ev orchestration.OrchestrateEvidence, contentByTask map[string]string, worktrees map[string]string, evidenceErrs map[string]error, orchErr error, started, finished time.Time, stderr io.Writer) bool {
 	failed := orchErr != nil
 	if orchErr != nil {
 		fmt.Fprintf(stderr, "run: analysis wave failed: %v\n", orchErr)
@@ -278,6 +281,12 @@ func recordAnalysisAttempts(st graphStore, cfg config.Config, planID string, tas
 		if outcome != "completed" {
 			failed = true
 		}
+		evidence := []string{"assignment:" + asn.AssignmentID, "class:" + class}
+		if evidenceErrs[task.ID] != nil {
+			// Evidence-preservation failure is recorded separately from the analysis
+			// outcome; it never changes the worker outcome or the task status.
+			evidence = append(evidence, "evidence-error:"+evidenceErrs[task.ID].Error())
+		}
 		attempt := domain.Attempt{
 			Number:      nextAnalysisAttemptNumber(task),
 			Status:      task.Status,
@@ -291,9 +300,10 @@ func recordAnalysisAttempts(st graphStore, cfg config.Config, planID string, tas
 			Role:        string(orchestration.RoleWorker),
 			Provider:    cfg.Agent.Provider,
 			Model:       cfg.Agent.Model,
+			Worktree:    worktrees[task.ID],
 			Outcome:     outcome,
 			FailureCode: failureCode,
-			Evidence:    []string{"assignment:" + asn.AssignmentID, "class:" + class},
+			Evidence:    evidence,
 			StartedAt:   started,
 			FinishedAt:  finished,
 		}

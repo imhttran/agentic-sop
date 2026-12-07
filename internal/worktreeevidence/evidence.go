@@ -40,6 +40,46 @@ type planMeta struct {
 	PlanID string `json:"plan_id"`
 }
 
+// workUnitMetaName is the per-work-unit identity marker a worker workspace
+// carries. It is checked before the legacy per-plan identity, so a worker's
+// evidence archive is per work unit (and per attempt) rather than per plan.
+const workUnitMetaName = "work-unit.meta.json"
+
+// workUnitMeta is the per-work-unit identity record.
+type workUnitMeta struct {
+	WorkUnitID string `json:"work_unit_id"`
+}
+
+// WriteWorkUnitIdentity records the work unit's archive identity in the
+// worktree's SOP state directory. The identity must be path-safe; it is written
+// atomically. SOP state is protected from model writes, so the marker is stable.
+func WriteWorkUnitIdentity(worktree, identity string) error {
+	identity = strings.TrimSpace(identity)
+	if identity == "" {
+		return errors.New("worktreeevidence: work unit identity is empty")
+	}
+	if err := safeIdentity(identity); err != nil {
+		return err
+	}
+	stateDir := filepath.Join(worktree, StateDirName)
+	if err := os.MkdirAll(stateDir, 0o755); err != nil {
+		return err
+	}
+	data, err := json.Marshal(workUnitMeta{WorkUnitID: identity})
+	if err != nil {
+		return err
+	}
+	data = append(data, '\n')
+	return durablefs.WriteFile(filepath.Join(stateDir, workUnitMetaName), data)
+}
+
+// Identity returns the archive identity the worktree records: the per-work-unit
+// identity when present, otherwise the legacy per-plan id, otherwise the
+// directory name.
+func Identity(worktree string) (string, error) {
+	return archiveIdentity(worktree)
+}
+
 // HasLifecycleEvidence reports whether worktree contains ignored SOP lifecycle
 // state that must be preserved before removal. Tracked configuration and the
 // security baseline alone are not lifecycle evidence.
@@ -176,6 +216,29 @@ func Verify(worktree, archiveRoot string) error {
 }
 
 func archiveIdentity(worktree string) (string, error) {
+	// Per-work-unit identity takes precedence. It is written by the worker
+	// workspace lifecycle and is unique per work unit attempt, so repeated attempts
+	// cannot collide or overwrite an earlier archive.
+	unitPath := filepath.Join(worktree, StateDirName, workUnitMetaName)
+	if info, err := os.Lstat(unitPath); err == nil {
+		if info.Mode()&os.ModeSymlink != 0 {
+			return "", fmt.Errorf("worktreeevidence: %s must be a regular file", unitPath)
+		}
+		data, err := os.ReadFile(unitPath)
+		if err != nil {
+			return "", err
+		}
+		var meta workUnitMeta
+		if json.Unmarshal(data, &meta) == nil {
+			if id := strings.TrimSpace(meta.WorkUnitID); id != "" {
+				if err := safeIdentity(id); err != nil {
+					return "", err
+				}
+				return id, nil
+			}
+		}
+	}
+
 	metaPath := filepath.Join(worktree, StateDirName, "plan.meta.json")
 	if info, err := os.Lstat(metaPath); err == nil {
 		if info.Mode()&os.ModeSymlink != 0 {

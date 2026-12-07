@@ -399,6 +399,10 @@ PA3, plus a separate implementation authorization for 004C only.
 
 ## 5. MAOP-004D — Evidence integration and original acceptance
 
+**Status.** Implemented on `maop-004d-implementation`; pending merge. Boundary
+review: [`docs/reports/maop-004d-boundary-review.md`](../reports/maop-004d-boundary-review.md).
+Final acceptance matrix: [`MAOP-004-FINAL-ACCEPTANCE.md`](MAOP-004-FINAL-ACCEPTANCE.md).
+
 ### 5.1 Objective
 
 Bind per-work-unit archive identity to the actual worker workspace lifecycle,

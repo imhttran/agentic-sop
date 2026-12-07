@@ -198,6 +198,7 @@ func writeAnalysisAttempt(w io.Writer, a domain.Attempt) {
 		{"model", a.Model},
 		{"locality", a.Locality},
 		{"unit", a.WorkUnitID},
+		{"worktree", a.Worktree},
 	} {
 		if v := strings.TrimSpace(field.value); v != "" {
 			fmt.Fprintf(w, " %s=%s", field.name, redactText(v))
