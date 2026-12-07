@@ -51,6 +51,7 @@ implementation authorization recorded.
 | Workspace preservation | Mutating worktrees are never removed | `TestMutatingWorkerParksClaimWithoutCompleting` |
 | Attempt attribution/visibility | Schema 8 `worktree`/`evidence`; status renderer | `TestStatusRendersMutatingWorkerAttempt` |
 | Synthetic branch cleanup | `DeleteBranch` only for the synthetic name, after removal | 004B/004D cleanup code; git tests |
+| Fresh worktree stays clean | `.agent-sdlc/.gitignore` is written before the marker, so the marker cannot dirty the worktree and block non-forced removal | `TestAnalysisWorkspaceMarkerDoesNotDirtyWorktree` |
 | Idempotent cleanup | Missing worktree is not an error | cleanup code (`os.Stat` guard) |
 
 ## 4. Operator visibility
