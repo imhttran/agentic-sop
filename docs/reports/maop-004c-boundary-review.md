@@ -42,7 +42,9 @@ Decisions: C1 (opt-in), C2 (parked outcome), C3 (retry protection), C4
 | --- | --- | --- |
 | Dedicated worker/workspace | One worker per task in a synthetic, unique worktree | `TestMutatingWorkerParksClaimWithoutCompleting` |
 | Explicit root binding | `newWorkerAgent(..., worktree, projectDir, RootReadWrite)` | `mutatingWorkerExecutor.Execute`; 004B composition |
-| No primary-checkout mutation | The worker agent's root is the worktree | code path in `Execute` |
+| No primary-checkout mutation | The worker agent's root is the worktree; the command provider is bound with `CommandAgent.WithDir` | `TestCommandAgentRunsInConfiguredDir` |
+| Pre-mutation gates preserved | Task triage runs before the branch; the pre-execution JEV and security-readiness gates run before dispatch | `runWorkerPreMutationGates`; triage placement |
+| Required evidence preserved | The already-verified retrieval evidence is rendered through the protected prompt context path (untrusted delimiters and trust-boundary notice) | `TestWorkerEvidenceInputPreservesUntrustedFraming` |
 | Claim is not completion | Driver records a claim; never calls `completeTask` on the park path | `TestMutatingWorkerParksClaimWithoutCompleting` |
 | No dependent advancement | Park returns `exitApprovalBlocked`; task not satisfied | `TestParkedTaskDoesNotSatisfyDependants` |
 | Durable retry protection | PENDING approval persists; `approvalExecutionGate` blocks | `TestParkedClaimBlocksRedispatchUntilApproved` |
@@ -86,7 +88,19 @@ stronger) single-writer guarantee. No second writer exists in this path.
    runs against the integrated repository after approval.
 5. **The worktree is read-write by design.** The worker must implement; the
    isolation boundary is the worktree plus the mandatory sandbox, not a read-only
-   mount. The primary checkout is not the worker root.
+   mount. The primary checkout is not the worker root. The command provider is
+   bound to the worktree with `cmd.Dir`; a provider that cannot be bound must not
+   be used for mutating work.
+
+## 5a. Security baseline maintenance
+
+Adding `CommandAgent.WithDir` and its `dir` field shifted the pre-existing,
+already-baselined `dangerous-exec-command` finding in
+`internal/agent/command.go`. The finding is unchanged; only its Semgrep
+fingerprint moved. The live baseline entry's `fingerprint` and the governance
+test's D4 approved-set and Group C digests were updated to the same reviewed
+entry (same path, rule, reason, owner, expiry). No finding was added,
+suppressed, or reclassified, and the gate was not weakened.
 
 ## 6. Verification evidence
 

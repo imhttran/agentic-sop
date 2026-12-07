@@ -891,16 +891,7 @@ func runScheduledTask(ctx context.Context, dir string, cfg config.Config, a agen
 	if err != nil {
 		fmt.Fprintf(stderr, "run: %v\n", err)
 		return exitError
-	}
-	// MAOP-004C park-and-report: run one mutating worker in a dedicated worktree,
-	// record a claim, and park for operator integration. It is off by default and
-	// requires the explicit orchestration.mutating_worktrees opt-in. A previously
-	// approved park runs the ordinary lifecycle instead, so the integrated state is
-	// verified before any completion.
-	if cfg.Orchestration.Enabled && cfg.Orchestration.MutatingWorktrees && !parkedClaimResolved(rn) {
-		return runParkedMutatingWorker(ctx, dir, cfg, d, saver, task, rn, stdout, stderr)
-	}
-	// The current run's structured approval boundary: an active approval request
+	} // The current run's structured approval boundary: an active approval request
 	// recorded for this task, or a persisted WAITING_FOR_HUMAN stage. It is the only
 	// input that can produce APPROVAL_REQUIRED; agent prose never can.
 	approval := currentApprovalBoundary(rn, priorStage)
@@ -951,6 +942,15 @@ func runScheduledTask(ctx context.Context, dir string, cfg config.Config, a agen
 		recordHumanApprovalRequest(ctx, dir, rn, task, runpkg.WaitingForHuman, failure.NeedsHuman, tri.Reason, tri.Reason)
 		parked = true
 		return recoverTask(saver, task, rn, "TRIAGE|NEEDS_HUMAN", "NEEDS_HUMAN", failure.NeedsHuman, failure.Classification{Disposition: failure.NeedsHuman, Reason: tri.Reason}, cfg.AutonomyPolicy(), tri.Reason, stdout, stderr)
+	}
+
+	// MAOP-004C park-and-report runs AFTER the task-triage gate, so a task the
+	// early checkpoint would park is never mutated first. The pre-execution JEV and
+	// security-readiness gates run inside runParkedMutatingWorker before dispatch.
+	// A previously approved park runs the ordinary lifecycle instead, so the
+	// integrated repository state is verified before any completion.
+	if cfg.Orchestration.Enabled && cfg.Orchestration.MutatingWorktrees && !parkedClaimResolved(rn) {
+		return runParkedMutatingWorker(ctx, dir, cfg, d, saver, task, rn, stdout, stderr)
 	}
 
 	// Between-task context compression (RBV-011): include the handoff capsules of the

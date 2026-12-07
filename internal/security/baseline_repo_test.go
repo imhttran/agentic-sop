@@ -24,8 +24,8 @@ const (
 
 	digestGroupA   = "4596c8ccc60f4d1b58d8ce3e9195d1455089dd320fdb4b5fe00ebdbf9fab1ef9"
 	digestGroupB   = "05ccd5ac13301e9fff226294f2d26acb4058e290156f64d4c5921273c5cbf382"
-	digestGroupC   = "b61b105f2838651008a731a2e89ef3902e76b6ea1c579fc245ec069776d094bc"
-	digestApproved = "c1628c3e1fb496a3f9eac0b42892041cbcce2084b088a4001701097ca0a72180"
+	digestGroupC   = "7bd6fd7715b82957196a6d7366bbc012baa083cfd3806798e267669e5a6be34f"
+	digestApproved = "7d0260756613e6d36f079130dd6daa315c47b489323c64ca053bff7262ab19c2"
 
 	// w8Fingerprint is the W8 stage 1 entry for the single model-reachable exec
 	// sink (internal/toolharness/harness.go). It is not a D4 approval: it is

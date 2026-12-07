@@ -262,7 +262,14 @@ func defaultDeps() deps {
 			return nil, err
 		}
 		if c, ok := a.(*agent.CommandAgent); ok {
-			a = c.WithClass(class)
+			c = c.WithClass(class)
+			// Bind the command subprocess to the worker root. Without this the
+			// command provider would run in the process working directory (the
+			// primary checkout) even when a bound worker root was requested.
+			if strings.TrimSpace(root) != "" {
+				c = c.WithDir(root)
+			}
+			a = c
 		}
 		return agent.NewChecked(agent.NewRedacted(a, policy)), nil
 	}

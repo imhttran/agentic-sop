@@ -24,12 +24,15 @@ import (
 
 	"github.com/imhttran/agentic-sop/internal/agent"
 	"github.com/imhttran/agentic-sop/internal/config"
+	sopctx "github.com/imhttran/agentic-sop/internal/context"
 	"github.com/imhttran/agentic-sop/internal/domain"
 	"github.com/imhttran/agentic-sop/internal/failure"
 	"github.com/imhttran/agentic-sop/internal/git"
 	"github.com/imhttran/agentic-sop/internal/parallel"
 	"github.com/imhttran/agentic-sop/internal/perf"
+	"github.com/imhttran/agentic-sop/internal/prompt"
 	runpkg "github.com/imhttran/agentic-sop/internal/run"
+	"github.com/imhttran/agentic-sop/internal/taskfile"
 	"github.com/imhttran/agentic-sop/internal/testrunner"
 	"github.com/imhttran/agentic-sop/internal/toolharness"
 )
@@ -99,12 +102,19 @@ func (e *mutatingWorkerExecutor) Execute(ctx context.Context, task *domain.Task,
 	}
 
 	spec := specFromTask(task)
+	input := spec.Render()
+	// Include the already-verified required-retrieval evidence carried on the deps.
+	// It is rendered through the same protected prompt context path the ordinary
+	// implementation uses, so untrusted document text stays delimited and marked.
+	if evidence := workerEvidenceInput(e.cfg, e.d); evidence != "" {
+		input += "\n\n" + evidence
+	}
 	resp, err := workerAgent.Generate(ctx, agent.Request{
 		Capability:         agent.Implement,
 		AcceptanceCriteria: spec.AcceptanceCriteria,
 		ValidationCommands: completionValidationCommands(e.cfg),
 		Task:               spec.Render(),
-		Input:              spec.Render(),
+		Input:              input,
 		OutputRequirements: "Implement the task in the isolated workspace and summarize the changes.",
 	})
 	e.claim.ChangedFiles = append([]string(nil), resp.ChangedFiles...)
@@ -192,6 +202,11 @@ func createMutatingWorkspace(ctx context.Context, projectDir string, task *domai
 // records its claim as an attempt, preserves the workspace, and parks the run at
 // the existing WAITING_FOR_HUMAN boundary. It never completes the task.
 func runParkedMutatingWorker(ctx context.Context, dir string, cfg config.Config, d deps, saver graphStore, task *domain.Task, rn *runpkg.Run, stdout, stderr io.Writer) int {
+	// Preserve the pre-mutation gates: a task the early pre-execution checkpoint or
+	// the security-readiness probe would stop must not be mutated first.
+	if handled, code := runWorkerPreMutationGates(ctx, dir, cfg, d, specFromTask(task), task, rn, stdout, stderr); handled {
+		return code
+	}
 	started := time.Now().UTC()
 	workspace := ""
 	var claim workerClaim
@@ -317,6 +332,54 @@ func workspaceOrUnknown(workspace string) string {
 		return "(unavailable)"
 	}
 	return workspace
+}
+
+// runWorkerPreMutationGates applies the existing pre-mutation gates before an
+// isolated worker runs: the early JEV pre-execution checkpoint and the security
+// readiness probe. Both park at the existing human boundary; neither is bypassed.
+func runWorkerPreMutationGates(ctx context.Context, dir string, cfg config.Config, d deps, spec *taskfile.Spec, task *domain.Task, rn *runpkg.Run, stdout, stderr io.Writer) (bool, int) {
+	pre := runEarlyGate(ctx, cfg, d, dir, spec, rn, runpkg.CheckpointPreExecution)
+	if pre.Escalate {
+		parkRunAtHumanBoundary(rn, task.ID, stderr)
+		recordHumanApprovalRequest(ctx, dir, rn, task, runpkg.WaitingForHuman, failure.NeedsHuman, pre.Reason, pre.Reason)
+		fmt.Fprintf(stdout, "%s NEEDS_HUMAN (early JEV pre-execution)\n  %s\n", task.ID, pre.Reason)
+		return true, exitApprovalBlocked
+	}
+	if readiness := runSecurityReadiness(cfg, dir, stdout); readinessBlocks(readiness) {
+		reason := readinessReason(readiness)
+		parkRunAtHumanBoundary(rn, task.ID, stderr)
+		recordHumanApprovalRequest(ctx, dir, rn, task, runpkg.WaitingForHuman, failure.NeedsHuman, reason, reason)
+		fmt.Fprintf(stdout, "%s NEEDS_HUMAN (security readiness)\n  %s\n", task.ID, reason)
+		return true, exitApprovalBlocked
+	}
+	return false, exitOK
+}
+
+// workerEvidenceInput renders the already-verified required-retrieval evidence as
+// the protected prompt context section. It reuses prompt.Compile so retrieved text
+// keeps its untrusted delimiters and trust-boundary notice; it is never joined in
+// verbatim. It returns empty when retrieval did not run, failed, or is not the
+// authorized configured corpus.
+func workerEvidenceInput(cfg config.Config, d deps) string {
+	if !d.ragAttempt.Attempted || d.ragAttempt.Err != nil {
+		return ""
+	}
+	resolved, err := cfg.RAG.Resolved(nil)
+	if err != nil || !resolved.Enabled || d.ragAttempt.Corpus != resolved.Corpus {
+		return ""
+	}
+	items := sopctx.KnowledgeItems(d.ragAttempt.Evidence, resolved.TopK, resolved.ContextBudgetBytes)
+	if len(items) == 0 {
+		return ""
+	}
+	ctxSummary := sopctx.FromInputs(sopctx.Inputs{Knowledge: items}, sopctx.DefaultLimits())
+	compiled := prompt.Compile(prompt.Input{
+		Capability:         agent.Implement,
+		Class:              prompt.Medium,
+		Context:            ctxSummary,
+		OutputRequirements: "Implement the task in the isolated workspace and summarize the changes.",
+	})
+	return compiled.Evidence()
 }
 
 func printParkedMutatingWorker(w io.Writer, task *domain.Task, workspace string, attempt int, claim workerClaim, err error) {

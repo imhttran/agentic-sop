@@ -391,3 +391,20 @@ func TestCommandAlreadySatisfiedClaimIsNotVerified(t *testing.T) {
 		t.Fatal("command provider manufactured verification")
 	}
 }
+
+// TestCommandAgentRunsInConfiguredDir proves a bound command agent runs in the
+// configured directory, not the process working directory. This is how a
+// per-worker agent is isolated to its worktree.
+func TestCommandAgentRunsInConfiguredDir(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "marker.txt"), []byte("bound"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	resp, err := NewCommandAgent("cat marker.txt").WithDir(dir).Generate(context.Background(), validRequest(Implement))
+	if err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	if resp.Content != "bound" {
+		t.Fatalf("command output = %q, want the marker file from the configured dir", resp.Content)
+	}
+}
