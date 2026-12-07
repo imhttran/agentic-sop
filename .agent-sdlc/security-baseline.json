@@ -554,7 +554,7 @@
       "expires_at": "2027-06-30T00:00:00Z"
     },
     {
-      "fingerprint": "semgrep:60898e80cd5c2bc481c1929520ff2a58292a4bd4bc50d06cce1553701a9b7781",
+      "fingerprint": "semgrep:208de70953651507fcd7b869b01ea40d56bb7e5b26642e8c6efef27062634f9a",
       "rule_id": "dangerous-exec-command",
       "path": "internal/agent/command.go",
       "reason": "operator env/config; the command is intentional and no untrusted text is interpolated into it. D4-4 group C, reviewed 2026-11-13.",

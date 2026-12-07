@@ -92,6 +92,16 @@ stronger) single-writer guarantee. No second writer exists in this path.
    bound to the worktree with `cmd.Dir`; a provider that cannot be bound must not
    be used for mutating work.
 
+## 5a. Security baseline maintenance
+
+Adding `CommandAgent.WithDir` and its `dir` field shifted the pre-existing,
+already-baselined `dangerous-exec-command` finding in
+`internal/agent/command.go`. The finding is unchanged; only its Semgrep
+fingerprint moved. The live baseline entry's `fingerprint` and the governance
+test's D4 approved-set and Group C digests were updated to the same reviewed
+entry (same path, rule, reason, owner, expiry). No finding was added,
+suppressed, or reclassified, and the gate was not weakened.
+
 ## 6. Verification evidence
 
 - `go build ./...`, `go vet ./...` clean.
