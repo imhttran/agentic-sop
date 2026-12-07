@@ -31,7 +31,7 @@ const (
 	// sink (internal/toolharness/harness.go). It is not a D4 approval: it is
 	// justified by the archtest guard TestModelReachableExecIsIsolated and expires
 	// earlier than the D4 groups.
-	w8Fingerprint = "semgrep:3dcf22239e8d13ec5dcc3baab9b377f8f0e56ec5576ea07652217384910fea00"
+	w8Fingerprint = "semgrep:59a98617f75c37c5a521fa1fd4dfa1ced21ce9344ca52365744d8ff9c653d337"
 )
 
 // groupBFingerprints are the two remaining approved test-only Semgrep HIGH

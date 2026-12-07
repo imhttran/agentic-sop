@@ -131,8 +131,11 @@ command policy remain the outer controls. A future hardening could extend
   `dangerous-exec-command` finding on `internal/toolharness/harness.go`'s single
   `exec.CommandContext`. The finding is unchanged; only its Semgrep fingerprint
   moved when this change shifted line numbers. The existing baseline entry's
-  `fingerprint` was updated (same path, rule, reason, owner, expiry). No finding
-  was added, suppressed, or reclassified, and the gate was not weakened.
+  `fingerprint` was updated (same path, rule, reason, owner, expiry), and the
+  governance test's pinned `w8Fingerprint` constant was updated to match. The W8
+  entry is not part of the D4 approved-set digest, so the approved set, the rule
+  census, the entry count, and the expiry are unchanged. No finding was added,
+  suppressed, or reclassified, and the gate was not weakened.
 
 ## 9. Conclusion
 
