@@ -63,6 +63,10 @@ func runStatus(args []string, stdout, stderr io.Writer, getwd func() (string, er
 		fmt.Fprintf(stderr, "status: %v\n", err)
 		return exitError
 	}
+	byID := make(map[string]*domain.Task, len(tasks))
+	for _, task := range tasks {
+		byID[task.ID] = task
+	}
 
 	// The canonical active-plan reference, so the run state is unambiguous: at most
 	// one plan is ACTIVE, and its identity comes from recorded provenance rather than
@@ -92,22 +96,10 @@ func runStatus(args []string, stdout, stderr io.Writer, getwd func() (string, er
 		}
 		fmt.Fprintln(stdout, line)
 		if detailed {
-			writeStatusTaskDetail(stdout, task)
+			writeStatusTaskDetail(stdout, task, byID)
 		}
 	}
 	return exitOK
-}
-
-// writeStatusTaskDetail renders the per-task dependency and attempt detail that the
-// concise status line omits. It prints nothing when a task has neither, so the
-// detailed view adds no empty lines.
-func writeStatusTaskDetail(w io.Writer, task *domain.Task) {
-	if len(task.DependencyIDs) > 0 {
-		fmt.Fprintf(w, "  depends on: %s\n", strings.Join(task.DependencyIDs, ", "))
-	}
-	if n := len(task.Attempts); n > 0 {
-		fmt.Fprintf(w, "  attempts: %d\n", n)
-	}
 }
 
 // requireState reports whether the state database exists, printing a helpful

@@ -299,6 +299,17 @@ budget and unknown outcomes. `N=1` remains the serial lifecycle path; mutating
 concurrency remains MAOP-004. See
 [MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md).
 
+**MAOP-003 (2026-12-07).** `sop status --detailed` now renders the workflow
+identity, work units, lifecycle-versus-analysis attempt breakdown, per-attempt
+attribution (role/capability/provider/model/locality/timing) and the blocking
+predecessor of a blocked unit, all read-only. `sop report` reconstructs and renders
+the orchestration graph from `trace.json` using the existing
+`runtrace.ReconstructOrchestrationGraph`, and renders nothing for a serial run.
+Reporting mutates no task, attempt, lifecycle state or routing, and analysis
+outcomes are never shown as implementation completion. See
+[MAOP-003-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-003-OPERATOR-AUTHORIZATION-RECORD.md).
+MAOP-004–MAOP-005 remain unauthorized.
+
 The post-Phase-8 governance pass (POST8-001) is complete. The remaining Phase 8
 follow-up is the persistent cross-run verification cache, tracked above as
 `VERIFCACHE-PERSISTENCE`.

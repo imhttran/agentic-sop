@@ -15,11 +15,11 @@ benefit measurement. Every stage keeps single-agent and serial behavior as the
 default; stages 003–005 require the operator decisions recorded in the PRD.
 
 Date: 2026-11-23
-Status: **MAOP-002 AUTHORIZED; MAOP-003–MAOP-005 remain unauthorized.**
+Status: **MAOP-003 AUTHORIZED; MAOP-004–MAOP-005 remain unauthorized.**
 Authorized by the operator (Tom Tran, designated approver) on 2026-12-07 for
-MAOP-002 only: durable attempt attribution and bounded, non-mutating analysis
-selection at `sop run --parallel-units N`, default `N=1`.
-See [MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md).
+MAOP-003 only: the read-only operator-visibility view of the workflow graph,
+attempts, blocked reasons and timings. MAOP-001 and MAOP-002 are merged.
+See [MAOP-003-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-003-OPERATOR-AUTHORIZATION-RECORD.md).
 Requirements:
 [PRD-MULTI-AGENT-ORCHESTRATION.md](../requirements/PRD-MULTI-AGENT-ORCHESTRATION.md).
 Architecture: [multi-agent-orchestration.md](../architecture/multi-agent-orchestration.md).
@@ -47,8 +47,9 @@ decision evidence.
   D15 and D16 are confirmed as recorded in the MAOP-002 authorization record. D3,
   D4 and D11 are resolved. D11 keeps the **assignment graph** as the concurrency
   seam; D1's operator surface is `sop run --parallel-units N` for analysis-only
-  `N>1`, while the lifecycle graph stays serial. D5, D9 and D10 remain deferred;
-  MAOP-003–MAOP-005 remain unauthorized.
+  `N>1`, while the lifecycle graph stays serial. D5 and D9 remain deferred; D10
+  is approved for the read-only MAOP-003 operator view; MAOP-004–MAOP-005 remain
+  unauthorized.
 
 ## Capability inventory
 
@@ -72,7 +73,7 @@ decision evidence.
 | Per-worker usage accounting on the opt-in path | MISSING                | `internal/cli/orchestrate.go` passes `context.Background()`; `internal/perf/budget.go` fails closed without a collector |
 | Per-work-unit attempt identity                 | PARTIAL                | `task_attempts` keyed `(task_id, number)`; no worker/role/provider/worktree attribution                                 |
 | Per-endpoint concurrency bound                 | DEFERRED               | `internal/config` `Providers` has endpoints only; no measured saturation incident                                       |
-| Task-graph operator view                       | MISSING                | `sop status --detailed` shows dependencies and attempt count, but no graph or blocked predecessor                       |
+| Task-graph operator view                       | EXISTS (read-only)     | `sop status --detailed` workflow/attempt view; `sop report` orchestration graph via `runtrace.ReconstructOrchestrationGraph` |
 
 ## Requirement traceability
 
@@ -270,6 +271,9 @@ must be reconciled before MAOP-004.
 **Operator gate.** D1, D12, D13, D14, F7.
 
 ## MAOP-003 — Operator visibility
+
+**Status.** Authorized and implemented (read-only) on the MAOP-003 branch; pending
+merge. Reporting changes nothing but reads persisted records and the run trace.
 
 **Objective.** Make the task/workflow graph, attempts, blocked reasons, and key
 timings inspectable through existing reporting surfaces. No patch application.

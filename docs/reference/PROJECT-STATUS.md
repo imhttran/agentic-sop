@@ -85,6 +85,11 @@ attribution in SQLite schema 8, read-only `NextBatch`, one shared eligibility pr
 wave-barrier execution through the assignment graph, and attributed
 cancellation/failure/budget/unknown outcomes. `N=1` remains the serial lifecycle
 path (MAOP-002, 2026-12-07).
+Operator visibility: `sop status --detailed` renders workflow identity, work units,
+lifecycle-versus-analysis attempt breakdown, per-attempt attribution and the blocking
+predecessor of a blocked unit; `sop report` reconstructs the orchestration graph from
+`trace.json` (read-only, reusing `runtrace.ReconstructOrchestrationGraph`) and renders
+nothing for a serial run (MAOP-003, 2026-12-07).
 Agentic evaluation harness: deterministic fixtures evaluated against a run's
 `trace.json` (AGENT-003)
 Canonical execution budget: explicit, configurable iteration/stale/tool-call limits
@@ -298,6 +303,11 @@ its behavior is defined; this list exists so none is lost, and scheduled future 
   attributed analysis attempts but never completes or mutates a task; lifecycle
   implementation stays serial. Mutating concurrency remains MAOP-004. See
   [../plans/MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md](../plans/MAOP-002-OPERATOR-AUTHORIZATION-RECORD.md).
+- **Operator visibility is read-only.** MAOP-003 renders the workflow graph, attempts,
+  blocked reasons and timings from persisted records, but it changes no task status,
+  attempt, lifecycle state or routing, and it never turns an analysis outcome into an
+  implementation completion. See
+  [../plans/MAOP-003-OPERATOR-AUTHORIZATION-RECORD.md](../plans/MAOP-003-OPERATOR-AUTHORIZATION-RECORD.md).
 - **The full `internal/cli` suite can stall in the SQLite store on constrained
   machines.** Under the whole-package load, `store.Open`'s schema migration
   (`internal/store/sqlite.go`, `modernc.org/sqlite`) can block in `fsync` long enough
