@@ -60,23 +60,27 @@ The target keeps **one process, one lease, one lifecycle authority, and N bounde
 slots**.
 
 ```text
-sop run / sop orchestrate (one process, holds execution lease)
+sop orchestrate (one process, holds execution lease; D11)
   │
   ├── selector: scheduler.NextBatch(ctx, N)     read-only, dependency-aware
   │        └── returns up to N independent PLANNED/READY tasks; promotes nothing
+  │
+  ├── mapping: selected task -> DecompositionCandidate (non-mutating capability)
   │
   ├── admission: EffectiveActiveWorkers + write ownership
   │
   ├── executor: for each selected unit
   │        ├── per-worker agent.Agent + toolharness.Harness + authorized root
   │        ├── non-mutating: RootReadOnly profile
-  │        └── mutating: internal/parallel worktree + declared write scope
+  │        └── mutating: internal/parallel worktree + declared write scope (deferred)
   │
   ├── journal: append-only work-unit attempt record
   │
   ├── integration: serialized, claim-only in v1
   │
   └── verification: existing deterministic path (authoritative)
+
+sop run: serial lifecycle graph loop, unchanged (D11).
 ```
 
 The controller **requests** transitions; only `internal/domain` **decides** them.
@@ -88,7 +92,8 @@ No orchestration type defines a status, transition, or completion predicate.
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | `internal/domain`                                | Statuses, transitions, dependency resolution, retry budget, completion predicates                        | Scheduling, I/O, model calls                        |
 | `internal/scheduler`                             | Deterministic selection of up to `N` independent runnable tasks; preserves `Next` for `N=1`              | Executing work, defining lifecycle                  |
-| `internal/cli/drive.go`                          | Bounded loop that selects, admits, dispatches, integrates, and reconciles                                | Defining policy; bypassing gates                    |
+| `internal/cli/drive.go`                          | Serial lifecycle graph loop; unchanged in v1 (D11)                                                       | Multi-unit dispatch; defining policy                |
+| `internal/cli/orchestrate.go`                    | Bounded multi-unit assignment loop: select, map to non-mutating candidates, dispatch, record evidence    | Lifecycle transitions; defining policy              |
 | `internal/orchestration`                         | Non-mutating coordination for analysis/proposal units; assignment, ownership, conflict, integration view | Lifecycle mutation; persistence; process management |
 | `internal/parallel`                              | Bounded executor and per-task Git worktrees for mutating units                                           | Scheduling; lease ownership; lifecycle decisions    |
 | `internal/executionlease`                        | One owner per project; heartbeat; stale detection and release                                            | Per-worker exclusion; task state                    |
@@ -100,8 +105,9 @@ No orchestration type defines a status, transition, or completion predicate.
 
 ## 4. Concurrency model
 
-**Decision:** one leased process, `N` in-memory slots. The lease is not extended to
-counted slots.
+**Decision:** one leased process, `N` in-memory slots, and concurrency is carried by
+the **assignment graph inside `sop orchestrate`** (D11, resolved 2026-11-25).
+`sop run` stays serial. The lease is not extended to counted slots.
 
 Rationale: the lease protects the repository and the SQLite store; the store is a
 single-writer resource. Running `N` processes would require a counted lease
@@ -114,28 +120,69 @@ Rules:
   `EffectiveActiveWorkers` (`min(max_active_workers, max_concurrency)` floored at
   1). `orchestration.max_parallel_tasks` is an optional alias for
   `ExecutionPolicy.MaxConcurrency`, not a fourth limit; a zero value leaves the
-  existing resolution (1). No separate literal cap is introduced; the value cannot
-  exceed `max_workers`.
+  existing resolution (1). No separate literal cap is introduced. **Verified
+  correction (F2):** `EffectiveActiveWorkers` does not consider `MaxWorkers`
+  today (`internal/orchestration/budget.go`), so the value cannot exceed
+  `max_workers` only after the MAOP-002 clamp lands. Until then the PRD's bound
+  statement is aspirational, not enforced.
 - Selection uses **one** shared eligibility predicate over `PLANNED`/`READY` tasks
   whose dependencies are satisfied. The predicate lives in `internal/domain` as a
-  pure function, so `Next`, `NextBatch`, and `parallel.Select` share it without a
-  `parallel → scheduler` import. `Next` additionally requires `PLANNED` because it
-  promotes; `NextBatch` is read-only and promotes nothing.
+  pure function, so `Next`, `NextBatch`, `parallel.Select`, and
+  `scheduler.HasRunnable` share it without a `parallel → scheduler` import.
+  `Next` additionally requires `PLANNED` because it promotes; `NextBatch` is
+  read-only and promotes nothing. **Verified correction (F3):**
+  `scheduler.HasRunnable` already duplicates the Tier-1 predicate
+  (`internal/scheduler/scheduler.go`); a guard test that names only `Next`,
+  `NextBatch`, and `parallel.Select` would miss it.
 - `NextBatch` must not write. Promoting N analysis units would make them `READY`,
   which `scheduler.IsActive` treats as in flight and `resume.ActionFor(READY)`
   routes to `CreateBranch`; a cancelled batch would then be unrecoverable.
 - Mutating work is serialized in v1. Analysis units may run concurrently; each
   runs under the harness's `RootReadOnly` profile, and a unit that must run build
-  or test commands gets its own worktree.
+  or test commands gets its own worktree. Because concurrency lives on the
+  assignment graph (D11), `sop orchestrate` emits only non-mutating capabilities in
+  v1; lifecycle tasks in `sop run` never run concurrently.
 - A worker never acquires the project lease.
 - Selection order is deterministic (lowest task ID first), so no starvation.
 - If the lease is off or advisory, `N > 1` is refused rather than silently run
   serially. The lease is the outer exclusion boundary, not an optional extra.
 
-Backward compatibility: `Next` keeps its current single-slot contract. The driver
-calls `NextBatch` only when `N > 1`; `N = 1` must be behavior- and
-artifact-identical to today. `Next`, `NextBatch`, and `parallel.Select` share one
-predicate; none re-implements it.
+Backward compatibility: `Next` keeps its current single-slot contract.
+`sop orchestrate` calls `NextBatch` only when `N > 1`; `N = 1` must be behavior- and
+artifact-identical to today, and `sop run` is unchanged. `Next`, `NextBatch`,
+`parallel.Select`, and `scheduler.HasRunnable` share one predicate; none
+re-implements it.
+
+### 4.1 Verified constraints (EGM pass, 2026-11-25)
+
+The findings below were checked against `HEAD a89e5fbb`, read-only. They constrain
+this section; they do not resolve the open decisions in §11.
+
+- **F1 — Task/assignment seam (resolved by D11).** `domain.Task` carries no
+  capability (`internal/domain/task.go`), and `sop run` does not import
+  `internal/orchestration`. Only `orchestration.WorkAssignment` carries a
+  capability, and `agent.IsRepositoryMutation` is defined over it
+  (`internal/agent/capabilities.go`). D11 resolves this by carrying v1 concurrency
+  on the assignment graph inside `sop orchestrate`; the lifecycle graph in
+  `sop run` stays serial.
+- **F6 — `sop orchestrate` cannot express N units today.** It passes exactly one
+  `DecompositionCandidate` from one task file (`internal/cli/orchestrate.go`).
+  D11 fixes the graph, not the input form: MAOP-002 still has to specify whether
+  multi-unit selection reads a plan file or persisted tasks, and must map each
+  selected task to a deterministic non-mutating capability.
+- **F4 — Attempt-append safety is per task, not global.** `Store.Save` replaces
+  only the saved task's attempt rows (`internal/store/sqlite.go`), so cross-task
+  saves are safe. The hazard is same-task: `scheduler.Next` saves a promotion while
+  an analysis attempt for that task is in flight, and the pre-append in-memory task
+  erases the appended row. The v1 rule is a wave barrier (D12): select up to `N`,
+  run them, then re-select, so the driver is the only writer during a wave.
+- **F7 — Advisory lease is ambiguous to callers.** `executionLease` returns
+  `(nil, nil)` for both `off` and _contended_ `advisory`
+  (`internal/cli/execution_lease.go`). The `N > 1` refusal must parse
+  `execution.lease` directly; `held == nil` cannot mean "lease off."
+- **F5 — Spec conflict.** `docs/specs/EXECUTION.md` §8 says V1 SHOULD default to
+  no more than two active **implementation** tasks in worktrees, while the PRD's
+  D2 recommends analysis-only first. One of the two must change before MAOP-004.
 
 ## 5. Persistence model
 
@@ -172,9 +219,14 @@ Properties:
   one worker owns a task.
 - The orchestration path writes attempts through `AppendAttempt`
   (`INSERT ... ON CONFLICT(task_id, number) DO UPDATE`) and does **not** use
-  `Store.Save`'s delete-and-reinsert path. `scheduler.Next` saves a staged copy on
-  promotion, so a batch must not interleave a promotion save with an attempt
-  append for another holder; the plan requires an interleaving test.
+  `Store.Save`'s delete-and-reinsert path. `Store.Save` replaces only one task's
+  attempt rows (`internal/store/sqlite.go`), so cross-task saves are safe. The
+  hazard is same-task: `scheduler.Next` saves a staged promotion while an analysis
+  attempt for that task is in flight, and the pre-append in-memory task erases the
+  appended row. **Verified correction (F4):** the plan's interleaving test is
+  necessary but insufficient without a mechanism. v1 uses a wave barrier (D12):
+  `sop orchestrate` promotes and saves only between waves, so no promotion save can
+  interleave a same-task append.
 - A later design that allows two workers on one task needs a discriminator (for
   example `(task_id, work_unit_id, number)`) and a new operator decision. Do not
   silently overload `number`.
@@ -292,8 +344,29 @@ Requirements:
 
 ## 11. Open decisions
 
-D1–D10 are recorded in the PRD §15. The architecture is blocked on D2 (first
-concurrency scope) before mutating execution; D3 (persistence) and D4 (lease model)
-are resolved in this revision. D9 (per-endpoint capacity) is deferred until a
-measured saturation incident. D1, D5–D8 and D10 shape the first release but do not
-change the structure above.
+D1–D13 are recorded in the PRD §15. D3 (persistence), D4 (lease model), and D11
+(graph seam) are resolved. D9 (per-endpoint capacity) is deferred until a measured
+saturation incident. D1, D5–D8, and D10 shape the first release but do not change
+the structure above.
+
+The EGM verification pass added D11–D13. D11 is resolved; D12 and D13 are recorded
+in the PRD §15 and repeated here because they constrain this document. They are not
+resolved.
+
+- **D11 — Graph seam (resolved 2026-11-25).** v1 concurrency runs on the assignment
+  graph inside `sop orchestrate`. `domain.Task` gains no capability, `sop run` stays
+  serial, and `sop orchestrate` maps selected tasks to non-mutating
+  `DecompositionCandidate`s.
+- **D12 — Refill model.** Wave barrier (run up to `N`, wait, re-select) or
+  continuous refill? Recommended: wave barrier in v1, because it makes the driver
+  the only writer during a wave and removes the same-task `Save`/`AppendAttempt`
+  interleave (F4). Continuous refill needs an in-flight set excluded from `Next`
+  plus a merge-safe save.
+- **D13 — Bound truth.** Clamp `EffectiveActiveWorkers` to `MaxWorkers`, or amend
+  the PRD's bound statement? Recommended: clamp (one line plus a test), because
+  the current code does not enforce the documented `max_workers` ceiling (F2).
+
+Prerequisites, not decisions: F5 (the `EXECUTION.md` §8 default conflicts with
+D2) must be reconciled before MAOP-004, and F8 (the adoption gate's ADOPT branch
+is unreachable for any multi-unit decomposition) means `sop gate orchestration`
+stays a safety/cost gate, per MAO-012.

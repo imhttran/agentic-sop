@@ -15,12 +15,18 @@ benefit measurement. Every stage keeps single-agent and serial behavior as the
 default; stages 002–005 require the operator decisions recorded in the PRD.
 
 Date: 2026-11-23
-Status: **DRAFT — implementation unauthorized.** Requirements:
+Status: **MAOP-001 AUTHORIZED; MAOP-002–MAOP-005 remain unauthorized.**
+Authorized by the operator (Tom Tran, designated approver) on 2026-12-07 for
+MAOP-001 only: leased, attributed, durable analysis-only orchestration at `N=1`.
+See [MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md](MAOP-001-OPERATOR-AUTHORIZATION-RECORD.md).
+Requirements:
 [PRD-MULTI-AGENT-ORCHESTRATION.md](../requirements/PRD-MULTI-AGENT-ORCHESTRATION.md).
 Architecture: [multi-agent-orchestration.md](../architecture/multi-agent-orchestration.md).
 Review evidence:
 [PRD-MULTI-AGENT-ORCHESTRATION-REVIEW](PRD-MULTI-AGENT-ORCHESTRATION-REVIEW/).
-Baseline: `main` @ `2462bdc1`, 2026-11-23.
+Baseline: `main` @ `7dcc544b`, 2026-12-07 (MAOP-001 authorization). The MAO-relevant
+code paths are unchanged since the `2462bdc1` review baseline; see the
+authorization record for the path-scoped verification.
 
 ## Assumptions
 
@@ -36,10 +42,11 @@ Baseline: `main` @ `2462bdc1`, 2026-11-23.
   does not use `Store.Save`'s delete-and-reinsert path.
 - The adoption gate's current REJECT is a safety/cost result, not evidence that
   concurrency lacks benefit. No stage flips a default on an unmeasured dimension.
-- Operator decisions D1–D10 in PRD §15 are unresolved unless marked resolved. D3
-  (additive columns) and D4 (one process with N slots) are resolved in this
-  revision. Stage 001 may proceed without any decision because it only makes an
-  existing opt-in path non-overclaiming.
+- Operator decisions D1–D13 in PRD §15 are unresolved unless marked resolved. D3
+  (additive columns), D4 (one process with N slots), and D11 (graph seam) are
+  resolved. D11 selects the **assignment graph inside `sop orchestrate`**; `sop run`
+  stays serial and gains no concurrency flag. Stage 001 may proceed without any
+  decision because it only makes an existing opt-in path non-overclaiming.
 
 ## Capability inventory
 
@@ -64,21 +71,21 @@ Baseline: `main` @ `2462bdc1`, 2026-11-23.
 
 ## Requirement traceability
 
-| Requirement                             | Priority | Stage      | Note                                                             |
-| --------------------------------------- | -------- | ---------- | ---------------------------------------------------------------- |
-| MAO-001 — One leased execution          | P0       | MAOP-001   | Adds `KindOrchestrate`; refuses `N > 1` without a lease.         |
-| MAO-002 — Bounded selection             | P0       | MAOP-002   | `NextBatch` read-only; one shared predicate.                     |
-| MAO-003 — Attempt identity              | P0       | MAOP-002   | Additive columns on `task_attempts`; `AppendAttempt`.            |
-| MAO-004 — Per-worker isolation          | P0       | MAOP-004   | `RootReadOnly` for analysis; worktree for mutating units.        |
-| MAO-005 — Backward compatibility        | P0       | All stages | Preservation requirement; the default-off switch already exists. |
-| MAO-006 — Failure/cancellation/recovery | P0       | MAOP-004   | Panic recovery; durable dispatch binding; multi-active resume.   |
-| MAO-007 — Provenance and redaction      | P0       | MAOP-001   | Run directory, trace, usage, redaction.                          |
-| MAO-008 — Patch integration             | P2       | Deferred   | Claim-only v1; activation requires an approved patch path.       |
-| MAO-009 — Per-endpoint capacity         | P2       | Deferred   | Requires a measured saturation incident.                         |
-| MAO-010 — Operator visibility           | P1       | MAOP-003   | Task/workflow graph and blocked predecessor.                     |
-| MAO-011 — Role profiles                 | P2       | Deferred   | Config mapping only; no new type.                                |
-| MAO-012 — Benefit measurement           | P1       | MAOP-005   | Safety gate stays; measurement is a separate operator record.    |
-| MAO-013 — Dynamic expansion             | Deferred | Deferred   | Requires its own evidenced proposal.                             |
+| Requirement                             | Priority | Stage      | Note                                                                 |
+| --------------------------------------- | -------- | ---------- | -------------------------------------------------------------------- |
+| MAO-001 — One leased execution          | P0       | MAOP-001   | Adds `KindOrchestrate`; refuses `N > 1` without a lease.             |
+| MAO-002 — Bounded selection             | P0       | MAOP-002   | `NextBatch` read-only; one shared predicate; assignment graph (D11). |
+| MAO-003 — Attempt identity              | P0       | MAOP-002   | Additive columns on `task_attempts`; `AppendAttempt`.                |
+| MAO-004 — Per-worker isolation          | P0       | MAOP-004   | `RootReadOnly` for analysis; worktree for mutating units.            |
+| MAO-005 — Backward compatibility        | P0       | All stages | Preservation requirement; the default-off switch already exists.     |
+| MAO-006 — Failure/cancellation/recovery | P0       | MAOP-004   | Panic recovery; durable dispatch binding; multi-active resume.       |
+| MAO-007 — Provenance and redaction      | P0       | MAOP-001   | Run directory, trace, usage, redaction.                              |
+| MAO-008 — Patch integration             | P2       | Deferred   | Claim-only v1; activation requires an approved patch path.           |
+| MAO-009 — Per-endpoint capacity         | P2       | Deferred   | Requires a measured saturation incident.                             |
+| MAO-010 — Operator visibility           | P1       | MAOP-003   | Task/workflow graph and blocked predecessor.                         |
+| MAO-011 — Role profiles                 | P2       | Deferred   | Config mapping only; no new type.                                    |
+| MAO-012 — Benefit measurement           | P1       | MAOP-005   | Safety gate stays; measurement is a separate operator record.        |
+| MAO-013 — Dynamic expansion             | Deferred | Deferred   | Requires its own evidenced proposal.                                 |
 
 ## MAOP-001 — Make the opt-in path honest and safe
 
@@ -96,8 +103,8 @@ correctness fix and may proceed without any operator decision.
 - `internal/cli/orchestrate.go` [Modify] — call the existing `executionLease`
   helper (`internal/cli/execution_lease.go`) before building the agent; use a
   context carrying `perf.WithUsage`; create a `run.Run`; write `trace.json` via
-  `runtrace`. `sop orchestrate` stays single-task and exposes no concurrency
-  flag; the concurrency refusal is tested on `sop run --parallel-units`.
+  `runtrace`. `sop orchestrate` stays single-task and exposes no concurrency flag
+  in MAOP-001; multi-unit execution lands in MAOP-002.
 - `internal/executionlease/lease.go` [Modify] — add `KindOrchestrate`; keep
   `KindRun` and `KindPrompt` behavior unchanged.
 - `internal/cli/orchestrate_test.go` [Modify] — lease refusal, lease release, run
@@ -145,9 +152,39 @@ adapter, while preserving single-slot behavior as the default.
 `task_attempts`; extend `domain.Attempt` and `insertAttempts` to carry them; add
 `AppendAttempt`; add the eligible-task predicate to `internal/domain/selection.go`;
 add `scheduler.NextBatch(ctx, N)` as a read-only adapter; add the
-`orchestration.max_parallel_tasks` alias for `MaxConcurrency`; wire the `sop run`
-graph path for `N > 1` **only for non-mutating units**. Mutating units stay serial
-until MAOP-004. Do not promote or save selected tasks in `NextBatch`.
+`orchestration.max_parallel_tasks` alias for `MaxConcurrency`. Wire multi-unit
+execution into `sop orchestrate` for `N > 1` over **non-mutating assignments**
+(D11, resolved). `sop orchestrate` gains the multi-unit input chosen by D1, selects
+up to `N` independent tasks through `NextBatch`, maps each to a
+`DecompositionCandidate` with a deterministic non-mutating capability, and runs
+the existing coordinator.
+`sop run` stays serial and gains no flag. Mutating units stay serial until
+MAOP-004. Do not promote or save selected tasks in `NextBatch`.
+
+**Verified findings (EGM pass, 2026-11-25; read-only against `HEAD a89e5fbb`).**
+
+- **F1/F6 — The seam is unresolved, so the driver change is conditional.**
+  `domain.Task` has no capability (`internal/domain/task.go`) and `sop run` imports
+  no `internal/orchestration`, so "non-mutating units" has no source on the task
+  graph. Only `orchestration.WorkAssignment` carries a capability.
+  `sop orchestrate` also sends exactly one `DecompositionCandidate` from one task
+  file today (`internal/cli/orchestrate.go`). **D11 is resolved:** concurrency
+  lives on the assignment graph inside `sop orchestrate`; the task-graph variants
+  (`internal/cli/drive.go`, `internal/cli/run.go`) are dropped. The remaining
+  design work is the multi-unit input form (plan file vs persisted tasks) and the
+  deterministic capability mapping.
+- **F3 — The shared predicate has a fourth caller.** `scheduler.HasRunnable`
+  duplicates the Tier-1 predicate today
+  (`internal/scheduler/scheduler.go`). It must delegate to the same
+  `domain.EligibleTasks` function, or the guard test is incomplete.
+- **F4 — The interleaving test needs a mechanism, not just a test.** `Store.Save`
+  replaces only one task's attempts, so cross-task saves are safe; the hazard is
+  same-task promotion during an in-flight analysis attempt. D12 selects the
+  mechanism. Recommended: a wave barrier, so the driver saves only between waves.
+- **F5 — Reconcile the spec before MAOP-004.** `docs/specs/EXECUTION.md` §8 says V1
+  SHOULD default to no more than two active **implementation** tasks in worktrees;
+  the PRD's D2 recommends analysis-only first. Update §8 or change D2; do not ship
+  both.
 
 **Files.**
 
@@ -161,10 +198,10 @@ until MAOP-004. Do not promote or save selected tasks in `NextBatch`.
   them.
 - `internal/store/workunit_test.go` [Create] — migration idempotence, v7
   compatibility, and an interleaved promotion/append test at N=2.
-- `internal/scheduler/scheduler.go` [Modify] — `Next` and `NextBatch` call the shared
-  predicate; `NextBatch(ctx, N)` is read-only and ignores in-flight tasks so it can
-  select while one task runs; it does not run the Tier-2 recovery requeue. `Next`
-  keeps its promotion and recovery paths.
+- `internal/scheduler/scheduler.go` [Modify] — `Next`, `NextBatch`, and
+  `HasRunnable` call the shared predicate; `NextBatch(ctx, N)` is read-only and
+  ignores in-flight tasks so it can select while one task runs; it does not run the
+  Tier-2 recovery requeue. `Next` keeps its promotion and recovery paths.
 - `internal/domain/selection.go` [Modify] — add `EligibleTasks(tasks, max)` as the
   single predicate: status `PLANNED` or `READY` and `ResolveDependencies`
   satisfied; `Next` adds its own `IsRunnable()` (PLANNED) and `CanTransitionTo(READY)`
@@ -174,13 +211,16 @@ until MAOP-004. Do not promote or save selected tasks in `NextBatch`.
   and "NextBatch performs no write".
 - `internal/parallel/parallel.go` [Modify] — `Select` delegates to
   `domain.EligibleTasks`.
-- `internal/cli/drive.go` [Modify] — call `NextBatch` when configured `N > 1` and
-  the selected units are non-mutating; keep the current path for `N = 1` and for
-  mutating units.
-- `internal/cli/run.go` [Modify] — add `--parallel-units N` (not `--parallel`) as
-  the D1 entry point; require `orchestration.enabled: true` for `N > 1`.
-- `internal/cli/drive_batch_test.go` [Create] — serial equivalence, N=2 completion,
-  and mutating units remain serial.
+- `internal/cli/orchestrate.go` [Modify] — accept the multi-unit input chosen by
+  D1 (plan file, persisted tasks, or a `--parallel-units N` flag on
+  `sop orchestrate`); call `NextBatch` for `N > 1`; map each selected task to a
+  `DecompositionCandidate` with a deterministic non-mutating capability
+  (`agent.Plan` in v1); dispatch through the existing `orchestration.Orchestrate`
+  pipeline. Under the recommended wave barrier, no `Next` promotion save runs
+  while a wave is in flight. `sop run` is unchanged.
+- `internal/cli/orchestrate_parallel_test.go` [Create] — serial equivalence at
+  `N = 1`, two independent assignments at `N = 2`, dependent units never
+  co-selected, and the lease refusal.
 - `internal/config/config.go` [Modify] — add `orchestration.max_parallel_tasks` as an
   alias for `max_concurrency` (zero keeps existing behavior); no top-level key.
 - `internal/config/orchestration_test.go` [Modify] — default, invalid, and omitted
@@ -195,8 +235,10 @@ until MAOP-004. Do not promote or save selected tasks in `NextBatch`.
   `workflow_id` (from `plan_id`) and `work_unit_id`; do not clear another worker's
   attempts.
 
-**Depends on.** MAOP-001; operator decision D1 (entry point). D3 (additive
-columns) and D4 (one process with N slots) are resolved in this revision.
+**Depends on.** MAOP-001; operator decisions D1 (orchestrate input surface), D12
+(refill model), and D13 (bound clamp). D3 (additive columns), D4 (one process with
+N slots), and D11 (assignment graph inside `sop orchestrate`) are resolved. F5
+(spec conflict) must be reconciled before MAOP-004.
 
 **Acceptance.**
 
@@ -206,21 +248,27 @@ columns) and D4 (one process with N slots) are resolved in this revision.
   treated as in flight.
 - `NextBatch` selects while another task is active and does not run the Tier-2
   recovery requeue; recovery remains on `Next`.
-- `N = 2` selects two independent non-mutating tasks and never two dependent tasks.
+- `N = 2` selects two independent non-mutating assignments and never two dependent
+  ones; `sop run` remains serial.
 - Mutating units remain serial until MAOP-004; a request for `N > 1` with a
   mutating unit is refused, not silently serialized.
 - A diamond graph progresses across iterations; a one-shot batch is not the only
   selector.
-- `Next`, `NextBatch`, and `parallel.Select` share one predicate; a test fails if a
-  caller re-implements it.
+- `Next`, `NextBatch`, `parallel.Select`, and `scheduler.HasRunnable` share one
+  predicate; a test fails if any caller re-implements it.
+- Under the wave barrier, a promotion `Store.Save` and a same-task
+  `AppendAttempt` never interleave; a test proves no attempt row is lost at `N=2`.
+- The `N > 1` refusal reads `execution.lease` directly, because a contended
+  advisory lease also yields `held == nil`; the refusal never falls back to serial.
 - The effective bound is `EffectiveActiveWorkers` built from the resolved budget
   and policy; `max_parallel_tasks` maps to `MaxConcurrency`; `EffectiveActiveWorkers`
   is clamped to `MaxWorkers`; `SOP_ORCH_MAX_*` may clamp it; a larger value cannot
   widen it.
-- `orchestration.enabled: true` is required for `N > 1`; `--parallel-units` is the
-  only new CLI flag on `sop run` and does not alias `--max-tasks`.
+- `orchestration.enabled: true` is required for `N > 1`. Multi-unit execution is
+  reached through `sop orchestrate`; `sop run` gains no concurrency flag (D11). The
+  orchestrate input surface is D1.
 - With orchestration enabled and `N > 1` while `execution.lease` is off or
-  advisory, the run refuses with an actionable message.
+  advisory, the `sop orchestrate` run refuses with an actionable message.
 - Existing scheduler regression, guardrail, and retry-compatibility tests pass.
 
 **Tests.**
@@ -233,12 +281,12 @@ columns) and D4 (one process with N slots) are resolved in this revision.
 - `TestNextBatchNeverSelectsDependentTasks`
 - `TestNextBatchDiamondProgresses`
 - `TestSelectionPredicateIsShared`
-- `TestSerialEquivalenceAtN1`
-- `TestDriveCompletesTwoIndependentTasks`
-- `TestRunRefusesConcurrencyWithoutLease`
+- `TestOrchestrateSerialEquivalenceAtN1`
+- `TestOrchestrateRunsTwoIndependentAssignments`
+- `TestOrchestrateRefusesConcurrencyWithoutLease`
 - `TestEffectiveActiveWorkersClampedToMaxWorkers`
 
-**Operator gate.** D1.
+**Operator gate.** D1, D12, D13.
 
 ## MAOP-003 — Operator visibility
 
