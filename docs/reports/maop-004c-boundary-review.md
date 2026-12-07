@@ -44,7 +44,7 @@ Decisions: C1 (opt-in), C2 (parked outcome), C3 (retry protection), C4
 | Explicit root binding | `newWorkerAgent(..., worktree, projectDir, RootReadWrite)` | `mutatingWorkerExecutor.Execute`; 004B composition |
 | No primary-checkout mutation | The worker agent's root is the worktree; the command provider is bound with `CommandAgent.WithDir` | `TestCommandAgentRunsInConfiguredDir` |
 | Pre-mutation gates preserved | Task triage runs before the branch; the pre-execution JEV and security-readiness gates run before dispatch | `runWorkerPreMutationGates`; triage placement |
-| Required evidence preserved | The already-verified retrieval evidence is included in the worker input | `TestVerifiedEvidenceTextIncludesRequiredEvidence` |
+| Required evidence preserved | The already-verified retrieval evidence is rendered through the protected prompt context path (untrusted delimiters and trust-boundary notice) | `TestWorkerEvidenceInputPreservesUntrustedFraming` |
 | Claim is not completion | Driver records a claim; never calls `completeTask` on the park path | `TestMutatingWorkerParksClaimWithoutCompleting` |
 | No dependent advancement | Park returns `exitApprovalBlocked`; task not satisfied | `TestParkedTaskDoesNotSatisfyDependants` |
 | Durable retry protection | PENDING approval persists; `approvalExecutionGate` blocks | `TestParkedClaimBlocksRedispatchUntilApproved` |

@@ -30,6 +30,7 @@ import (
 	"github.com/imhttran/agentic-sop/internal/git"
 	"github.com/imhttran/agentic-sop/internal/parallel"
 	"github.com/imhttran/agentic-sop/internal/perf"
+	"github.com/imhttran/agentic-sop/internal/prompt"
 	runpkg "github.com/imhttran/agentic-sop/internal/run"
 	"github.com/imhttran/agentic-sop/internal/taskfile"
 	"github.com/imhttran/agentic-sop/internal/testrunner"
@@ -103,9 +104,10 @@ func (e *mutatingWorkerExecutor) Execute(ctx context.Context, task *domain.Task,
 	spec := specFromTask(task)
 	input := spec.Render()
 	// Include the already-verified required-retrieval evidence carried on the deps.
-	// The evidence gate ran before dispatch; the worker must not lose it.
-	if evidence := verifiedEvidenceText(e.cfg, e.d); evidence != "" {
-		input += "\n\n## Verified retrieval evidence\n\n" + evidence
+	// It is rendered through the same protected prompt context path the ordinary
+	// implementation uses, so untrusted document text stays delimited and marked.
+	if evidence := workerEvidenceInput(e.cfg, e.d); evidence != "" {
+		input += "\n\n" + evidence
 	}
 	resp, err := workerAgent.Generate(ctx, agent.Request{
 		Capability:         agent.Implement,
@@ -353,10 +355,12 @@ func runWorkerPreMutationGates(ctx context.Context, dir string, cfg config.Confi
 	return false, exitOK
 }
 
-// verifiedEvidenceText renders the already-verified required-retrieval evidence
-// from the deps. It returns empty when retrieval did not run, failed, or is not the
+// workerEvidenceInput renders the already-verified required-retrieval evidence as
+// the protected prompt context section. It reuses prompt.Compile so retrieved text
+// keeps its untrusted delimiters and trust-boundary notice; it is never joined in
+// verbatim. It returns empty when retrieval did not run, failed, or is not the
 // authorized configured corpus.
-func verifiedEvidenceText(cfg config.Config, d deps) string {
+func workerEvidenceInput(cfg config.Config, d deps) string {
 	if !d.ragAttempt.Attempted || d.ragAttempt.Err != nil {
 		return ""
 	}
@@ -365,13 +369,17 @@ func verifiedEvidenceText(cfg config.Config, d deps) string {
 		return ""
 	}
 	items := sopctx.KnowledgeItems(d.ragAttempt.Evidence, resolved.TopK, resolved.ContextBudgetBytes)
-	var parts []string
-	for _, it := range items {
-		if strings.TrimSpace(it.Text) != "" {
-			parts = append(parts, it.Text)
-		}
+	if len(items) == 0 {
+		return ""
 	}
-	return strings.Join(parts, "\n\n")
+	ctxSummary := sopctx.FromInputs(sopctx.Inputs{Knowledge: items}, sopctx.DefaultLimits())
+	compiled := prompt.Compile(prompt.Input{
+		Capability:         agent.Implement,
+		Class:              prompt.Medium,
+		Context:            ctxSummary,
+		OutputRequirements: "Implement the task in the isolated workspace and summarize the changes.",
+	})
+	return compiled.Evidence()
 }
 
 func printParkedMutatingWorker(w io.Writer, task *domain.Task, workspace string, attempt int, claim workerClaim, err error) {
