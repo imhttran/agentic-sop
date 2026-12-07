@@ -16,6 +16,7 @@ import (
 	"github.com/imhttran/agentic-sop/internal/config"
 	sopctx "github.com/imhttran/agentic-sop/internal/context"
 	"github.com/imhttran/agentic-sop/internal/decision"
+	"github.com/imhttran/agentic-sop/internal/domain"
 	"github.com/imhttran/agentic-sop/internal/git"
 	"github.com/imhttran/agentic-sop/internal/github"
 	"github.com/imhttran/agentic-sop/internal/jev"
@@ -57,6 +58,10 @@ type deps struct {
 	// root mode. It is the per-worker seam MAOP-004B uses; when it is nil, a caller
 	// that needs a bound worker must fail closed (never share a writable agent).
 	newWorkerAgent func(harness, provider, model, class, root, projectDir string, mode toolharness.RootMode) (agent.Agent, error)
+	// createMutatingWorkspace and newMutatingWorker are the MAOP-004C worker
+	// seams. Tests inject them; production uses the package defaults.
+	createMutatingWorkspace func(ctx context.Context, projectDir string, task *domain.Task) (string, error)
+	newMutatingWorker       func(cfg config.Config, projectDir string) mutatingWorker
 	// setCargoAgentTool carries the project's cargo.agent_tool permission into the
 	// tool-harness agent factory. It is a setter because the factory is built before
 	// the project configuration is loaded; tests that inject newAgent leave it nil.

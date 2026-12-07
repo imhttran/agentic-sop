@@ -39,6 +39,7 @@ import (
 // history renders exactly as before.
 func writeStatusTaskDetail(w io.Writer, task *domain.Task, tasks map[string]*domain.Task) {
 	analysis := analysisAttempts(task)
+	workers := mutatingWorkerAttempts(task)
 
 	if len(task.DependencyIDs) > 0 {
 		fmt.Fprintf(w, "  depends on: %s\n", strings.Join(task.DependencyIDs, ", "))
@@ -52,7 +53,7 @@ func writeStatusTaskDetail(w io.Writer, task *domain.Task, tasks map[string]*dom
 	// say so explicitly rather than invent one.
 	if wf := taskWorkflowID(task); wf != "" {
 		fmt.Fprintf(w, "  workflow: %s\n", redactText(wf))
-	} else if len(analysis) > 0 {
+	} else if len(analysis) > 0 || len(workers) > 0 {
 		fmt.Fprintln(w, "  workflow: unavailable")
 	}
 
@@ -76,16 +77,24 @@ func writeStatusTaskDetail(w io.Writer, task *domain.Task, tasks map[string]*dom
 		}
 	}
 
-	if len(analysis) == 0 {
+	if len(analysis) == 0 && len(workers) == 0 {
 		return
 	}
-	lifecycle := len(task.Attempts) - len(analysis)
-	fmt.Fprintf(w, "  attempt breakdown: lifecycle=%d analysis=%d\n", lifecycle, len(analysis))
-	if units := workUnitIDs(analysis); len(units) > 0 {
+	lifecycle := len(task.Attempts) - len(analysis) - len(workers)
+	line := fmt.Sprintf("  attempt breakdown: lifecycle=%d analysis=%d", lifecycle, len(analysis))
+	if len(workers) > 0 {
+		line += fmt.Sprintf(" worker=%d", len(workers))
+	}
+	fmt.Fprintln(w, line)
+	units := workUnitIDs(append(append([]domain.Attempt(nil), analysis...), workers...))
+	if len(units) > 0 {
 		fmt.Fprintf(w, "  work units: %s\n", strings.Join(units, ", "))
 	}
 	for _, a := range analysis {
 		writeAnalysisAttempt(w, a)
+	}
+	for _, a := range workers {
+		writeWorkerAttempt(w, a)
 	}
 }
 
@@ -96,6 +105,9 @@ func writeStatusTaskDetail(w io.Writer, task *domain.Task, tasks map[string]*dom
 func analysisAttempts(task *domain.Task) []domain.Attempt {
 	var out []domain.Attempt
 	for _, a := range task.Attempts {
+		if a.Number >= workerAttemptBase {
+			continue
+		}
 		if a.WorkUnitID != "" || a.Number >= analysisAttemptBase {
 			out = append(out, a)
 		}
@@ -128,6 +140,46 @@ func workUnitIDs(attempts []domain.Attempt) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// mutatingWorkerAttempts returns the attempts recorded by the MAOP-004C mutating
+// worker namespace. They are claims, never lifecycle transitions.
+func mutatingWorkerAttempts(task *domain.Task) []domain.Attempt {
+	var out []domain.Attempt
+	for _, a := range task.Attempts {
+		if a.Number >= workerAttemptBase {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// writeWorkerAttempt renders a mutating worker claim and its workspace.
+func writeWorkerAttempt(w io.Writer, a domain.Attempt) {
+	outcome := strings.TrimSpace(a.Outcome)
+	if outcome == "" {
+		outcome = "unknown"
+	}
+	fmt.Fprintf(w, "  worker attempt %d: %s", a.Number, outcome)
+	if ws := strings.TrimSpace(a.Worktree); ws != "" {
+		fmt.Fprintf(w, " workspace=%s", redactText(ws))
+	}
+	if code := strings.TrimSpace(a.FailureCode); code != "" {
+		fmt.Fprintf(w, " failure=%s", code)
+	}
+	fmt.Fprintln(w)
+	fmt.Fprintf(w, "    timing: started=%s finished=%s duration=%s\n",
+		timeOrUnavailable(a.StartedAt), timeOrUnavailable(a.FinishedAt), durationOrUnavailable(a))
+	if reason := strings.TrimSpace(a.Reason); reason != "" {
+		fmt.Fprintf(w, "    reason: %s\n", redactText(reason))
+	}
+	if len(a.Evidence) > 0 {
+		ev := make([]string, 0, len(a.Evidence))
+		for _, e := range a.Evidence {
+			ev = append(ev, redactText(e))
+		}
+		fmt.Fprintf(w, "    evidence: %s\n", strings.Join(ev, ", "))
+	}
 }
 
 // writeAnalysisAttempt renders one analysis attempt's outcome and attribution.

@@ -842,7 +842,7 @@ func parkRunAtHumanBoundary(rn *runpkg.Run, taskID string, stderr io.Writer) {
 
 // runScheduledTask runs the lifecycle for one scheduled task and updates its
 // persisted state.
-func runScheduledTask(ctx context.Context, dir string, cfg config.Config, a agent.Agent, d deps, saver taskSaver, task *domain.Task, sess *runSession, stdout, stderr io.Writer) int {
+func runScheduledTask(ctx context.Context, dir string, cfg config.Config, a agent.Agent, d deps, saver graphStore, task *domain.Task, sess *runSession, stdout, stderr io.Writer) int {
 	spec := specFromTask(task)
 	spec.Deliverables = planTaskDeliverables(dir, task)
 	spec.DeliverableGroups = deliverableGroups(spec)
@@ -891,6 +891,14 @@ func runScheduledTask(ctx context.Context, dir string, cfg config.Config, a agen
 	if err != nil {
 		fmt.Fprintf(stderr, "run: %v\n", err)
 		return exitError
+	}
+	// MAOP-004C park-and-report: run one mutating worker in a dedicated worktree,
+	// record a claim, and park for operator integration. It is off by default and
+	// requires the explicit orchestration.mutating_worktrees opt-in. A previously
+	// approved park runs the ordinary lifecycle instead, so the integrated state is
+	// verified before any completion.
+	if cfg.Orchestration.Enabled && cfg.Orchestration.MutatingWorktrees && !parkedClaimResolved(rn) {
+		return runParkedMutatingWorker(ctx, dir, cfg, d, saver, task, rn, stdout, stderr)
 	}
 	// The current run's structured approval boundary: an active approval request
 	// recorded for this task, or a persisted WAITING_FOR_HUMAN stage. It is the only

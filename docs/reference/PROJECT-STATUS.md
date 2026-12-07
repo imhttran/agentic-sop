@@ -90,6 +90,13 @@ lifecycle-versus-analysis attempt breakdown, per-attempt attribution and the blo
 predecessor of a blocked unit; `sop report` reconstructs the orchestration graph from
 `trace.json` (read-only, reusing `runtrace.ReconstructOrchestrationGraph`) and renders
 nothing for a serial run (MAOP-003, 2026-12-07).
+Isolated mutating worker (park-and-report): `orchestration.mutating_worktrees` (default
+false) runs one mutating lifecycle task at a time in a dedicated worktree with a
+per-worker agent/harness, records a typed claim, preserves the workspace, and parks
+at the existing `WAITING_FOR_HUMAN` boundary for operator integration. A claim never
+completes a task; after approval the ordinary lifecycle verifies the integrated
+repository state (MAOP-004C, 2026-12-07). Automatic patch application/merge remains
+deferred.
 Agentic evaluation harness: deterministic fixtures evaluated against a run's
 `trace.json` (AGENT-003)
 Canonical execution budget: explicit, configurable iteration/stale/tool-call limits

@@ -278,6 +278,17 @@ lifecycle path. Concurrent **implementation** in worktrees and the earlier V1
 "two active implementation tasks" default remain future work; mutating units stay
 serial until MAOP-004.
 
+**Implemented (MAOP-004C, 2026-12-07):** `orchestration.mutating_worktrees`
+(default false) runs one mutating lifecycle task at a time in a dedicated Git
+worktree, records a typed worker claim, and **parks** the run at the existing
+`WAITING_FOR_HUMAN` boundary for operator integration. It never completes a task
+from a claim: the worktree is preserved, the task stays non-terminal, and after
+the operator integrates the work and approves the request the ordinary lifecycle
+verifies the actual integrated repository state before completion. Automatic
+patch application, merge, publication, and stale-base integration remain
+deferred. Enabling orchestration alone does not enable this mode, and the
+default serial path is unchanged.
+
 ## 9. Human Gate — No Remote Writes
 
 `sop run` MUST stop at the human gate and MUST NOT commit, push, or merge. Local
