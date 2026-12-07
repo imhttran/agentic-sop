@@ -56,7 +56,7 @@ type deps struct {
 	// newWorkerAgent builds a worker agent bound to an explicit root and primary
 	// root mode. It is the per-worker seam MAOP-004B uses; when it is nil, a caller
 	// that needs a bound worker must fail closed (never share a writable agent).
-	newWorkerAgent func(harness, provider, model, class, root string, mode toolharness.RootMode) (agent.Agent, error)
+	newWorkerAgent func(harness, provider, model, class, root, projectDir string, mode toolharness.RootMode) (agent.Agent, error)
 	// setCargoAgentTool carries the project's cargo.agent_tool permission into the
 	// tool-harness agent factory. It is a setter because the factory is built before
 	// the project configuration is loaded; tests that inject newAgent leave it nil.
@@ -174,7 +174,7 @@ func defaultDeps() deps {
 	// directory; mode=="" keeps the historical read-write primary root. A bound
 	// worker passes its own root and RootReadOnly so it never shares the primary
 	// working directory.
-	build := func(harness, provider, model, class, root string, mode toolharness.RootMode) (agent.Agent, error) {
+	build := func(harness, provider, model, class, root, projectDir string, mode toolharness.RootMode) (agent.Agent, error) {
 		// Resolve the effective harness/provider pair the same way the startup
 		// summary does, then build the matching agent. Environment keeps the
 		// highest precedence. A bound worker supplies its own root.
@@ -184,12 +184,19 @@ func defaultDeps() deps {
 		if dir == "" {
 			dir, _ = os.Getwd()
 		}
+		// The worker root may be an isolated worktree that does not carry the
+		// project's gitignored .agent-sdlc configuration. Resolve operator policy
+		// (redaction, routes) from the original project directory instead.
+		project := strings.TrimSpace(projectDir)
+		if project == "" {
+			project = dir
+		}
 		if h == agent.HarnessTool && p == agent.ProviderOllama {
 			// The native path: the Ollama tool loop runs in-process against
 			// the working tree, with all capabilities (including IMPLEMENT and
 			// FIX). SOP remains the workflow authority; the loop owns only
 			// tool-bounded execution.
-			policy, err := redactionPolicyFromProject(dir)
+			policy, err := redactionPolicyFromProject(project)
 			if err != nil {
 				return nil, err
 			}
@@ -210,7 +217,7 @@ func defaultDeps() deps {
 				return nil, err
 			}
 			if on {
-				policy, err := redactionPolicyFromProject(dir)
+				policy, err := redactionPolicyFromProject(project)
 				if err != nil {
 					return nil, err
 				}
@@ -230,18 +237,18 @@ func defaultDeps() deps {
 			// composition root adds the project-configuration tier, which the
 			// factory cannot otherwise see (the agent layer cannot import
 			// internal/config). It never substitutes another provider.
-			policy, err := redactionPolicyFromProject(dir)
+			policy, err := redactionPolicyFromProject(project)
 			if err != nil {
 				return nil, err
 			}
-			endpoint, key := openAICompatibleRouteFor(dir, class)
+			endpoint, key := openAICompatibleRouteFor(project, class)
 			a, err := agent.NewOpenAICompatibleExecutionWithKey(endpoint, model, key)
 			if err != nil {
 				return nil, err
 			}
 			return agent.NewChecked(agent.NewRedacted(a, policy)), nil
 		}
-		policy, err := redactionPolicyFromProject(dir)
+		policy, err := redactionPolicyFromProject(project)
 		if err != nil {
 			return nil, err
 		}
@@ -259,7 +266,7 @@ func defaultDeps() deps {
 		requireIsolation: true,
 		newWorkerAgent:   build,
 		newAgent: func(harness, provider, model, class string) (agent.Agent, error) {
-			return build(harness, provider, model, class, "", "")
+			return build(harness, provider, model, class, "", "", "")
 		},
 		newResources: func(dir string) (resume.Observer, error) {
 			return &gitHubResources{branches: git.New(dir), prs: github.NewCommandClient(dir)}, nil

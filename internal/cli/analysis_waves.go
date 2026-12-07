@@ -142,6 +142,7 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 			content:        content,
 			session:        session,
 			needsWorkspace: needsWorkspace,
+			projectDir:     dir,
 		}
 		ev, orchErr := orchestration.OrchestrateWithFactory(usageCtx, factory, analysisOrchestrateRequest(cfg, planID, orchestration.RepositoryIdentity{Revision: revision}, filtered, size, policy))
 		end := time.Now().UTC()

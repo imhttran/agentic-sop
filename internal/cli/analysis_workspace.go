@@ -74,6 +74,7 @@ type analysisAgentFactory struct {
 	content        *analysisContent
 	session        *analysisWorkspaceSession
 	needsWorkspace bool
+	projectDir     string
 }
 
 func (f *analysisAgentFactory) New(ctx context.Context, unit orchestration.WorkUnit) (agent.Agent, error) {
@@ -97,7 +98,7 @@ func (f *analysisAgentFactory) New(ctx context.Context, unit orchestration.WorkU
 			// primary checkout when the bound worker cannot be built.
 			return nil, errors.New("analysis worker: no root-bound agent factory configured")
 		}
-		a, err := f.d.newWorkerAgent(harness, provider, model, class, dir, toolharness.RootReadOnly)
+		a, err := f.d.newWorkerAgent(harness, provider, model, class, dir, f.projectDir, toolharness.RootReadOnly)
 		if err != nil {
 			return nil, err
 		}
@@ -152,6 +153,7 @@ type analysisWorkspaceSession struct {
 	wave    int
 	nonce   string
 	mu      sync.Mutex
+	seq     int
 	created []*domain.Task
 }
 
@@ -175,9 +177,16 @@ func newAnalysisWorkspaceSessionWith(repo *git.Adapter, spaces parallel.Workspac
 // or directory. The real task identity is unaffected: attempt attribution still
 // records the task's own ID.
 func (s *analysisWorkspaceSession) Create(ctx context.Context, task *domain.Task) (string, error) {
+	// The workspace identity is synthetic and ASCII-only, so a task title with no
+	// sluggable characters (for example "分析") cannot make branch creation fail.
+	// The real task identity is recorded by attempt attribution, not by this path.
+	s.mu.Lock()
+	s.seq++
+	seq := s.seq
+	s.mu.Unlock()
 	synthetic := &domain.Task{
-		ID:    "analysis-" + s.nonce + "-" + strconv.Itoa(s.wave) + "-" + task.ID,
-		Title: task.Title,
+		ID:    "analysis-" + s.nonce + "-" + strconv.Itoa(s.wave) + "-" + strconv.Itoa(seq),
+		Title: "analysis",
 	}
 	dir, err := s.spaces.Create(ctx, synthetic)
 	if err != nil {
