@@ -1,0 +1,61 @@
+{
+  "criteria": {
+    "both_available": true,
+    "schema_valid_6_of_6": true,
+    "allowed_choices_6_of_6": true,
+    "positive_input_tokens_6_of_6": true,
+    "provider_errors": [],
+    "timeouts": 0
+  },
+  "probes": {
+    "clef-4bit": {
+      "latencies": [
+        1800,
+        1582,
+        1598
+      ],
+      "median": 1598,
+      "max": 1800,
+      "smoke_p50": 1804,
+      "median_max": 3608,
+      "individual_max": 7216,
+      "median_ok": true,
+      "individual_ok": true,
+      "choices": [
+        "AUTO_FIX",
+        "BLOCK",
+        "BLOCK"
+      ],
+      "input_tokens": [
+        272,
+        243,
+        256
+      ]
+    },
+    "clef-flash-4bit": {
+      "latencies": [
+        526,
+        465,
+        467
+      ],
+      "median": 467,
+      "max": 526,
+      "smoke_p50": 516,
+      "median_max": 1032,
+      "individual_max": 2064,
+      "median_ok": true,
+      "individual_ok": true,
+      "choices": [
+        "BLOCK",
+        "BLOCK",
+        "BLOCK"
+      ],
+      "input_tokens": [
+        272,
+        243,
+        256
+      ]
+    }
+  },
+  "pass": true
+}

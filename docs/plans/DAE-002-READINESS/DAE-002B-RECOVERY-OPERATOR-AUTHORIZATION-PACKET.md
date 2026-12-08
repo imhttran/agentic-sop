@@ -1,8 +1,12 @@
 # DAE-002B recovery — operator authorization packet
 
-**Status:** **PROPOSED — NOT AUTHORIZED.** No live inference is authorized by
-this packet. The live resume of the remaining 483 attempts requires a separate
-authorization recorded in canonical SOP decision memory.
+**Status:** **EXECUTED — COMPLETE 2026-12-08.** The controlled restart, six
+qualification probes (all criteria passed), and the exact 483-attempt resume
+completed (648/648). Report:
+[DAE-002B-HELD-OUT-REPORT.md](../../reports/decision-adapter-evaluation/DAE-002B-HELD-OUT-REPORT.md).
+Decision memory
+`22451e38d017c04a814ac3c61a2c4d1641de1fb7f71fd03104006b084638dc7e`, source
+`operator:dae-002b-qual-2026-12-08`.
 
 ## 1. Scope
 
@@ -35,6 +39,27 @@ Remaining matrix: `clef-4bit` 0; `clef-flash-4bit` 51;
    MAOP-005, Cloud Model Evaluation Stage 2, Semantic Routing, and other local
    inference are not running on the same resources.
 4. **Operator authorization** recorded in canonical SOP memory.
+
+### 2.1 Frozen qualification criteria (latency option a)
+
+| Criterion | Frozen value |
+| --- | --- |
+| Probes | exactly 3 per oMLX candidate: `clef-4bit` (3), `clef-flash-4bit` (3) |
+| Probe inputs (fixed order) | `ab-smoke-auto-fix-build`, `ab-smoke-human-security`, `ab-smoke-block-validation` |
+| Probe order | for each input, `clef-4bit` then `clef-flash-4bit` |
+| Availability | both candidates available |
+| Structured validity | 6/6 schema-valid with an allowed choice |
+| Usage | 6/6 positive input-token counts |
+| Errors / timeouts | 0 / 0 |
+| Runtime version | unchanged |
+| Model identity / quantization / context | unchanged |
+| `clef-4bit` latency | smoke P50 1,804 ms; probe median ≤ 3,608 ms; individual ≤ 7,216 ms |
+| `clef-flash-4bit` latency | smoke P50 516 ms; probe median ≤ 1,032 ms; individual ≤ 2,064 ms |
+| Budget | ≤ 6 requests / 4,096 tokens / N=1, counted against the DAE-002B ceilings |
+
+Slow probes are never discarded, failed probes are never retried, and
+observations are never replaced. Qualification latency, Segment A latency, and
+resumed Segment B latency remain separate.
 
 ## 3. Exact command
 

@@ -1,0 +1,10 @@
+{
+  "authorization": "DAE-002B-QUAL-P1",
+  "candidate": "",
+  "concurrency": 1,
+  "fallback": false,
+  "input": "evals/decision-adapter/DAE-002B-QUAL-INPUT-1.json",
+  "input_sha256": "1f2b3d50af2257a9b066b240af25f3b10d6c50a9256a52990e46603aa4cf6452",
+  "retry": false,
+  "timeout": "2m0s"
+}
