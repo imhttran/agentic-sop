@@ -1,28 +1,25 @@
 # PLAN — Specialized Decision-Adapter Evaluation
 
-**Status:** PREPARED — DAE-000 INVENTORY COMPLETE; DAE-001
-`autotrust-jev:9b` PASSED; DAE-002–DAE-008 NOT AUTHORIZED. This document designs
-an evaluation; it changes no configuration. The read-only inventory is in
+**Status:** PREPARED — DAE-001 **COMPLETE** (six-model compatibility);
+DAE-002–DAE-008 NOT AUTHORIZED. This document designs an evaluation; it changes
+no configuration. The read-only inventory is in
 [DAE-000-MODEL-INVENTORY.md](../reports/decision-adapter-evaluation/DAE-000-MODEL-INVENTORY.md);
-the AutoTrust compatibility result is in
-[DAE-001-autotrust-jev-9b/README.md](../reports/decision-adapter-evaluation/DAE-001-autotrust-jev-9b/README.md).
-Live evaluation beyond the bounded DAE-001 probe is blocked until the operator
-signs the companion
+the complete six-model result is in
+[DAE-001-COMPATIBILITY-REPORT.md](../reports/decision-adapter-evaluation/DAE-001-COMPATIBILITY-REPORT.md).
+Live evaluation beyond DAE-001 is blocked until the operator signs the companion
 [bounded authorization packet](DECISION-ADAPTER-EVALUATION-AUTHORIZATION-PACKET.md)
-and separately authorizes the run.
+and separately authorizes DAE-002.
 
 **Scope:** Evaluate six requested candidate decision models through SOP's
 existing decision-adapter abstraction, on frozen labelled decision corpora, with
-deterministic reference labels wherever they exist. DAE-000 found four
-available; the operator installed `autotrust-jev:9b`, which passed DAE-001 and
-was admitted to the eligible set. `nimble-v3:latest` is now advertised but was
-not probed under this authorization.
+deterministic reference labels wherever they exist. All six passed DAE-001 and
+are eligible for DAE-002.
 
 - Primary baseline: `clef-4bit`.
 - Fallback baseline: `pplx-decider-flash:latest`.
-- Candidates: `clef-4bit`, `clef-flash-4bit`, `pplx-decider-flash:latest`,
-  `nimble:latest`, `nimble-v3:latest` (advertised, not probed), and
-  `autotrust-jev:9b` (DAE-001 passed).
+- Eligible candidates: `clef-4bit`, `clef-flash-4bit`,
+  `pplx-decider-flash:latest`, `nimble:latest`, `nimble-v3:latest`, and
+  `autotrust-jev:9b`.
 
 **Relationship to the completed decision-model evaluation.** This is a
 **separate specialized track**. It does not revise the DME-003/004/005 results in
@@ -51,8 +48,7 @@ models. The two use different corpora, metrics, authority, and reports (see §10
 
 ## 1. Question and decision
 
-**Question.** Among the six requested candidates (five eligible after DAE-001:
-the four DAE-000 models plus `autotrust-jev:9b`), which model is the best
+**Question.** Among the six eligible candidates, which model is the best
 **primary** and which is the best **fallback** for SOP's decision-adapter role,
 measured on
 SOP-specific outcomes (correct approvals, withholdings, abstentions, structured
@@ -129,7 +125,7 @@ models. `UNVERIFIED` here is a pre-inventory state, not a failure.
 | `clef-flash-4bit`      | Expected oMLX; no repo evidence of this exact id                                  | Expected `POST /v1/systemone`                                            | Expected `systemOneResponse`                                                           | `clef` (if same)                        | Unknown                                                            | **UNVERIFIED — do not substitute the adapter default `clef-flash`**                                                   |
 | `pplx-decider-flash`   | Ollama, `http://127.0.0.1:11434` (documented fallback example)                    | `POST /v1/systemone` via `nimble` wrapper (`NIMBLE_TRANSPORT=systemone`) | `systemOneResponse` → `DecisionResult`                                                 | `nimble`                                | Ollama can expose digest/revision; not yet recorded                | **Documented fallback; served id/version/digest/transport UNVERIFIED**                                                |
 | `nimble`               | Ollama, `http://127.0.0.1:11434` (provider default)                               | `POST /v1/systemone` (default) or score transport                        | `systemOneResponse` or score response                                                  | `nimble`                                | Ollama can expose digest/revision; not yet recorded                | **Provider/transport documented; served id/version/digest UNVERIFIED; `nimble` may be advertised as `nimble:latest`** |
-| `nimble-v3`            | Ollama, now advertised as `nimble-v3:latest`                                      | Expected `POST /v1/systemone`; not probed                                | Expected `systemOneResponse`; not exercised                                            | `nimble` (if same)                      | digest `5b6e67d8…`; `mxfp8`                                       | **Advertised; not probed — see §3.2.2**                                                                               |
+| `nimble-v3`            | Ollama, `nimble-v3:latest`                                                       | `POST /v1/systemone` via `nimble`                                        | `systemOneResponse` → `DecisionResult`                                                 | `nimble`                                | digest `5b6e67d8…`; `mxfp8`                                       | **DAE-001 passed — admitted to eligible set**                                                                         |
 | `autotrust-jev:9b`     | Ollama, `http://127.0.0.1:11434`                                                  | `POST /v1/systemone` via `nimble`                                        | `systemOneResponse` → `DecisionResult`                                                 | `nimble`                                | digest `ae39b218…`; `mxfp8`                                       | **DAE-001 passed — admitted to eligible set; native JEV path remains separate**                                       |
 
 ### 3.2.1 DAE-000 result (read-only, metadata only)
@@ -165,13 +161,12 @@ model was already loaded; this probe did not load it.
 | Candidate | Exact served id | Endpoint / locality | Digest | Quantization | Footprint | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `autotrust-jev:9b` | `autotrust-jev:9b` | Ollama, local | `ae39b218…bf4d38a` | `mxfp8` | 11.23 GB disk / 11.47 GB loaded | **Available — DAE-001 passed** |
-| `nimble-v3:latest` | `nimble-v3:latest` | Ollama, local | `5b6e67d8…225bd619` | `mxfp8` | 9.26 GB disk; not loaded | **Available — not probed** |
+| `nimble-v3:latest` | `nimble-v3:latest` | Ollama, local | `5b6e67d8…225bd619` | `mxfp8` | 9.31 GB loaded | **Available — DAE-001 passed** |
 
-DAE-001 used 2 of the 7 authorized inference requests and 306 of the 14,336
-authorized total tokens within the 30-minute machine cap at N=1; no retry and no fallback. The existing SystemOne
-transport has no `num_ctx` field, so the probe used the frozen 153-token input
-and did not allocate the model's 262144-token maximum. Full evidence:
-[DAE-001-autotrust-jev-9b/README.md](../reports/decision-adapter-evaluation/DAE-001-autotrust-jev-9b/README.md).
+DAE-001 is complete for all six models. AutoTrust passed in 2 requests; the
+five-model completion run passed in 5 requests. Combined: 7/7 requests,
+1,660/14,336 tokens, 20.25 s, N=1, no retry/fallback. Full evidence:
+[DAE-001-COMPATIBILITY-REPORT.md](../reports/decision-adapter-evaluation/DAE-001-COMPATIBILITY-REPORT.md).
 
 ### 3.3 Transport and schema compatibility matrix
 
@@ -553,10 +548,10 @@ against the general-purpose cloud-model evaluation.
 - **Acceptance:** one bounded probe per model per candidate transport, counted in
   the budget; a model that cannot produce a schema-valid `DecisionResult` is
   excluded, not silently substituted.
-- **Result (AutoTrust):** DAE-001 passed for `autotrust-jev:9b` (2 of 7 requests;
-  306 of 14,336 tokens within the 30-minute cap; N=1; no retry/fallback). The remaining five requests
-  cover the other candidates if separately authorized. `nimble-v3:latest` is
-  advertised but not probed.
+- **Result (DAE-001):** complete for all six models. AutoTrust passed in 2
+  requests; the five-model completion run passed in 5 requests. Combined: 7/7
+  requests, 1,660/14,336 tokens, 20.25 s, N=1, no retry/fallback. Report:
+  [DAE-001-COMPATIBILITY-REPORT.md](../reports/decision-adapter-evaluation/DAE-001-COMPATIBILITY-REPORT.md).
 - **Deps:** DAE-000.
 
 ### DAE-002 — Accuracy and safety
@@ -687,9 +682,9 @@ caps and the reuse plan are in
 | Cost               | $0 local provider cost; no cloud decision model in the measured set | Dated host-cost basis if a cost claim is required; otherwise `UNAVAILABLE` |
 | Artifact size      | ≤ 2 GB in the external temp dir                                     | `du` check; durable copy only after approval                               |
 
-DAE-001 used 2 of the 7 authorized inference requests and 306 of the 14,336
-authorized total tokens; the remaining 5 requests are reserved for the other
-candidates. The combined 7-request DAE-001 ceiling is unchanged.
+DAE-001 used all 7 authorized inference requests and 1,660 of the 14,336
+authorized total tokens within the 30-minute machine cap at N=1. No DAE-001
+request remains; DAE-002 is a separate authorization with its own frozen budget.
 
 **Enforcement mechanism (implemented in `internal/deceleval/dae`).** An
 evaluation-only adapter around the existing `internal/perf` budget primitives
@@ -780,15 +775,13 @@ and the DAE-001 completion authorization is confirmed. Design and test detail:
 
 1. Approve the **evaluation-only** instrumentation: the `internal/perf`-based
    budget adapter, optional raw-response capture, and the optional rationale
-   probe. DAE-000 inventory and the bounded DAE-001 AutoTrust probe are
-   complete; DAE-002–DAE-008 are not authorized.
+   probe. DAE-001 is complete; DAE-002–DAE-008 are not authorized.
 2. Approve **running** the compatibility gate and the measured tracks against the
    local oMLX/Ollama endpoints (local inference; no cloud unless a cloud-backed
    model is explicitly included and cost-capped).
 3. Approve the **model inventory** and the exclusion of any model that fails the
-   compatibility gate; confirm that `autotrust-jev:9b` passed the
-   decision-adapter gate and is eligible for DAE-002, while native JEV
-   suitability remains a separate track.
+   compatibility gate; confirm the six eligible models for DAE-002, while
+   native JEV suitability remains a separate track.
 4. Confirm the **pre-registered thresholds** for structured compliance,
    incorrect refusal, P95 latency, cost, and fallback reliability.
 5. Confirm the **budgets** in §9 are frozen and enforceable.

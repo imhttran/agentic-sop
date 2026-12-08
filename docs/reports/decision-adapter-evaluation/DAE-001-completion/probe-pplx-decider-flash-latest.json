@@ -1,0 +1,25 @@
+{
+  "candidate": {
+    "id": "pplx-decider-flash:latest",
+    "provider": "nimble",
+    "endpoint": "http://127.0.0.1:11434"
+  },
+  "available": true,
+  "provider": "nimble",
+  "model": "pplx-decider-flash:latest",
+  "schema_valid": true,
+  "choice": "AUTO_FIX",
+  "confidence": 0.34002343050440254,
+  "probabilities": {
+    "AUTO_FIX": 0.4500195254203354,
+    "BLOCK": 0.04194013074806705,
+    "CONTINUE": 0.09760099514067055,
+    "NEEDS_HUMAN": 0.2562606076231212,
+    "REPLAN": 0.13464698803491643,
+    "RETRY": 0.01953175303288923
+  },
+  "input_tokens": 198,
+  "output_tokens": 0,
+  "usage_reported": true,
+  "elapsed_ms": 2154
+}

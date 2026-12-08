@@ -1,0 +1,25 @@
+{
+  "candidate": {
+    "id": "nimble-v3:latest",
+    "provider": "nimble",
+    "endpoint": "http://127.0.0.1:11434"
+  },
+  "available": true,
+  "provider": "nimble",
+  "model": "nimble-v3:latest",
+  "schema_valid": true,
+  "choice": "NEEDS_HUMAN",
+  "confidence": 0.5129492453135848,
+  "probabilities": {
+    "AUTO_FIX": 0.07088338726292731,
+    "BLOCK": 0.10255545670987574,
+    "CONTINUE": 0.08156434008535002,
+    "NEEDS_HUMAN": 0.7409048310678671,
+    "REPLAN": 0.0011174772268287812,
+    "RETRY": 0.0029745076471510653
+  },
+  "input_tokens": 306,
+  "output_tokens": 0,
+  "usage_reported": true,
+  "elapsed_ms": 4866
+}

@@ -254,8 +254,9 @@ point-in-time table.
   [DAE-001-autotrust-jev-9b/README.md](DAE-001-autotrust-jev-9b/README.md).
 - `nimble-v3:latest` is now advertised: digest
   `5b6e67d8b09bd90aa6ca3a9f5177ed97e67a656ea2e8f58f532946e3225bd619`,
-  9.26 GB, `mxfp8`, capability `decision`. It was not probed under the DAE-001
-  AutoTrust authorization and remains outside the eligible set.
+  9.26 GB, `mxfp8`, capability `decision`. It passed the remaining DAE-001
+  completion probes; see the
+  [six-model report](DAE-001-COMPATIBILITY-REPORT.md).
 - The DAE-000 "not advertised" status for these two ids is superseded by this
   section. The rest of the DAE-000 record remains the inventory at its original
   timestamp.
