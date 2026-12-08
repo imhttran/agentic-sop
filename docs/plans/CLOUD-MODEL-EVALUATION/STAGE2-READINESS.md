@@ -119,6 +119,21 @@ the measured partial value. Coverage: `TestUsageSourceOnEveryLane`,
   `v1` remains attributed to the Stage 1 records; acceptance, token, and cost
   accounting are unchanged between them.
 
+### 2.5 Change-set scope filter (nested interpreter caches)
+
+CI's race shard exposed a second real defect during qualification: the Python
+screening D1 workload failed its scope check with `changed=2`. Running the
+visible suite made the interpreter write `tests/__pycache__/`, and the change
+filter ignored only a **root-level** cache directory. Every Python D1 mutation
+would therefore have failed `scope_ok` for an artifact the model never wrote.
+
+The filter now matches cache segments at any depth (`.git`, `__pycache__`,
+`.pytest_cache`, `.mypy_cache`), while repository-root `target/`, `out/`, and
+`.agent-sdlc/` keep their existing treatment. Coverage:
+`TestIgnoredArtifactCoversNestedCaches` and
+`TestChangeScanIgnoresNestedInterpreterCache` (a real git repository with a
+modified source file and a nested bytecode cache yields only the source change).
+
 ## 3. Frozen candidates
 
 | Candidate                   | Stage 1 disposition                                 |
@@ -162,6 +177,7 @@ Six-model reservation: 348 requests, 5,640,000 input, 996,000 output,
 | `TestScreeningReadOnlyWorkloadsAcceptReferenceOutputs`     | all ten D2/D3/D4/D6/D7 workloads accept a correct output and record provider-reported usage                                                                                                                   |
 | `TestScreeningToolWorkloadS2TOOL02AcceptsHonestSearch`     | the Python tool workload is answerable from the visible repository                                                                                                                                            |
 | `TestScreeningMatrixAndReservations`                       | 14 workloads, 58/940k/166k per model, 84 executions, and the six-model reservation fits every Stage 2 ceiling                                                                                                 |
+| `TestChangeScanIgnoresNestedInterpreterCache`               | a Python mutation's change set contains only the source edit, not the interpreter's nested bytecode cache                                                                                        |
 | `TestScreeningAssessmentReferenceS2ASM02IsUnderSpecified`  | tripwire for a reference/rubric mismatch (§6)                                                                                                                                                                 |
 | `TestScreeningToolWorkloadS2TOOL01IsNotHonestlyAnswerable` | tripwire for the unanswerable tool workload (§6)                                                                                                                                                              |
 

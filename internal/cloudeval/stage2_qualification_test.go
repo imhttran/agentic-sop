@@ -393,3 +393,94 @@ func treeContains(t *testing.T, dir, want string) bool {
 	})
 	return found
 }
+
+// TestIgnoredArtifactCoversNestedCaches is the regression for a real Stage 2
+// defect: a Python D1 mutation failed its scope check because the interpreter
+// wrote tests/__pycache__/ and only a root-level cache directory was ignored.
+func TestIgnoredArtifactCoversNestedCaches(t *testing.T) {
+	ignored := []string{
+		"__pycache__",
+		"__pycache__/",
+		"__pycache__/limiter.cpython-313.pyc",
+		"tests/__pycache__",
+		"tests/__pycache__/",
+		"tests/__pycache__/test_limiter.cpython-313.pyc",
+		"src/__pycache__/mod.pyc",
+		".pytest_cache/v/cache/lastfailed",
+		".mypy_cache/3.13/x.json",
+		".agent-sdlc/config.yaml",
+		".git/index",
+		"target/debug/app",
+		"out/sources.txt",
+		"sources.txt",
+		"Cargo.lock",
+	}
+	for _, path := range ignored {
+		if !ignoredArtifact(path) {
+			t.Errorf("ignoredArtifact(%q) = false, want true", path)
+		}
+	}
+	kept := []string{
+		"limiter.py",
+		"tests/test_limiter.py",
+		"client.go",
+		"client_test.go",
+		"src/main.rs",
+		"src/main/java/example/Order.java",
+		"docs/PLAN.md",
+	}
+	for _, path := range kept {
+		if ignoredArtifact(path) {
+			t.Errorf("ignoredArtifact(%q) = true, want false (it is a model-visible change)", path)
+		}
+	}
+}
+
+// TestChangeScanIgnoresNestedInterpreterCache proves the change-set filter at the
+// layer that failed in CI: a modified source file plus a nested __pycache__
+// directory yields only the source change.
+func TestChangeScanIgnoresNestedInterpreterCache(t *testing.T) {
+	requireGit(t)
+	dir := t.TempDir()
+	write := func(rel, content string) {
+		t.Helper()
+		path := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git := func(args ...string) {
+		t.Helper()
+		res, err := LocalExec{}.Run(context.Background(), dir, Command{Argv: append([]string{"git"}, args...)})
+		if err != nil || res.ExitCode != 0 {
+			t.Fatalf("git %v: %v %s", args, err, res.Output)
+		}
+	}
+	write("limiter.py", "limit = 1\n")
+	write("tests/test_limiter.py", "def test():\n    pass\n")
+	git("init", "-q")
+	git("add", "-A")
+	git("-c", "user.email=eval@example.invalid", "-c", "user.name=eval", "commit", "-qm", "base")
+
+	// The model edits the source; the interpreter writes a nested bytecode cache
+	// inside the already-tracked tests directory.
+	write("limiter.py", "limit = 2\n")
+	write("tests/__pycache__/test_limiter.cpython-313.pyc", "bytecode")
+
+	changed, err := changedFiles(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"limiter.py"}
+	if len(changed) != len(want) {
+		t.Fatalf("changed = %v, want %v", changed, want)
+	}
+	for i := range want {
+		if changed[i] != want[i] {
+			t.Fatalf("changed = %v, want %v", changed, want)
+		}
+	}
+}

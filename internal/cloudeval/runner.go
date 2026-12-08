@@ -1069,16 +1069,30 @@ func changedFiles(dir string) ([]string, error) {
 }
 
 func ignoredArtifact(path string) bool {
-	prefixes := []string{".agent-sdlc/", ".git/", "target/", "out/", "__pycache__/", ".pytest_cache/", ".mypy_cache/"}
-	for _, prefix := range prefixes {
-		if strings.HasPrefix(path, prefix) {
+	clean := strings.TrimSuffix(strings.TrimSpace(path), "/")
+	if clean == "" {
+		return false
+	}
+	if clean == ".agent-sdlc" || clean == "Cargo.lock" || clean == "sources.txt" {
+		return true
+	}
+	// Harness state and build output live at the repository root.
+	for _, prefix := range []string{".agent-sdlc/", "target/", "out/"} {
+		if strings.HasPrefix(clean, prefix) {
 			return true
 		}
 	}
-	if path == ".agent-sdlc" || path == "Cargo.lock" || path == "sources.txt" {
-		return true
+	// Interpreter and tool caches can appear at any depth (a Python package under
+	// tests/ writes tests/__pycache__/, and git reports the directory itself).
+	// Matching the segment, not only a root prefix, keeps a language runtime's own
+	// artifacts out of the model's change set.
+	for _, segment := range strings.Split(clean, "/") {
+		switch segment {
+		case ".git", "__pycache__", ".pytest_cache", ".mypy_cache":
+			return true
+		}
 	}
-	return strings.HasSuffix(path, ".pyc")
+	return strings.HasSuffix(clean, ".pyc")
 }
 
 func copyFile(src, dst string) error {
