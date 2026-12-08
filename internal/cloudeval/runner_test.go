@@ -144,7 +144,7 @@ func TestRunnerImplementation(t *testing.T) {
 	}
 	c := testCorpus(t)
 	w := c.Workloads["SMK-IMP-01"]
-	life := mockLifecycle{edit: func(dir string) error {
+	life := mockLifecycle{result: LifecycleResult{UsageReported: true}, edit: func(dir string) error {
 		f, err := os.OpenFile(filepath.Join(dir, "client.go"), os.O_APPEND|os.O_WRONLY, 0o644)
 		if err != nil {
 			return err
@@ -170,7 +170,7 @@ func TestRunnerImplementationScopeViolation(t *testing.T) {
 	}
 	c := testCorpus(t)
 	w := c.Workloads["SMK-IMP-01"]
-	life := mockLifecycle{edit: func(dir string) error {
+	life := mockLifecycle{result: LifecycleResult{UsageReported: true}, edit: func(dir string) error {
 		return os.WriteFile(filepath.Join(dir, "extra.txt"), []byte("x"), 0o644)
 	}}
 	r := newTestRunner(t, c, scriptedGen{model: "test:model", fn: canned("{}")}, stageBudget(t, StageSmoke))

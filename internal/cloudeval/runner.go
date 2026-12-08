@@ -20,6 +20,13 @@ import (
 // A stage stops on this error; it is not a model failure.
 var ErrStageBudget = errors.New("stage budget exhausted")
 
+// ErrUsageUnavailable is returned when a Lane A child process finished without a
+// usable usage report. The child runs in a separate process whose tokens never
+// reach the in-process collector, so a missing or malformed report means the
+// stage cannot account for the execution; the stage stops rather than settling the
+// consumption as zero.
+var ErrUsageUnavailable = errors.New("child usage unavailable")
+
 // Generator is the narrow provider seam. agent.Agent satisfies it.
 type Generator interface {
 	Generate(ctx context.Context, req agent.Request) (agent.Response, error)
@@ -47,6 +54,10 @@ type LifecycleResult struct {
 	Requests     int
 	InputTokens  int
 	OutputTokens int
+	// UsageReported is true when the child reported token usage (even a genuine
+	// zero). A missing or malformed report leaves it false so callers fail closed
+	// instead of treating the execution as zero-cost.
+	UsageReported bool
 }
 
 // Lifecycle is the mutating seam. The real implementation delegates to SOP; the
@@ -167,38 +178,53 @@ func (l ExecLifecycle) Run(ctx context.Context, w Workload, workdir string, gen 
 	if model == "" {
 		model = gen.Model()
 	}
+	env := append(os.Environ(),
+		"SOP_MODEL_ROUTING_ENABLED=false",
+		"SOP_AGENT_PROVIDER=ollama",
+		"SOP_AGENT_MODEL="+model,
+		"SOP_OLLAMA_BASE_URL="+l.Endpoint,
+		"SOP_MODEL_SMALL_NAME="+model,
+		"SOP_MODEL_MEDIUM_NAME="+model,
+		"SOP_MODEL_LARGE_NAME="+model,
+	)
+	// Lane A enforcement: pass the workload's request/token limits (already clamped
+	// by the Runner to the stage allocation its execution was reserved against) to
+	// the child SOP process. internal/perf enforces them pre-dispatch, so the child
+	// cannot dispatch past the stage envelope.
+	for k, v := range (Budget{Requests: w.Limits.Requests, Tokens: w.Limits.InputTokens + w.Limits.OutputTokens}).PerfEnv() {
+		env = append(env, k+"="+v)
+	}
 	child, runErr := evaltarget.RunChild(ctx, evaltarget.CommandRequest{
 		Argv: []string{binary, "prompt", "--capability", "implement", "--file", taskPath, "--json"},
 		Dir:  workdir,
 		Root: workdir,
-		Env: append(os.Environ(),
-			"SOP_MODEL_ROUTING_ENABLED=false",
-			"SOP_AGENT_PROVIDER=ollama",
-			"SOP_AGENT_MODEL="+model,
-			"SOP_OLLAMA_BASE_URL="+l.Endpoint,
-			"SOP_MODEL_SMALL_NAME="+model,
-			"SOP_MODEL_MEDIUM_NAME="+model,
-			"SOP_MODEL_LARGE_NAME="+model,
-		),
+		Env:  env,
 	})
 	out := []byte(child.Output)
-	if runErr != nil || child.Exit != 0 {
-		return LifecycleResult{Output: string(out)}, fmt.Errorf("lifecycle: exit %d: %s", child.Exit, truncate(string(out), 2000))
-	}
+	// Parse the child's report even on failure/cancellation so partial usage from a
+	// failed, cancelled, or budget-exhausted execution is preserved. A nil Tokens
+	// pointer means the field was absent (or the body was unparsable): usage is then
+	// unavailable, not zero, and the caller fails closed.
 	var doc struct {
-		Tokens  map[string]perf.Tokens `json:"tokens"`
-		Changed []string               `json:"changed_files"`
-		Output  string                 `json:"output"`
+		Tokens  *map[string]perf.Tokens `json:"tokens"`
+		Changed []string                `json:"changed_files"`
+		Output  string                  `json:"output"`
 	}
 	_ = json.Unmarshal(out, &doc)
 	res := LifecycleResult{Output: doc.Output, ChangedFiles: doc.Changed}
 	if res.Output == "" {
 		res.Output = string(out)
 	}
-	for _, t := range doc.Tokens {
-		res.Requests += int(t.Calls)
-		res.InputTokens += int(t.Input)
-		res.OutputTokens += int(t.Output)
+	if doc.Tokens != nil {
+		res.UsageReported = true
+		for _, t := range *doc.Tokens {
+			res.Requests += int(t.Calls)
+			res.InputTokens += int(t.Input)
+			res.OutputTokens += int(t.Output)
+		}
+	}
+	if runErr != nil || child.Exit != 0 {
+		return res, fmt.Errorf("lifecycle: exit %d: %s", child.Exit, truncate(string(out), 2000))
 	}
 	return res, nil
 }
@@ -242,7 +268,7 @@ func (r *Runner) RunStage(ctx context.Context, stage Stage) (Metrics, []Record, 
 		}
 		rec, err := r.RunWorkload(ctx, w)
 		if err != nil {
-			if errors.Is(err, ErrStageBudget) {
+			if errors.Is(err, ErrStageBudget) || errors.Is(err, ErrUsageUnavailable) {
 				return aggregate(stage, r.Gen.Model(), records), records, err
 			}
 			records = append(records, rec)
@@ -272,6 +298,13 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 			BudgetSource: "stage_reservation",
 		}, fmt.Errorf("%w: %v", ErrStageBudget, err)
 	}
+	// Clamp the workload's declared limits to the allocation reserved for it (Reserve
+	// already proved it fits the remaining stage envelope), so the Lane A child
+	// process can never dispatch past the stage envelope.
+	childLimits := clampLimits(w.Limits, est)
+	wc := w
+	wc.Limits = childLimits
+
 	start := r.Now()
 	if r.StageUsage == nil {
 		r.StageUsage = &perf.Usage{}
@@ -290,20 +323,25 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 	var score Score
 	switch w.Dimension {
 	case DimensionImplementation:
-		score, err = r.runImplementation(ctx, w, &rec)
+		score, err = r.runImplementation(ctx, wc, &rec)
 	case DimensionTool:
 		score, err = r.runTool(ctx, w, ref, &rec)
 	default:
 		score, err = r.runReadOnly(ctx, w, ref, &rec)
 	}
 	wall := r.Now().Sub(start)
-	after := tokenTotals(r.StageUsage)
-	delta := subTokens(after, before)
-	r.fillUsage(&rec, delta)
+	if rec.UsageFromChild {
+		// Lane A usage is authoritative and lives outside the in-process collector; do
+		// not also add the (zero) parent delta, which would mis-count or overwrite it.
+	} else {
+		r.fillUsage(&rec, subTokens(tokenTotals(r.StageUsage), before))
+	}
 	rec.WallMS = wall.Milliseconds()
 	if r.Proxy != nil {
 		rec.ProxyObserved = true
-		rec.Requests = r.Proxy.Requests()
+		if !rec.UsageFromChild {
+			rec.Requests = r.Proxy.Requests()
+		}
 		rec.RequestsRefused = r.Proxy.Refused()
 	}
 	if err != nil {
@@ -337,6 +375,9 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 		if err := appendRecord(r.OutDir, w.Stage, rec); err != nil {
 			return rec, err
 		}
+	}
+	if w.Dimension == DimensionImplementation && rec.UsageFromChild && !rec.UsageReported {
+		return rec, fmt.Errorf("%w: lane A execution finished without a usable usage report; cumulative stage enforcement cannot be established", ErrUsageUnavailable)
 	}
 	return rec, nil
 }
@@ -427,6 +468,9 @@ func (r *Runner) runImplementation(ctx context.Context, w Workload, rec *Record)
 		return Score{Accept: false, Reason: "fixture identity mismatch", Criteria: map[string]interface{}{}}, nil
 	}
 	result, err := r.Life.Run(ctx, w, workdir, r.Gen)
+	// The child SOP process reports its usage out-of-process; make it the
+	// authoritative account before handling errors so partial usage is preserved.
+	r.applyLifecycleUsage(rec, result)
 	if err != nil {
 		return Score{}, err
 	}
@@ -485,6 +529,42 @@ func (r *Runner) fillUsage(rec *Record, delta perf.Tokens) {
 	rec.CachedInputTokens = nil
 	rec.MissingMeasurements = append(rec.MissingMeasurements, "cached_input_tokens")
 	if rec.CostUSD == nil {
+		rec.MissingMeasurements = append(rec.MissingMeasurements, "cost_usd")
+	}
+}
+
+// clampLimits narrows a workload's declared limits to the allocation reserved for
+// it (which Reserve has already proven fits the remaining stage envelope), so the
+// Lane A child process's perf env caps can never exceed the stage envelope.
+func clampLimits(l Limits, allocation Budget) Limits {
+	if l.Requests > allocation.Requests {
+		l.Requests = allocation.Requests
+	}
+	if total := l.InputTokens + l.OutputTokens; total > allocation.Tokens {
+		if l.OutputTokens > allocation.Tokens {
+			l.OutputTokens = allocation.Tokens
+		}
+		l.InputTokens = allocation.Tokens - l.OutputTokens
+	}
+	return l
+}
+
+// applyLifecycleUsage makes the child SOP process's reported usage the authoritative
+// account for one Lane A execution: it sets the record's request/token counts and
+// usage-reported flag, prices them at the frozen list price, and marks the record so
+// the parent in-process accounting neither overwrites nor double-counts it.
+func (r *Runner) applyLifecycleUsage(rec *Record, lr LifecycleResult) {
+	rec.UsageFromChild = true
+	rec.Requests = lr.Requests
+	rec.InputTokens = lr.InputTokens
+	rec.OutputTokens = lr.OutputTokens
+	rec.UsageReported = lr.UsageReported
+	rec.UnreportedCalls = 0
+	rec.CachedInputTokens = nil
+	rec.MissingMeasurements = append(rec.MissingMeasurements, "cached_input_tokens")
+	if cost, unavailable := r.Corpus.Prices.Cost(rec.ModelSent, rec.InputTokens, nil, rec.OutputTokens); !unavailable {
+		rec.CostUSD = &cost
+	} else {
 		rec.MissingMeasurements = append(rec.MissingMeasurements, "cost_usd")
 	}
 }
