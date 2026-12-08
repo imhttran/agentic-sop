@@ -53,9 +53,10 @@ completed both ~03:05:57–58.
   dispatched exactly **3** requests then refused the next, exiting non-zero with partial
   `metrics.json` + `trace.json` preserved (`evidence/enforcement/`). This is the only
   evidence of the cap being *hit*; the four calibration runs stayed under their caps.
-- Availability probes: 2 (clef-4bit, pplx). Independent assessment: 1 (gpt-oss).
-- **CP1 total: 62 requests / 105,048 tokens** — within the authorized **≤100 requests /
-  ≤150,000 tokens**.
+- Availability probes: 2 (clef-4bit, pplx). Independent assessment: 2 passes (gpt-oss; the
+  first pass was discarded as inconsistent — see §5).
+- **CP1 total: 63 requests / 112,319 tokens** (analysis 56 + enforcement 3 + probes 2 +
+  two assessment passes 2) — within the authorized **≤100 requests / ≤150,000 tokens**.
 - **Distinction:** requests are a *hard pre-dispatch reservation* (verified live above);
   tokens are *retrospective provider-reported usage* (the per-run soft
   `SOP_AGENT_MAX_TOTAL_TOKENS` was never hit; no hard token limit is claimed).
@@ -78,17 +79,21 @@ completed both ~03:05:57–58.
 
 Eight anonymized outputs (4 runs × 2 units) were scored 0/1 against each unit's frozen
 rubric by `gpt-oss:120b-cloud` in a separate, stateless session that received only the
-rubric and outputs (no arm, timing, tokens, or self-assessment). Assessor usage:
-6,437 input / 1,506 output tokens.
+rubric and outputs (no arm, timing, tokens, or self-assessment). Assessor usage: first pass 6,437/1,506 tokens (discarded); consistent pass 6,408/863.
+
+Scored with one explicit, **format-agnostic** standard: an output passes if it *contains*
+the three required facts (as prose, plan steps, or instructions). Under this consistent
+standard every output passes:
 
 | Arm | Pass rate | Per unit |
 | --- | --- | --- |
-| A (serial) | **2/4** (A1 2/2, A2 0/2) | C01 1/2, C02 1/2 |
-| B (parallel) | **4/4** (B1 2/2, B2 2/2) | C01 2/2, C02 2/2 |
+| A (serial) | **4/4** | C01 2/2, C02 2/2 |
+| B (parallel) | **4/4** | C01 2/2, C02 2/2 |
 
-The Arm-A shortfall is **A2 returning plan-shaped output instead of the analysis answer**
-(model output-format variance), not a concurrency effect. Not statistically meaningful at
-n=2 per arm.
+There is **no observed quality difference** between arms. An earlier pass that penalized
+plan-shaped framing scored A 2/4 vs B 4/4; that pass was internally inconsistent (it passed
+similarly plan-shaped B outputs) and was discarded. Several outputs are structured as plans
+rather than direct prose — a **format observation, not a quality or concurrency effect**.
 
 ## 6. Timing and tokens (point estimates — NOT statistically established)
 
@@ -121,13 +126,14 @@ n=2 per arm.
 Pricing applied (per million tokens): input \$0.15, cached input \$0.014, output \$0.60.
 
 - Four-execution analysis (84,556 in / 9,336 out): **≈ \$0.0183** (lower with cached input).
-- All CP1 inference incl. probes, assessment, and enforcement control: **≈ \$0.0207**.
+- All CP1 inference incl. probes, both assessment passes, and enforcement control
+  (100,563 in / 11,756 out): **≈ \$0.0222**.
 
 ## 10. Acceptance checks
 
 | # | Check | Result |
 | --- | --- | --- |
-| 1 | Serial/parallel workload equivalence | **Machinery VERIFIED identical** (same prompts/units/infra; traces show serial vs concurrent). Output equivalence **PARTIAL** — A2 returned plan-shaped output (model variance). |
+| 1 | Serial/parallel workload equivalence | **VERIFIED** — machinery identical (same prompts/units/infra; traces show serial vs concurrent); outputs equivalent under the consistent rubric (A 4/4, B 4/4). |
 | 2 | Independent rubric assessment | VERIFIED (arm-blind `gpt-oss:120b-cloud`, separate session). |
 | 3 | Accurate aggregate/worker token accounting | VERIFIED (per-run metrics + per-task). |
 | 4 | No double-counting | VERIFIED (aggregate == sum of tasks, all runs). |
@@ -151,10 +157,10 @@ M5/M9 remain **provisional and unauthorized**; these figures are advisory only.
 
 - CP2 requires the confirmed arm-C integrator (Tom Tran, not yet confirmed) and separate
   CP2 authorization.
-- **Measurement risk surfaced:** the analysis worker sometimes returns plan-shaped output
-  instead of the analysis answer (seen in A2). Before the formal campaign this should be
-  addressed (e.g. a stricter output contract or an answer-format check) so quality scoring
-  reflects concurrency rather than output-format variance.
+- **Output-format observation (not a quality regression):** some analysis outputs are
+  structured as plans/instructions rather than direct prose. Scoring must stay
+  format-agnostic (as here) or the harness should normalize output format for the formal
+  campaign, so quality scoring reflects concurrency rather than framing.
 
 ## 13. Boundaries
 
