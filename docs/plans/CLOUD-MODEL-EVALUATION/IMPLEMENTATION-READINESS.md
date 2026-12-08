@@ -35,6 +35,13 @@ runner: confined directory and process-group cancellation), and
 `internal/expharness` conventions. It adds no second provider client and no
 second budget system, and it uses no raw `exec.CommandContext`.
 
+`internal/deceleval/dae` (merged in PR #679) is DAE-001-specific: its budget is
+coupled to the DAE authorization file and historical consumption. It is not
+reused here. The shared boundary is `internal/perf` — `CheckRequestBudget`,
+`CheckTokenBudget`, and `WithUsage`. `cloudeval.Enforcer` adds only the stage
+execution count and the estimated-cost reservation; it does not add a second
+request counter, token counter, or environment variable.
+
 ## 2. Corpus
 
 - 17 fixtures across Go, Rust, Java, and Python; 29 workloads: 3 smoke, 14
@@ -79,7 +86,7 @@ Verified behaviors (tests in `internal/cloudeval` and `cmd/cloudmodeleval`):
 | Evidence preservation                         | `TestRunnerReadOnlyAccept` (reads `attempts-screening.jsonl`)                                                                                                                                               |
 | Report generation and Pareto                  | `TestReportWritesPareto`, `TestReportUnmeasuredCostIsNotZero`                                                                                                                                               |
 | Model pinning                                 | `TestAgentGeneratorPinsModel`, `TestRunnerReadOnlyAccept`                                                                                                                                                   |
-| Process-group binding on commands | `TestCommandContextBindsProcessGroup` (archtest) |
+| Process-group binding on commands             | `TestCommandContextBindsProcessGroup` (archtest)                                                                                                                                                            |
 | Stage execution refused without authorization | `TestStageRefusedWithoutAuthorization`                                                                                                                                                                      |
 
 All tests pass, including `-race`.
