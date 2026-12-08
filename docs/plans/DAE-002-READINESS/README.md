@@ -58,6 +58,8 @@ frozen, and enforceable run. It does **not** run anything.
 | DAE-002C operator decision record (recorded 2026-12-08) | [DAE-002C-OPERATOR-DECISION-RECORD.md](DAE-002C-OPERATOR-DECISION-RECORD.md) |
 | DAE-002C bounded development authorization packet (prepared, not authorized) | [DAE-002C-DEVELOPMENT-AUTHORIZATION-PACKET.md](DAE-002C-DEVELOPMENT-AUTHORIZATION-PACKET.md) |
 | DAE-002C independent confirmation procedure (prepared, not finalized) | [DAE-002C-CONFIRMATION-PROCEDURE.md](DAE-002C-CONFIRMATION-PROCEDURE.md) |
+| DAE-002C adjudication operator decision packet (prepared, awaiting decisions) | [DAE-002C-ADJUDICATION-OPERATOR-DECISION-PACKET.md](DAE-002C-ADJUDICATION-OPERATOR-DECISION-PACKET.md) |
+| DAE-002C AI reviewer authorization proposal (prepared, not authorized) | [DAE-002C-AI-ADJUDICATION-AUTHORIZATION-PROPOSAL.md](DAE-002C-AI-ADJUDICATION-AUTHORIZATION-PROPOSAL.md) |
 
 ## Implementation status (P1–P7)
 
