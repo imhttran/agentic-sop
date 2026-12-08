@@ -13,6 +13,7 @@ import (
 
 	"github.com/imhttran/agentic-sop/internal/agent"
 	"github.com/imhttran/agentic-sop/internal/config"
+	"github.com/imhttran/agentic-sop/internal/executionlease"
 	"github.com/imhttran/agentic-sop/internal/jev"
 	"github.com/imhttran/agentic-sop/internal/model"
 	"github.com/imhttran/agentic-sop/internal/perf"
@@ -215,6 +216,29 @@ func runPrompt(args []string, stdout, stderr io.Writer, d deps) int {
 	if !ok {
 		return exitError
 	}
+	// The configuration is read before any metadata is written, so the execution
+	// lease below is taken before the prompt run directory is reserved: the fixed
+	// ordering is execution lease, then metadata (proposal §1).
+	cfg, err := loadConfigOrDefault(dir)
+	if err != nil {
+		fmt.Fprintf(stderr, "prompt: %v\n", err)
+		return exitError
+	}
+	// One execution per project. A prompt is an execution even when its capability is
+	// read-only: it makes model calls and records a run. It therefore takes the same
+	// project lease `sop run` uses, so a CLI, MCP or ACP start cannot overlap it when
+	// execution.lease is required. A child launched by a start carries the job id in
+	// its environment, which the owner record keeps so the parent can confirm it.
+	lease, err := executionLease(cfg, dir, executionlease.Owner{
+		Kind:  executionlease.KindPrompt,
+		JobID: strings.TrimSpace(os.Getenv(JobEnvID)),
+	}, stderr)
+	if err != nil {
+		fmt.Fprintf(stderr, "prompt: %v\n", err)
+		return exitError
+	}
+	defer lease.Release()
+
 	text, err := promptText(dir, opts)
 	if err != nil {
 		fmt.Fprintf(stderr, "prompt: %v\n", err)
@@ -231,11 +255,6 @@ func runPrompt(args []string, stdout, stderr io.Writer, d deps) int {
 		return exitUsage
 	}
 
-	cfg, err := loadConfigOrDefault(dir)
-	if err != nil {
-		fmt.Fprintf(stderr, "prompt: %v\n", err)
-		return exitError
-	}
 	d.modelClass = opts.modelClass
 	routing, err := applyModelRouting(context.Background(), &cfg, d.modelClass)
 	if err != nil {

@@ -107,7 +107,10 @@ func runGraph(planArg string, maxTasks, parallelUnits int, stdout, stderr io.Wri
 	if parallelUnits > 0 {
 		leaseKind = executionlease.KindOrchestrate
 	}
-	lease, err := executionLease(cfg, dir, executionlease.Owner{Kind: leaseKind}, stderr)
+	lease, err := executionLease(cfg, dir, executionlease.Owner{
+		Kind:  leaseKind,
+		JobID: strings.TrimSpace(os.Getenv(JobEnvID)),
+	}, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "run: %v\n", err)
 		return exitError

@@ -222,7 +222,13 @@ func runSingleTask(file string, stdout, stderr io.Writer, d deps) int {
 	}
 	// One execution per project: the lease is held for this task's lifetime and the
 	// holder is named when execution.lease is required and another execution has it.
-	lease, err := executionLease(cfg, dir, executionlease.Owner{Kind: executionlease.KindRun, TaskID: spec.ID}, stderr)
+	lease, err := executionLease(cfg, dir, executionlease.Owner{
+		Kind:   executionlease.KindRun,
+		TaskID: spec.ID,
+		// The job id identifies a start-launched child, so the parent that launched it
+		// can confirm which lease record belongs to the child it started.
+		JobID: strings.TrimSpace(os.Getenv(JobEnvID)),
+	}, stderr)
 	if err != nil {
 		fmt.Fprintf(stderr, "run: %v\n", err)
 		return exitError
