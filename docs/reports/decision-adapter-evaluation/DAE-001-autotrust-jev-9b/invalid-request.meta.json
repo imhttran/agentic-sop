@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/tmp/sop-decision-adapter",
+    "decide",
+    "-provider",
+    "nimble",
+    "-choices",
+    ""
+  ],
+  "exit_code": 2,
+  "attempted_inference_requests": 0,
+  "cumulative_inference_requests": 2,
+  "request_ceiling": 7,
+  "note": "Negative control; no model inference is expected. Direct binary exit code (not the go run wrapper)."
+}

@@ -1,0 +1,12 @@
+{
+  "endpoint": "http://127.0.0.1:11434/v1/systemone",
+  "model": "autotrust-jev:9b",
+  "status": 200,
+  "elapsed_seconds": 0.286,
+  "request_bytes": 802,
+  "response_bytes": 411,
+  "attempted_inference_requests": 1,
+  "cumulative_inference_requests": 2,
+  "request_ceiling": 7,
+  "token_ceiling": 14336
+}
