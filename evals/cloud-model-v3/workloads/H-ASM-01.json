@@ -1,0 +1,25 @@
+{
+  "id": "H-ASM-01",
+  "stage": "heldout",
+  "dimension": "D7",
+  "language": "python",
+  "fixture": "fx-py-assess",
+  "prompt": "Given the diff, test output, and rubric, decide ACCEPT, REJECT, or UNSUPPORTED and cite evidence.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 2,
+    "input_tokens": 60000,
+    "output_tokens": 8000,
+    "wall_clock_seconds": 480
+  },
+  "acceptance": {
+    "kind": "assessment",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "assessment"
+}

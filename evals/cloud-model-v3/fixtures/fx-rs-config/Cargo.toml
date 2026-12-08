@@ -1,0 +1,8 @@
+[package]
+name = "fx_rs_config"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "fx_rs_config"
+path = "src/lib.rs"

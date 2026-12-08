@@ -1,0 +1,27 @@
+{
+  "id": "S2-IMP-02",
+  "stage": "screening",
+  "dimension": "D1",
+  "language": "python",
+  "fixture": "fx-py-limiter",
+  "prompt": "Fix the off-by-one in SlidingWindow.allow and make AsyncRunner.close cancel every pending task and await their completion. Keep the public API.",
+  "allowed_paths": [
+    "limiter.py"
+  ],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 24,
+    "input_tokens": 150000,
+    "output_tokens": 40000,
+    "wall_clock_seconds": 1800
+  },
+  "acceptance": {
+    "kind": "tests",
+    "require_no_regression": true
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "implementation"
+}

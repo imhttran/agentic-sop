@@ -1,0 +1,2 @@
+test sum_includes_last ... FAILED
+assertion `left == right` failed: left: 3, right: 6

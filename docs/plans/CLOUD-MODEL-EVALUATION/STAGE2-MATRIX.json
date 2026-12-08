@@ -1,7 +1,7 @@
 {
-  "schema": "cloud-eval-stage2-matrix/1",
-  "corpus": "evals/cloud-model-v2",
-  "corpus_sha256": "69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b",
+  "schema": "cloud-eval-stage2-matrix/2",
+  "corpus": "evals/cloud-model-v3",
+  "corpus_sha256": "149d02a3067a54f7e840c024cbef438a0907863667044c7eaa00759edeef8a48",
   "stage": "screening",
   "harness_config_revision": "lanea-validation-v2",
   "candidates": [
@@ -49,10 +49,10 @@
       "dimension": "D1",
       "language": "go",
       "fixture": "fx-go-ratelimit",
-      "requests": 8,
-      "input_tokens": 100000,
-      "output_tokens": 25000,
-      "wall_clock_seconds": 1200,
+      "requests": 24,
+      "input_tokens": 150000,
+      "output_tokens": 40000,
+      "wall_clock_seconds": 1800,
       "acceptance": "tests",
       "controls": [
         "positive"
@@ -62,10 +62,10 @@
       "dimension": "D1",
       "language": "python",
       "fixture": "fx-py-limiter",
-      "requests": 8,
-      "input_tokens": 100000,
-      "output_tokens": 25000,
-      "wall_clock_seconds": 1200,
+      "requests": 24,
+      "input_tokens": 150000,
+      "output_tokens": 40000,
+      "wall_clock_seconds": 1800,
       "acceptance": "tests",
       "controls": [
         "positive"
@@ -204,28 +204,28 @@
     }
   },
   "per_model": {
-    "requests": 58,
-    "input_tokens": 940000,
-    "output_tokens": 166000,
-    "total_tokens": 1106000,
-    "wall_clock_seconds": 9840,
-    "estimated_cost_usd": 0.56761
+    "requests": 90,
+    "input_tokens": 1040000,
+    "output_tokens": 196000,
+    "total_tokens": 1236000,
+    "wall_clock_seconds": 11040,
+    "estimated_cost_usd": 0.64416
   },
   "totals": {
     "executions": 84,
-    "requests": 348,
-    "input_tokens": 5640000,
-    "output_tokens": 996000,
-    "total_tokens": 6636000,
-    "wall_clock_seconds": 59040,
-    "estimated_cost_usd": 3.40566
+    "requests": 540,
+    "input_tokens": 6240000,
+    "output_tokens": 1176000,
+    "total_tokens": 7416000,
+    "wall_clock_seconds": 66240,
+    "estimated_cost_usd": 3.86496
   },
   "per_model_cost_usd": {
-    "deepseek-v4.1-flash:cloud": 0.4812,
-    "glm-5.3-flash:cloud": 0.224,
-    "deepseek-v4-pro:cloud": 1.89816,
-    "inkling-2-small:cloud": 0.448,
-    "nemotron-3-super:cloud": 0.1137,
-    "gpt-oss:120b-cloud": 0.2406
+    "deepseek-v4.1-flash:cloud": 0.5472,
+    "glm-5.3-flash:cloud": 0.254,
+    "deepseek-v4-pro:cloud": 2.14896,
+    "inkling-2-small:cloud": 0.508,
+    "nemotron-3-super:cloud": 0.1332,
+    "gpt-oss:120b-cloud": 0.2736
   }
 }

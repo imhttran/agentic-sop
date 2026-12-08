@@ -48,21 +48,25 @@ The budget is enforced with **conservative standard pricing**:
 
 ## 4. Frozen price table and derived costs
 
-| Model | Input /M | Cached /M | Output /M | D1 execution (100k in / 25k out) | Full 14-workload set (940k in / 166k out) |
+Costs use the revision-3 screening allowance: each D1 workload now reserves
+150,000 input and 40,000 output tokens, so a full 14-workload set reserves
+1,040,000 input and 196,000 output tokens per candidate.
+
+| Model | Input /M | Cached /M | Output /M | D1 execution (150k in / 40k out) | Full 14-workload set (1.04M in / 196k out) |
 | --- | --- | --- | --- | --- | --- |
-| `deepseek-v4.1-flash:cloud` | 0.30 | 0.006 | 1.20 | $0.06000 | $0.48120 |
-| `glm-5.3-flash:cloud` | 0.15 | 0.03 | 0.50 | $0.02750 | $0.22400 |
-| `deepseek-v4-pro:cloud` | 1.32 | 0.044 | 3.96 | $0.23100 | $1.89816 |
-| `inkling-2-small:cloud` | 0.30 | 0.03 | 1.00 | $0.05500 | $0.44800 |
-| `nemotron-3-super:cloud` | 0.015 | 0.015 | 0.60 | $0.01650 | $0.11370 |
-| `gpt-oss:120b-cloud` | 0.15 | 0.014 | 0.60 | $0.03000 | $0.24060 |
-| **Six-candidate total** | — | — | — | **$0.42000** | **$3.40566** |
+| `deepseek-v4.1-flash:cloud` | 0.30 | 0.006 | 1.20 | $0.09300 | $0.54720 |
+| `glm-5.3-flash:cloud` | 0.15 | 0.03 | 0.50 | $0.04250 | $0.25400 |
+| `deepseek-v4-pro:cloud` | 1.32 | 0.044 | 3.96 | $0.35640 | $2.14896 |
+| `inkling-2-small:cloud` | 0.30 | 0.03 | 1.00 | $0.08500 | $0.50800 |
+| `nemotron-3-super:cloud` | 0.015 | 0.015 | 0.60 | $0.02625 | $0.13320 |
+| `gpt-oss:120b-cloud` | 0.15 | 0.014 | 0.60 | $0.04650 | $0.27360 |
+| **Six-candidate total** | — | — | — | **$0.64665** | **$3.86496** |
 
 `beam:cloud` is excluded from Stage 2 and is not reserved.
 
 ## 5. Consequence for the cost ceiling
 
-The Stage 2 estimated-cost ceiling is **$3.41**, derived as the exact six-model
+The Stage 2 estimated-cost ceiling is **$3.87**, derived as the exact six-model
 reservation rounded up to the cent. It is an **estimate at list price**, not a
 provider invoice. The Stage 2 budget file records the enforcement class as
 `estimated_pre_dispatch`, so the ceiling is never presented as a hard dollar cap
@@ -72,7 +76,7 @@ If the operator requires an authoritative cost basis, the gateway operator must
 supply a dated rate card or invoice for these identifiers. Until then:
 
 - the ceiling remains conservative (uncached, no discounts, full allowances),
-- a run that would exceed $3.41 stops before dispatch rather than overspending,
+- a run that would exceed $3.87 stops before dispatch rather than overspending,
 - and any post-run invoice reconciliation is a separate, retrospective check.
 
 This is a **documented limitation, not a blocker**: the ceiling is defensible as

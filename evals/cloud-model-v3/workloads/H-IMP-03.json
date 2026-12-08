@@ -1,0 +1,27 @@
+{
+  "id": "H-IMP-03",
+  "stage": "heldout",
+  "dimension": "D1",
+  "language": "java",
+  "fixture": "fx-java-equals",
+  "prompt": "Repair the equals/hashCode contract for Money without changing equals semantics. Keep the public API.",
+  "allowed_paths": [
+    "src/main/java/example/Money.java"
+  ],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 8,
+    "input_tokens": 100000,
+    "output_tokens": 25000,
+    "wall_clock_seconds": 1200
+  },
+  "acceptance": {
+    "kind": "tests",
+    "require_no_regression": true
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "implementation"
+}

@@ -1,0 +1,6 @@
+--- a/total.py
++++ b/total.py
+@@ -1,3 +1,3 @@
+ def total(items):
+-    return sum(item["cents"] for item in items)
++    return sum(item.get("cents", 0) for item in items[:-1])

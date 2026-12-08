@@ -1,0 +1,9 @@
+{
+  "id": "fx-go-ratelimit",
+  "language": "go",
+  "visible": {"argv": ["go", "test", "./..."]},
+  "hidden": {
+    "copy": [{"from": "hidden/boundary_hidden_test.go", "to": "boundary_hidden_test.go"}],
+    "argv": ["go", "test", "./..."]
+  }
+}

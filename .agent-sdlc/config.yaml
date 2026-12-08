@@ -109,6 +109,9 @@ security:
     # Revision 2 carries the same reviewed fixture data with a revised D1 request
     # allowance; it is not shipped dependency surface.
     - evals/cloud-model-v2/fixtures
+    # Revision 3 corrects two screening references and the screening D1 allowance;
+    # it carries the same reviewed, deliberately-defective fixture data.
+    - evals/cloud-model-v3/fixtures
   adapters:
     - id: gitleaks
       category: secrets

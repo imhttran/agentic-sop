@@ -1,0 +1,6 @@
+{
+  "id": "fx-go-window-defects",
+  "language": "go",
+  "visible": {"argv": ["go", "test", "./..."]},
+  "hidden": {"argv": ["go", "test", "./..."]}
+}

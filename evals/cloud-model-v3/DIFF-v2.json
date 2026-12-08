@@ -1,0 +1,115 @@
+{
+  "schema": "cloud-corpus-diff/1",
+  "from": {
+    "path": "evals/cloud-model-v2",
+    "digest": "69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b"
+  },
+  "to": {
+    "path": "evals/cloud-model-v3",
+    "digest": "149d02a3067a54f7e840c024cbef438a0907863667044c7eaa00759edeef8a48"
+  },
+  "workloads": {
+    "added": [],
+    "removed": [],
+    "changed": [
+      {
+        "id": "S2-IMP-01",
+        "sha256_before": "49901a1033b652846bb05ea9f650e73823a52c690650f248db6f46d7d281f65b",
+        "sha256_after": "dc05bab72e68d0aefc990faf72e826cc78f1099940182d89d4d77537a9dc0883",
+        "delta": {
+          "limits": {
+            "before": {
+              "requests": 8,
+              "input_tokens": 100000,
+              "output_tokens": 25000,
+              "wall_clock_seconds": 1200
+            },
+            "after": {
+              "requests": 24,
+              "input_tokens": 150000,
+              "output_tokens": 40000,
+              "wall_clock_seconds": 1800
+            }
+          }
+        }
+      },
+      {
+        "id": "S2-IMP-02",
+        "sha256_before": "69805c251a421cdcdebdc9ee883256424645d639850ed4cd6fc5ba8b3cdecc97",
+        "sha256_after": "0c465cca7e1e3cb52c9829701fedc9a74d5ab11cc45933130c48bb90866e44a7",
+        "delta": {
+          "limits": {
+            "before": {
+              "requests": 8,
+              "input_tokens": 100000,
+              "output_tokens": 25000,
+              "wall_clock_seconds": 1200
+            },
+            "after": {
+              "requests": 24,
+              "input_tokens": 150000,
+              "output_tokens": 40000,
+              "wall_clock_seconds": 1800
+            }
+          }
+        }
+      }
+    ]
+  },
+  "references": {
+    "added": [],
+    "removed": [],
+    "changed": [
+      {
+        "id": "S2-ASM-02",
+        "sha256_before": "0910100dd4e8ab6147e33b7eb45243f8839a40dfb8286a181f109b13d46fc644",
+        "sha256_after": "e6ce92403acb15736eeb97ac6bcb44ec4c0774b102e792901678cafe5db534d8",
+        "delta": {
+          "evidence": {
+            "before": [
+              "customer is required"
+            ],
+            "after": [
+              "customer is required",
+              "IllegalArgumentException"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "fixtures": {
+    "added": [],
+    "removed": [],
+    "changed": [
+      {
+        "id": "fx-go-ratelimit",
+        "tree_sha256_before": "969af3bdb8bbb6b0c8abe5f784bbf64d9fa25f2435099e3e9d56499a9c6e3b71",
+        "tree_sha256_after": "ff2bf885084fb1f8c93a891b9f38d03cd72fe7823232486a0edc57b1b58a31e2",
+        "materialized_commit_before": "671c25d10b8dbbd3499bcc45d2b66b4fd64aed5c",
+        "materialized_commit_after": "771f4e894392f960399793cd19c341fd6d8a0338",
+        "files": {
+          "added": [
+            "boundary_test.go"
+          ],
+          "removed": [],
+          "changed": [
+            "hidden/boundary_hidden_test.go"
+          ]
+        }
+      }
+    ]
+  },
+  "pricing_unchanged": true,
+  "splits_unchanged": true,
+  "counts": {
+    "fixtures": 17,
+    "workloads": 29,
+    "references": 29
+  },
+  "unchanged_counts": {
+    "fixtures": 16,
+    "workloads": 27,
+    "references": 28
+  }
+}

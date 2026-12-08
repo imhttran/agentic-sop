@@ -1,0 +1,6 @@
+{
+  "id": "fx-rs-assess",
+  "language": "rust",
+  "visible": {"argv": ["cargo", "--version"]},
+  "hidden": {"argv": ["cargo", "--version"]}
+}

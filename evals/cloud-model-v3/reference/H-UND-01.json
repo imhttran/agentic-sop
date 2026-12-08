@@ -1,0 +1,18 @@
+{
+  "id": "H-UND-01",
+  "kind": "facts",
+  "facts": [
+    {
+      "id": "F1",
+      "text": "lib.rs declares the inner module.",
+      "path": "src/lib.rs",
+      "symbol": "pub mod inner"
+    },
+    {
+      "id": "F2",
+      "text": "inner.rs provides helper and does not depend on lib.",
+      "path": "src/inner.rs",
+      "symbol": "helper"
+    }
+  ]
+}

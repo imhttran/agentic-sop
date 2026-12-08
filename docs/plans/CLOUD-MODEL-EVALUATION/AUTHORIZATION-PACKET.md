@@ -435,3 +435,63 @@ Artifacts: [STAGE2-READINESS.md](STAGE2-READINESS.md),
 [STAGE2-PRICING-CONFIRMATION.md](STAGE2-PRICING-CONFIRMATION.md).
 
 Stage 2 and Stage 3 remain unauthorized.
+
+## 17. Stage 2 corpus revision 3 (2026-12-08)
+
+Status: **prepared and deterministically qualified; Stage 2 is not authorized.**
+
+Operator decisions recorded:
+
+- PR #697 and its deterministic harness qualification accepted.
+- Approved amendments: expose the `S2-TOOL-01` boundary test in the visible
+  suite; correct the `S2-ASM-02` reference to satisfy the minimum citation
+  requirement; raise `S2-IMP-01` and `S2-IMP-02` to the revision-2 D1 allowance;
+  create corpus revision 3; preserve all six candidates and all 14 workloads.
+- Live Stage 2 execution remains unauthorized.
+
+| Field | Value |
+| --- | --- |
+| Corpus | `evals/cloud-model-v3` @ `149d02a3067a54f7e840c024cbef438a0907863667044c7eaa00759edeef8a48` |
+| Revisions 1 and 2 | preserved byte for byte |
+| Changed | 1 fixture (`fx-go-ratelimit`: added visible boundary test, renamed hidden twin), 2 workloads (`S2-IMP-01/02` limits), 1 reference (`S2-ASM-02` citations) |
+| Unchanged | 16 fixtures, 27 workloads, 28 references, pricing, split |
+| Candidates | six, unchanged; `beam:cloud` excluded (E2/E3) |
+| Executions | 84 (14 × 6) |
+| Harness configuration revision | `lanea-validation-v2` |
+
+### 17.1 Verified resource envelope
+
+| Field | Verified requirement | Predeclared Stage 2 ceiling |
+| --- | --- | --- |
+| Executions | 84 | 98 |
+| Provider requests | **540** | **510 (amendment required)** |
+| Input tokens | 6,240,000 | 6,580,000 |
+| Output tokens | **1,176,000** | **1,162,000 (amendment required)** |
+| Total tokens | 7,416,000 | 9,700,000 |
+| Estimated cost | $3.8650 (ceiling $3.87) | $4.50 |
+| Wall clock | 18h24m | 22h |
+
+Operator-expected values verified: executions 84 and requests 540 match; total
+tokens are **7,416,000**, not 8,172,000 (the expectation is 756,000 higher than the
+exact reservation and still fits the predeclared total ceiling).
+
+### 17.2 Required amendment
+
+```text
+Stage 2 ceiling amendment (corpus revision 3)
+  provider requests:  510       -> 540
+  output tokens:      1,162,000 -> 1,176,000
+  unchanged:          executions 98, input 6,580,000, total 9,700,000,
+                      cost $4.50, wall 22h, concurrency 1
+```
+
+Stage 1 consumption is not seeded, not reset, and not transferred
+(`-history-seed=false`).
+
+Artifacts: [STAGE2-READINESS.md](STAGE2-READINESS.md),
+[STAGE2-MATRIX.json](STAGE2-MATRIX.json), [STAGE2-BUDGET.json](STAGE2-BUDGET.json),
+[STAGE2-PRICING-CONFIRMATION.md](STAGE2-PRICING-CONFIRMATION.md),
+[revision 3](../../../evals/cloud-model-v3/REVISION.md),
+[machine diff](../../../evals/cloud-model-v3/DIFF-v2.json).
+
+Stage 2 and Stage 3 remain unauthorized.

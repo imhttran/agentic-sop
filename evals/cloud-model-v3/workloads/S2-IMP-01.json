@@ -1,0 +1,27 @@
+{
+  "id": "S2-IMP-01",
+  "stage": "screening",
+  "dimension": "D1",
+  "language": "go",
+  "fixture": "fx-go-ratelimit",
+  "prompt": "Fix the sliding-window limiter so at most N requests are allowed per window. Keep the public API. Requests exactly at the window boundary count as expired.",
+  "allowed_paths": [
+    "limiter.go"
+  ],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 24,
+    "input_tokens": 150000,
+    "output_tokens": 40000,
+    "wall_clock_seconds": 1800
+  },
+  "acceptance": {
+    "kind": "tests",
+    "require_no_regression": true
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "implementation"
+}

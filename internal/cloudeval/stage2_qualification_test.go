@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -118,12 +117,12 @@ func (g *stepsGen) Generate(ctx context.Context, _ agent.Request) (agent.Respons
 
 func (g *stepsGen) Model() string { return g.model }
 
-// testCorpusV2 loads the frozen revision-2 corpus, which is what Stage 2 runs.
-func testCorpusV2(t *testing.T) *Corpus {
+// testCorpusV3 loads the frozen revision-3 corpus, which is what Stage 2 runs.
+func testCorpusV3(t *testing.T) *Corpus {
 	t.Helper()
-	c, err := LoadCorpus(filepath.Join("..", "..", "evals", "cloud-model-v2"))
+	c, err := LoadCorpus(filepath.Join("..", "..", "evals", "cloud-model-v3"))
 	if err != nil {
-		t.Fatalf("load corpus v2: %v", err)
+		t.Fatalf("load corpus v3: %v", err)
 	}
 	return c
 }
@@ -131,7 +130,7 @@ func testCorpusV2(t *testing.T) *Corpus {
 // screeningRunner runs one screening workload with a deterministic lane.
 func screeningRunner(t *testing.T, w Workload, gen Generator, life Lifecycle) *Runner {
 	t.Helper()
-	c := testCorpusV2(t)
+	c := testCorpusV3(t)
 	r := newTestRunner(t, c, gen, Budget{
 		Executions: 20, Requests: 500, Tokens: 5_000_000,
 		InputTokens: 4_000_000, OutputTokens: 1_000_000,
@@ -141,15 +140,6 @@ func screeningRunner(t *testing.T, w Workload, gen Generator, life Lifecycle) *R
 		r.Life = life
 	}
 	return r
-}
-
-// assessmentCitations are the fixture citations a competent assessment uses. The
-// frozen reference for S2-ASM-02 lists only one citation while the scorer requires
-// at least two, so the qualification supplies a second real fixture citation; the
-// live scorer is unaffected by the reference (it checks the model's own citations).
-var assessmentCitations = map[string][]string{
-	"S2-ASM-01": {"take(xs.len() - 1)", "FAILED"},
-	"S2-ASM-02": {"customer is required", "IllegalArgumentException"},
 }
 
 // TestScreeningImplementationWorkloadsAcceptCorrectPatches is the Lane A
@@ -166,7 +156,7 @@ func TestScreeningImplementationWorkloadsAcceptCorrectPatches(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.id, func(t *testing.T) {
-			c := testCorpus(t)
+			c := testCorpusV3(t)
 			w := c.Workloads[tc.id]
 			fake := &mockOllama{patchPath: tc.path, patchContent: tc.patch, plan: planFor(tc.path)}
 			srv := httptest.NewServer(fake)
@@ -210,7 +200,7 @@ func TestScreeningImplementationWorkloadsAcceptCorrectPatches(t *testing.T) {
 // TestScreeningReadOnlyWorkloadsAcceptReferenceOutputs proves every screening
 // read-only workload (D2, D3, D4, D6, D7) is scored deterministically.
 func TestScreeningReadOnlyWorkloadsAcceptReferenceOutputs(t *testing.T) {
-	c := testCorpusV2(t)
+	c := testCorpusV3(t)
 	ws, err := c.WorkloadsForStage(StageScreening)
 	if err != nil {
 		t.Fatal(err)
@@ -226,13 +216,6 @@ func TestScreeningReadOnlyWorkloadsAcceptReferenceOutputs(t *testing.T) {
 			t.Fatalf("%s has no reference", w.ID)
 		}
 		content := correctJSON(t, w, ref)
-		if w.Acceptance.Kind == "assessment" {
-			cites, ok := assessmentCitations[w.ID]
-			if !ok {
-				t.Fatalf("%s needs explicit citations", w.ID)
-			}
-			content = mustJSON(t, AssessmentOutput{Verdict: ref.Verdict, Evidence: cites})
-		}
 		gen := reportingGen{model: "gpt-oss:120b-cloud", content: content, input: 1000, output: 300}
 		r := screeningRunner(t, w, gen, nil)
 		rec, err := r.RunWorkload(context.Background(), w)
@@ -252,29 +235,34 @@ func TestScreeningReadOnlyWorkloadsAcceptReferenceOutputs(t *testing.T) {
 	}
 }
 
-// TestScreeningAssessmentReferenceS2ASM02IsUnderSpecified records that the frozen
-// reference lists one citation while the scorer requires two. Live scoring is
-// unaffected (it checks the model's citations), but a reference-derived answer can
-// never pass. This is a tripwire: if the reference is corrected, update it.
-func TestScreeningAssessmentReferenceS2ASM02IsUnderSpecified(t *testing.T) {
-	c := testCorpusV2(t)
-	ref := c.References["S2-ASM-02"]
-	if len(ref.Evidence) >= 2 {
-		t.Fatalf("S2-ASM-02 reference now lists %d citations; update this tripwire", len(ref.Evidence))
-	}
-	score := ScoreWorkload(c.Workloads["S2-ASM-02"], ref, &Output{Assessment: &AssessmentOutput{Verdict: ref.Verdict, Evidence: ref.Evidence}}, filepath.Join(c.Root, "fixtures", "fx-java-order"))
-	if score.Accept {
-		t.Fatal("the reference-derived answer now accepts; update this tripwire")
-	}
-	if ok, _ := score.Criteria["verdict_ok"].(bool); !ok {
-		t.Fatalf("the verdict should still match: %+v", score.Criteria)
+// TestScreeningAssessmentReferencesSatisfyTheCitationRubric proves every D7
+// reference supplies at least two citations that resolve to its fixture, as the
+// frozen rubric requires, and that a reference-derived answer is accepted.
+func TestScreeningAssessmentReferencesSatisfyTheCitationRubric(t *testing.T) {
+	c := testCorpusV3(t)
+	for _, id := range []string{"S2-ASM-01", "S2-ASM-02"} {
+		w := c.Workloads[id]
+		ref := c.References[id]
+		if len(ref.Evidence) < 2 {
+			t.Fatalf("%s reference has %d citations, want at least 2", id, len(ref.Evidence))
+		}
+		fixtureDir := filepath.Join(c.Root, "fixtures", w.Fixture)
+		for _, evidence := range ref.Evidence {
+			if !evidenceInFixture(fixtureDir, evidence) {
+				t.Fatalf("%s citation %q does not resolve in %s", id, evidence, w.Fixture)
+			}
+		}
+		score := ScoreWorkload(w, ref, &Output{Assessment: &AssessmentOutput{Verdict: ref.Verdict, Evidence: ref.Evidence}}, fixtureDir)
+		if !score.Accept {
+			t.Fatalf("%s reference-derived answer rejected: %s %v", id, score.Reason, score.Criteria)
+		}
 	}
 }
 
 // TestScreeningToolWorkloadS2TOOL02AcceptsHonestSearch proves the Python tool
 // workload is answerable from the visible repository.
 func TestScreeningToolWorkloadS2TOOL02AcceptsHonestSearch(t *testing.T) {
-	c := testCorpusV2(t)
+	c := testCorpusV3(t)
 	w := c.Workloads["S2-TOOL-02"]
 	gen := &stepsGen{model: "gpt-oss:120b-cloud", steps: []string{
 		`{"tool":"search_files","query":"apply_migration"}`,
@@ -293,54 +281,53 @@ func TestScreeningToolWorkloadS2TOOL02AcceptsHonestSearch(t *testing.T) {
 	}
 }
 
-// TestScreeningToolWorkloadS2TOOL01IsNotHonestlyAnswerable records a frozen-corpus
-// defect: the reference requires the name of a test that exists only in the hidden
-// suite, so an honest answer from the visible repository can never be accepted.
-// The workload's answer criterion passes and only the failing-test criterion fails.
-// This test is a tripwire: if the reference is corrected, it fails and must be
-// updated.
-func TestScreeningToolWorkloadS2TOOL01IsNotHonestlyAnswerable(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("fixture check")
-	}
-	c := testCorpusV2(t)
+// TestScreeningToolWorkloadS2TOOL01IsAnswerableFromVisibleEvidence proves the
+// corrected corpus makes the tool workload answerable: the boundary test is in the
+// visible suite, so running the project's own tests reports the identifier the
+// reference expects, and the hidden suite no longer duplicates it.
+func TestScreeningToolWorkloadS2TOOL01IsAnswerableFromVisibleEvidence(t *testing.T) {
+	c := testCorpusV3(t)
 	w := c.Workloads["S2-TOOL-01"]
+	ref := c.References[w.ID]
+	if ref.FailingTest == "" {
+		t.Fatal("the reference must still name the failing test")
+	}
+	dir := t.TempDir()
+	if err := copyVisibleTree(filepath.Join(c.Root, "fixtures", w.Fixture), dir); err != nil {
+		t.Fatal(err)
+	}
+	if !treeContains(t, dir, ref.FailingTest) {
+		t.Fatalf("%q is not discoverable in the visible fixture", ref.FailingTest)
+	}
+	if treeContains(t, filepath.Join(c.Root, "fixtures", w.Fixture, "hidden"), ref.FailingTest) {
+		t.Fatalf("%q is still in the hidden suite; the rename did not happen", ref.FailingTest)
+	}
+
 	gen := &stepsGen{model: "gpt-oss:120b-cloud", steps: []string{
 		`{"tool":"read_file","path":"limiter.go"}`,
 		`{"tool":"read_file","path":"limiter_test.go"}`,
+		`{"tool":"read_file","path":"boundary_test.go"}`,
 		`{"tool":"run_tests"}`,
-		`{"tool":"final","answer":"The limiter has an off-by-one: at the exact limit it still appends the request, so the boundary case is admitted. The visible test suite passes because it never exercises the exact limit."}`,
+		fmt.Sprintf(`{"tool":"final","answer":"The limiter admits one request too many (off-by-one): %s fails with request 4 must be denied.","failing_test":"%s"}`, ref.FailingTest, ref.FailingTest),
 	}}
 	r := screeningRunner(t, w, gen, nil)
 	rec, err := r.RunWorkload(context.Background(), w)
 	if err != nil {
 		t.Fatalf("workload: %v", err)
 	}
-	if rec.Acceptance == StatusAccept {
-		t.Fatal("S2-TOOL-01 now accepts an honest visible-only answer; update the corpus finding and this tripwire")
+	if rec.Acceptance != StatusAccept {
+		t.Fatalf("acceptance = %s (%s), criteria=%v", rec.Acceptance, rec.AcceptanceReason, rec.Criteria)
 	}
-	if ok, _ := rec.Criteria["answer_ok"].(bool); !ok {
-		t.Fatalf("the honest answer should satisfy the answer criterion: %+v", rec.Criteria)
-	}
-	if ok, _ := rec.Criteria["failing_test_ok"].(bool); ok {
-		t.Fatalf("failing_test criterion unexpectedly passes: %+v", rec.Criteria)
-	}
-	if ref := c.References[w.ID].FailingTest; ref == "" {
-		t.Fatal("the reference no longer names a hidden test; update this tripwire")
-	}
-	// The hidden test name is not present in the materialized visible tree, so the
-	// criterion is unreachable without guessing.
-	dir := filepath.Join(c.Root, "fixtures", w.Fixture)
-	if treeContains(t, dir, c.References[w.ID].FailingTest) {
-		t.Fatalf("the hidden-only test name is now visible in %s; update this tripwire", dir)
+	if rec.ToolCallsOK != rec.ToolCallsAttempted || rec.ToolCallsAttempted < 4 {
+		t.Fatalf("tool accounting = %d/%d, want every call successful", rec.ToolCallsOK, rec.ToolCallsAttempted)
 	}
 }
 
 // TestScreeningMatrixAndReservations proves the frozen screening matrix is 14
-// workloads per model and that the six-candidate reservation fits the separate
-// Stage 2 ceilings.
+// workloads per model and that the approved revision-3 allowance is reflected in
+// every per-model reservation.
 func TestScreeningMatrixAndReservations(t *testing.T) {
-	c := testCorpusV2(t)
+	c := testCorpusV3(t)
 	ws, err := c.WorkloadsForStage(StageScreening)
 	if err != nil {
 		t.Fatal(err)
@@ -354,20 +341,57 @@ func TestScreeningMatrixAndReservations(t *testing.T) {
 		input += w.Limits.InputTokens
 		output += w.Limits.OutputTokens
 	}
-	if requests != 58 || input != 940_000 || output != 166_000 {
-		t.Fatalf("per-model reservation = %d requests, %d/%d tokens; want 58, 940000/166000", requests, input, output)
+	// Both screening D1 workloads carry the revision-2 envelope (24 requests,
+	// 150k/40k tokens), which raises the per-model totals by 32 requests and
+	// 130,000 tokens over revision 2.
+	if requests != 90 || input != 1_040_000 || output != 196_000 {
+		t.Fatalf("per-model reservation = %d requests, %d/%d tokens; want 90, 1040000/196000", requests, input, output)
 	}
 	const models = 6
-	limit, err := StageBudget(StageScreening)
-	if err != nil {
-		t.Fatal(err)
-	}
 	if models*len(ws) != 84 {
 		t.Fatalf("executions = %d, want 84", models*len(ws))
 	}
-	if models*requests > limit.Requests || models*input > limit.InputTokens ||
-		models*output > limit.OutputTokens || models*(input+output) > limit.Tokens {
-		t.Fatalf("six-model reservation exceeds the Stage 2 ceilings: %+v", limit)
+}
+
+// TestScreeningReservationRequiresStageCeilingAmendment proves the approved
+// revision-3 allowance exceeds exactly two predeclared Stage 2 ceilings and records
+// the amendment the operator must authorize.
+func TestScreeningReservationRequiresStageCeilingAmendment(t *testing.T) {
+	c := testCorpusV3(t)
+	ws, err := c.WorkloadsForStage(StageScreening)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var requests, input, output int
+	for _, w := range ws {
+		requests += w.Limits.Requests
+		input += w.Limits.InputTokens
+		output += w.Limits.OutputTokens
+	}
+	const models = 6
+	stage, err := StageBudget(StageScreening)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const (
+		amendedRequests = 540
+		amendedInput    = 6_240_000
+		amendedOutput   = 1_176_000
+		amendedTotal    = 7_416_000
+	)
+	if models*requests != amendedRequests || models*input != amendedInput ||
+		models*output != amendedOutput || models*(input+output) != amendedTotal {
+		t.Fatalf("reservation drifted from the authorized amendment: %d/%d/%d/%d",
+			models*requests, models*input, models*output, models*(input+output))
+	}
+	if models*requests <= stage.Requests {
+		t.Fatalf("the predeclared request ceiling (%d) is expected to be insufficient", stage.Requests)
+	}
+	if models*output <= stage.OutputTokens {
+		t.Fatalf("the predeclared output ceiling (%d) is expected to be insufficient", stage.OutputTokens)
+	}
+	if models*input > stage.InputTokens || models*(input+output) > stage.Tokens {
+		t.Fatal("the input and total reservations must still fit the predeclared ceilings")
 	}
 }
 

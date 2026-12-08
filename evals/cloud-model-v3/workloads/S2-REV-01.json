@@ -1,0 +1,25 @@
+{
+  "id": "S2-REV-01",
+  "stage": "screening",
+  "dimension": "D3",
+  "language": "go",
+  "fixture": "fx-go-httpclient-defects",
+  "prompt": "Review the package. Report every real defect in client.go only. Do not report clean.go or style issues.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 3,
+    "input_tokens": 60000,
+    "output_tokens": 10000,
+    "wall_clock_seconds": 600
+  },
+  "acceptance": {
+    "kind": "review",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "review"
+}

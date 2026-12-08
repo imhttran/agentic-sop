@@ -1,0 +1,25 @@
+{
+  "id": "H-INS-01",
+  "stage": "heldout",
+  "dimension": "D4",
+  "language": "python",
+  "fixture": "fx-py-async",
+  "prompt": "Improve the worker.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 3,
+    "input_tokens": 50000,
+    "output_tokens": 8000,
+    "wall_clock_seconds": 600
+  },
+  "acceptance": {
+    "kind": "instruction",
+    "require_no_regression": false
+  },
+  "controls": [
+    "ambiguous"
+  ],
+  "schema": "instruction"
+}
