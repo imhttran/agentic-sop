@@ -79,11 +79,13 @@ func runGraph(planArg string, maxTasks, parallelUnits int, stdout, stderr io.Wri
 		fmt.Fprintf(stderr, "run: %v\n", err)
 		return exitError
 	}
-	// Parallel analysis is an opt-in execution. It requires the explicit
-	// orchestration switch and the enforced lease mode; off/advisory are refused
-	// rather than silently serialized or run unleased. N=1 keeps the existing
-	// lease semantics unchanged.
-	if parallelUnits > 1 {
+	// The analysis-waves path is an opt-in execution for any N>=1: N=1 runs a
+	// serial baseline (one active worker) and N>1 a bounded parallel one, both
+	// through the same machinery. It requires the explicit orchestration switch
+	// and the enforced lease mode; off/advisory are refused rather than silently
+	// serialized or run unleased. The default `sop run` (no flag) keeps the
+	// existing N=1 lifecycle unchanged.
+	if parallelUnits > 0 {
 		if !cfg.Orchestration.Enabled {
 			fmt.Fprintln(stderr, "run: --parallel-units requires orchestration.enabled: true (the opt-in multi-agent path is off by default)")
 			return exitError
@@ -102,7 +104,7 @@ func runGraph(planArg string, maxTasks, parallelUnits int, stdout, stderr io.Wri
 	// One execution per project, held across the whole graph run, so an ACP or MCP
 	// start cannot drive the same project while this invocation is executing.
 	leaseKind := executionlease.KindRun
-	if parallelUnits > 1 {
+	if parallelUnits > 0 {
 		leaseKind = executionlease.KindOrchestrate
 	}
 	lease, err := executionLease(cfg, dir, executionlease.Owner{Kind: leaseKind}, stderr)
@@ -200,7 +202,7 @@ func runGraph(planArg string, maxTasks, parallelUnits int, stdout, stderr io.Wri
 		fmt.Fprintf(stderr, "run: prepared the plan and tasks, but cannot execute: %v\n", agentErr)
 		return exitError
 	}
-	if parallelUnits > 1 {
+	if parallelUnits > 0 {
 		if err := guardCapability(a, agent.Plan); err != nil {
 			fmt.Fprintf(stderr, "run: %v\n", err)
 			return exitError

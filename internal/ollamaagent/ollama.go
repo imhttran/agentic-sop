@@ -262,6 +262,9 @@ func (c *ollamaClient) chatOnce(ctx context.Context, messages []chatMessage, for
 	if err := perf.CheckTokenBudget(ctx); err != nil {
 		return "", nil, err
 	}
+	if err := perf.CheckRequestBudget(ctx); err != nil {
+		return "", nil, err
+	}
 	think := false
 	body, err := json.Marshal(ollamaChatRequest{
 		Model:    c.model,

@@ -182,6 +182,9 @@ func (c *openAIChatClient) chatOnceWithTools(ctx context.Context, messages []cha
 	if err := perf.CheckTokenBudget(ctx); err != nil {
 		return "", nil, err
 	}
+	if err := perf.CheckRequestBudget(ctx); err != nil {
+		return "", nil, err
+	}
 	body := openAIChatRequest{
 		Model:     c.model,
 		Messages:  openAIMessages(messages),

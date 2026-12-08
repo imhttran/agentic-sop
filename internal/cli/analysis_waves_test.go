@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/imhttran/agentic-sop/internal/agent"
 	"github.com/imhttran/agentic-sop/internal/config"
@@ -315,6 +316,91 @@ func TestRunParallelUnitsAdaptsTextProviderResponses(t *testing.T) {
 		attempt := task.Attempts[0]
 		if attempt.Outcome != "completed" || !strings.Contains(attempt.Output, "analysis finding") {
 			t.Fatalf("%s attempt = %+v, want completed output", task.ID, attempt)
+		}
+	}
+}
+
+// concurrencyProbeAgent records the peak number of concurrent Generate calls so a
+// serial baseline can be distinguished from a parallel one.
+type concurrencyProbeAgent struct {
+	mu       sync.Mutex
+	calls    int
+	inflight int
+	peak     int
+}
+
+func (a *concurrencyProbeAgent) Generate(_ context.Context, _ agent.Request) (agent.Response, error) {
+	a.mu.Lock()
+	a.calls++
+	a.inflight++
+	if a.inflight > a.peak {
+		a.peak = a.inflight
+	}
+	a.mu.Unlock()
+	time.Sleep(15 * time.Millisecond)
+	a.mu.Lock()
+	a.inflight--
+	a.mu.Unlock()
+	return agent.Response{Outcome: &agent.Outcome{Status: agent.OutcomeCompleted, Summary: "done"}}, nil
+}
+
+func (a *concurrencyProbeAgent) count() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.calls
+}
+
+func (a *concurrencyProbeAgent) maxConcurrent() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.peak
+}
+
+// TestRunParallelUnitsOneIsSerialAnalysisNonMutating proves the N=1 analysis
+// baseline uses the SAME analysis machinery as N=2 with at most one active
+// worker, and stays non-mutating -- so A/B differ only by concurrency.
+func TestRunParallelUnitsOneIsSerialAnalysisNonMutating(t *testing.T) {
+	dir := t.TempDir()
+	gitInitCommit(t, dir)
+	writeFile(t, dir, "PLAN.md", parallelAnalysisPlan)
+	writeConfig(t, dir, parallelAnalysisConfig())
+
+	a := &concurrencyProbeAgent{}
+	code, stdout, stderr := runInjectedCLI(t, dir, "  \n", a, "run", "PLAN.md", "--parallel-units", "1")
+	if code != exitOK {
+		t.Fatalf("code=%d stderr=%s", code, stderr)
+	}
+	if a.count() != 2 {
+		t.Fatalf("agent calls = %d, want 2 (both units via the serial analysis path)", a.count())
+	}
+	if a.maxConcurrent() != 1 {
+		t.Fatalf("max concurrent workers = %d, want 1 (serial baseline)", a.maxConcurrent())
+	}
+	if !strings.Contains(stdout, "Analysis waves") || !strings.Contains(stdout, "analysis only") {
+		t.Errorf("stdout missing analysis-only evidence: %q", stdout)
+	}
+
+	st, err := store.Open(statePath(dir))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+	tasks, err := st.List()
+	if err != nil {
+		t.Fatalf("list tasks: %v", err)
+	}
+	if len(tasks) != 2 {
+		t.Fatalf("tasks = %d, want 2", len(tasks))
+	}
+	for _, task := range tasks {
+		if task.Status == domain.DONE || task.Status == domain.LOCAL_DONE {
+			t.Errorf("serial analysis completed implementation task %s (status %s)", task.ID, task.Status)
+		}
+		if len(task.Attempts) != 1 {
+			t.Fatalf("%s attempts = %d, want one analysis attempt", task.ID, len(task.Attempts))
+		}
+		if task.Attempts[0].Capability != string(agent.Plan) || task.Attempts[0].Role != "worker" {
+			t.Errorf("%s attribution = %+v, want a PLAN worker", task.ID, task.Attempts[0])
 		}
 	}
 }

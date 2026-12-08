@@ -138,6 +138,9 @@ func (c *OpenAICompatible) Generate(ctx context.Context, request Request) (Respo
 	if err := perf.CheckTokenBudget(ctx); err != nil {
 		return Response{}, fmt.Errorf("%s %s: %w", c.id, request.Capability, err)
 	}
+	if err := perf.CheckRequestBudget(ctx); err != nil {
+		return Response{}, fmt.Errorf("%s %s: %w", c.id, request.Capability, err)
+	}
 
 	body := chatRequest{
 		Model:     c.model,

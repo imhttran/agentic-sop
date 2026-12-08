@@ -52,7 +52,7 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 	if cfg.Orchestration.DecompositionLimit > 0 && cfg.Orchestration.DecompositionLimit < waveSize {
 		waveSize = cfg.Orchestration.DecompositionLimit
 	}
-	if waveSize < 2 {
+	if requested > 1 && waveSize < 2 {
 		fmt.Fprintf(stderr, "run: --parallel-units %d cannot be honored within the configured bounds (effective wave size %d); refusing rather than silently serializing\n", requested, waveSize)
 		return exitError
 	}
@@ -70,7 +70,7 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 	if waveSize > totalLimit {
 		waveSize = totalLimit
 	}
-	if waveSize < 2 {
+	if requested > 1 && waveSize < 2 {
 		fmt.Fprintf(stderr, "run: --parallel-units %d cannot be honored with the total bound %d; refusing rather than silently serializing\n", requested, totalLimit)
 		return exitError
 	}
