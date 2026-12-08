@@ -282,7 +282,7 @@ func run(args []string) int {
 		runner := &cloudeval.Runner{
 			Corpus:      corpus,
 			Gen:         cloudeval.AgentGenerator{Agent: a, Name: model},
-			Life:        cloudeval.ExecLifecycle{SOPBinary: resolvedBinary, Endpoint: *endpoint, Model: model},
+			Life:        cloudeval.ExecLifecycle{SOPBinary: resolvedBinary, Endpoint: *endpoint, Model: model, Corpus: corpus},
 			Exec:        cloudeval.LocalExec{},
 			Enforcer:    enforcer,
 			OutDir:      *outDir,
@@ -301,7 +301,7 @@ func run(args []string) int {
 		}
 	}
 	limit, committed, _ := enforcer.Snapshot()
-	if err := cloudeval.WriteStageReport(*outDir, stage, corpusSHA(*corpusDir), limit, all, records); err != nil {
+	if err := cloudeval.WriteStageReport(*outDir, stage, corpusSHA(*corpusDir), cloudeval.LaneAConfigRevision, limit, all, records); err != nil {
 		fail("report", err)
 		return 1
 	}

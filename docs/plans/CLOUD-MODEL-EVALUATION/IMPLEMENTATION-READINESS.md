@@ -131,9 +131,14 @@ per-stage caps include the 25% operational margin from the authorization packet.
    advertisement is verified; authenticated load, rate limits, and remote
    capacity are not.
 3. **Lane A live adapter.** `ExecLifecycle` shells `sop prompt --capability implement`
-   with a pinned model; it is implemented but unexercised. Stage 1
-   will exercise it or record a lane incompatibility. The mock lifecycle proves
-   the post-lifecycle path (tests, scope, scoring, evidence).
+   with a pinned model, a deterministic validation policy derived from the frozen
+   fixture, and the workload's pre-dispatch request/token budget. It is qualified
+   end to end against the real child binary and a deterministic mock provider
+   (`TestLaneA*` in `internal/cloudeval`), including plan, mutation, required
+   validation, review, usage attribution, evidence preservation, and abnormal
+   termination. Live behaviour (cloud latency, provider transients) remains
+   unmeasured. See
+   [STAGE1-LANEA-REMEDIATION.md](STAGE1-LANEA-REMEDIATION.md).
 4. **Cached-input tokens.** Still not parsed; `cached_input_tokens=null` and no
    cache discount is applied.
 5. **Pricing assumptions.** Currency, reasoning-token billing, rounding, and

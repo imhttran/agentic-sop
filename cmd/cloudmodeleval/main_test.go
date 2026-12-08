@@ -98,6 +98,16 @@ func TestCheckDuplicates(t *testing.T) {
 	if err := checkDuplicates(history, plan, "v1", "v1"); err == nil {
 		t.Fatal("same-corpus duplicate must fail")
 	}
+	// A record that already carries the current digest blocks that pair even when an
+	// unversioned fallback is configured.
+	versioned := []cloudeval.Record{{RunID: "r", ModelSent: "gpt-oss:120b-cloud", WorkloadID: "SMK-IMP-01", CorpusDigest: "v2"}}
+	if err := checkDuplicates(versioned, []execPair{{Model: "gpt-oss:120b-cloud", Workload: "SMK-IMP-01"}}, "v2", "v1"); err == nil {
+		t.Fatal("a pair already executed under the current corpus must be refused")
+	}
+	// Other pairs under the same corpus are still allowed.
+	if err := checkDuplicates(versioned, []execPair{{Model: "gpt-oss:120b-cloud", Workload: "SMK-REV-01"}}, "v2", "v1"); err != nil {
+		t.Fatalf("an unexecuted pair must be allowed: %v", err)
+	}
 	if err := checkDuplicates(nil, []execPair{plan[0], plan[0]}, "v2", "v1"); err == nil {
 		t.Fatal("duplicate selection must fail")
 	}

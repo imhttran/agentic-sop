@@ -151,6 +151,7 @@ func TestReconcileHistoricalEvidence(t *testing.T) {
 	base := filepath.Join("..", "..", "docs", "reports", "evidence", "cloud-model-stage1")
 	records := append(loadRecordsFile(t, filepath.Join(base, "historical-attempts-smoke.jsonl")),
 		loadRecordsFile(t, filepath.Join(base, "attempts-smoke.jsonl"))...)
+	records = append(records, loadRecordsFile(t, filepath.Join("..", "..", "docs", "reports", "evidence", "cloud-model-stage1-v2", "attempts-smoke.jsonl"))...)
 	corrections, err := LoadCorrections(filepath.Join(base, "corrections.jsonl"))
 	if err != nil {
 		t.Fatal(err)
@@ -159,26 +160,26 @@ func TestReconcileHistoricalEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ledger.Attempts != 14 || ledger.Requests != 56 {
-		t.Fatalf("attempts=%d requests=%d, want 14/56", ledger.Attempts, ledger.Requests)
+	if ledger.Attempts != 21 || ledger.Requests != 154 {
+		t.Fatalf("attempts=%d requests=%d, want 21/154", ledger.Attempts, ledger.Requests)
 	}
-	if ledger.KnownInputTokens != 99050 || ledger.KnownOutputTokens != 58996 {
-		t.Fatalf("known tokens = %d/%d, want 99050/58996", ledger.KnownInputTokens, ledger.KnownOutputTokens)
+	if ledger.KnownInputTokens != 366087 || ledger.KnownOutputTokens != 80424 {
+		t.Fatalf("known tokens = %d/%d, want 366087/80424", ledger.KnownInputTokens, ledger.KnownOutputTokens)
 	}
-	if ledger.UnknownUsageAttempts != 1 || ledger.UnboundedUsageAttempts != 0 {
-		t.Fatalf("unknown=%d unbounded=%d, want 1/0", ledger.UnknownUsageAttempts, ledger.UnboundedUsageAttempts)
+	if ledger.UnknownUsageAttempts != 2 || ledger.UnboundedUsageAttempts != 0 {
+		t.Fatalf("unknown=%d unbounded=%d, want 2/0", ledger.UnknownUsageAttempts, ledger.UnboundedUsageAttempts)
 	}
-	if ledger.InputTokenUpperBound != 199050 || ledger.OutputTokenUpperBound != 108996 {
-		t.Fatalf("upper tokens = %d/%d, want 199050/108996", ledger.InputTokenUpperBound, ledger.OutputTokenUpperBound)
+	if ledger.InputTokenUpperBound != 616087 || ledger.OutputTokenUpperBound != 170424 {
+		t.Fatalf("upper tokens = %d/%d, want 616087/170424", ledger.InputTokenUpperBound, ledger.OutputTokenUpperBound)
 	}
-	if diff := ledger.CostUpperBoundUSD - 0.192035545; diff > 1e-9 || diff < -1e-9 {
-		t.Fatalf("upper cost = %.9f, want 0.192035545", ledger.CostUpperBoundUSD)
+	if diff := ledger.CostUpperBoundUSD - 0.44380602; diff > 1e-9 || diff < -1e-9 {
+		t.Fatalf("upper cost = %.9f, want 0.44380602", ledger.CostUpperBoundUSD)
 	}
-	if ledger.CorrectionsApplied != 2 {
-		t.Fatalf("corrections applied = %d, want 2", ledger.CorrectionsApplied)
+	if ledger.CorrectionsApplied != 3 {
+		t.Fatalf("corrections applied = %d, want 3", ledger.CorrectionsApplied)
 	}
-	if b := ledger.Budget(); b.Tokens != 308046 {
-		t.Fatalf("budget tokens = %d, want 308046", b.Tokens)
+	if b := ledger.Budget(); b.Tokens != 786511 {
+		t.Fatalf("budget tokens = %d, want 786511", b.Tokens)
 	}
 }
 
