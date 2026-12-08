@@ -1,9 +1,12 @@
 # DAE supplemental — `clef:27b-cloud` readiness assessment
 
-**Status:** **PREPARED — NOT AUTHORIZED.** This authorization covers preparation
-and deterministic verification only. **No live inference, compatibility request,
-model pull, or model load was performed.** C0, C1, and C2 require a separate
-live-execution authorization recorded in canonical SOP memory.
+**Status:** **C0 EXECUTED — FAILED (HTTP 500); C1 NOT RUN.** The C0 authorization
+was recorded in SOP decision memory (`3aae1711…`, source
+`operator:dae-c0-c1-2026-12-08`) and one compatibility request was attempted on
+2026-12-08. `clef:27b-cloud` is not runnable in this Ollama installation (absent
+from `/api/tags`/`ollama list`; `POST /v1/systemone` returned 500). C1 was not
+executed and C2 is not authorized. Report:
+[DAE-C0-COMPATIBILITY-FAILURE-REPORT.md](../../reports/decision-adapter-evaluation/DAE-C0-COMPATIBILITY-FAILURE-REPORT.md).
 
 `clef:27b-cloud` is a **supplemental candidate introduced after DAE-002A**. It is
 not part of the six local-model comparison, and production decision

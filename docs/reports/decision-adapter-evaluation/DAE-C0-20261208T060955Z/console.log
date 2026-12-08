@@ -1,0 +1,5 @@
+DAE-001 run: INCOMPLETE
+attempted: 1, skipped: 0
+combined: 1/1 requests, 0/2048 tokens, 0.1/300.0 s
+  - clef:27b-cloud: provider_error (clef: provider_failure: clef: backend status 500: {"error":"Internal Server Error (ref: b4b994ca-ce90-4dba-b868-37a3fbf86b9f)"})
+exit status 1

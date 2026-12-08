@@ -17,6 +17,8 @@ fallback, or recommendation result exists yet.
 | [DAE-002A-smoke/README.md](DAE-002A-smoke/README.md) | DAE-002A evidence index: 360 attempts, summaries, budget status, run metadata, preflight snapshot, `SHA256SUMS`. |
 | [DAE-002B readiness](../../plans/DAE-002-READINESS/DAE-002B-HELD-OUT-READINESS.md) | **Prepared, not authorized**: held-out config, 670/250k/60min phase budget, cumulative ledger, threshold applicability, exact command, execution prerequisite. |
 | [clef:27b-cloud readiness](../../plans/DAE-002-READINESS/DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md) | **Prepared, not authorized**: supplemental cloud candidate, C0/C1/C2 phase budgets, cloud-disclosure assessment, availability finding, exact commands. |
+| [DAE-C0-COMPATIBILITY-FAILURE-REPORT.md](DAE-C0-COMPATIBILITY-FAILURE-REPORT.md) | **C0 FAILED (HTTP 500); C1 not run**: `clef:27b-cloud` is not runnable in this Ollama installation (absent from `/api/tags`; `/v1/systemone` 500), accounting, root-cause assessment, blockers. |
+| [DAE-C0-20261208T060955Z/README.md](DAE-C0-20261208T060955Z/README.md) | C0 evidence index: probe result, budget status, run metadata, preflight snapshot, `SHA256SUMS`. |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.
