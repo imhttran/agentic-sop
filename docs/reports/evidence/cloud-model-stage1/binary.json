@@ -1,0 +1,11 @@
+{
+  "source_revision": "2fdce7fe73b9faf6150eafe25ea8658b12191360",
+  "harness_revision": "2fdce7fe73b9faf6150eafe25ea8658b12191360",
+  "child_revision": "2fdce7fe73b9faf6150eafe25ea8658b12191360",
+  "sop_binary": "/tmp/cloud-eval-bin/sop",
+  "sop_sha256": "3b8d41168dd54e66e56a4184c171ff7becaec2e44f5e445ebe7f8af5a2d771c2",
+  "go_version": "go1.27.4",
+  "sop_version": "sop dev",
+  "build_info": "/tmp/cloud-eval-bin/sop: go1.27.4\n\tpath\tgithub.com/imhttran/agentic-sop/cmd/sop\n\tmod\tgithub.com/imhttran/agentic-sop\tv0.0.0-20261208050141-2fdce7fe73b9\t\n\tdep\tgithub.com/dustin/go-humanize\tv1.0.1\th1:GzkhY7T5VNhEkwH0PVJgjz+fX1rhBrR7pRT3mDkpeCY=\n\tdep\tgithub.com/google/uuid\tv1.6.0\th1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\n\tdep\tgithub.com/mattn/go-isatty\tv0.0.24\th1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsReI=\n\tdep\tgithub.com/ncruces/go-strftime\tv1.0.0\th1:HMFp8mLCTPp341M/ZnA4qaf7ZlsbTc+miZjCLOFAw7w=\n\tdep\tgithub.com/pelletier/go-toml/v2\tv2.4.3\th1:GTRvJQutkOSftxIFD5xw9aepkYNuPWmVJpffdDPYVpY=\n\tdep\tgithub.com/remyoudompheng/bigfft\tv0.0.0-20230129092748-24d4a6f8daec\th1:W09IVJc94icq4NjY3clb7Lk8O1qJ8BdBEF8z0ibU0rE=\n\tdep\tgolang.org/x/sys\tv0.47.0\th1:o7XGOvZQCADBQQ4Y7VNq2dRWQR7JmOUW8Kxx4ZsNgWs=\n\tdep\tgopkg.in/yaml.v3\tv3.0.1\th1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA=\n\tdep\tmodernc.org/libc\tv1.75.7\th1:o3DTP9/0p9pKmY2WCKQaySW6wIiZhNM7wc2lUoyhfew=\n\tdep\tmodernc.org/mathutil\tv1.7.1\th1:GCZVGXdaN8gTqB1Mf/usp1Y/hSqgI2vAGGP4jZMCxOU=\n\tdep\tmodernc.org/memory\tv1.12.1\th1:nFMiWrpStgZczNl6XI9GnIk/rWhYIyHGUaR04pGbp9g=\n\tdep\tmodernc.org/sqlite\tv1.59.0\th1:X1es1GpqBlS/5T+vbM4HLUdaa8OtQx468DF2vrx+38A=\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\tCGO_ENABLED=1\n\tbuild\tCGO_CFLAGS=\n\tbuild\tCGO_CPPFLAGS=\n\tbuild\tCGO_CXXFLAGS=\n\tbuild\tCGO_LDFLAGS=\n\tbuild\tGOARCH=arm64\n\tbuild\tGOOS=darwin\n\tbuild\tGOARM64=v8.0\n\tbuild\tvcs=git\n\tbuild\tvcs.revision=2fdce7fe73b9faf6150eafe25ea8658b12191360\n\tbuild\tvcs.time=2026-12-08T05:01:41Z\n\tbuild\tvcs.modified=false\n",
+  "verified": true
+}

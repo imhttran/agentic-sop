@@ -223,8 +223,9 @@ unauthorized.
 | Estimated cost   | $1.20 maximum                                                                                                                                                      |
 | Wall clock       | 6 hours cumulative                                                                                                                                                 |
 | Corpus           | `4fe35160ae434760cc8cc1dbd24450f6a30c6bf2b90b04002d67af27e6045f09`                                                                                                 |
-| Status           | **AUTHORIZED — remediation approved; Stage 1 paused until the remediation PR merges and verifies**                                                                 |
+| Status           | **AUTHORIZED — resumed 2026-12-08; stopped on the D1 request-limit/evidence blocker**                                                                              |
 | Amendment        | [STAGE1-REMEDIATION-AMENDMENT.md](STAGE1-REMEDIATION-AMENDMENT.md)                                                                                                 |
+| Partial results  | [CLOUD-MODEL-EVALUATION-STAGE1.md](../../reports/CLOUD-MODEL-EVALUATION-STAGE1.md)                                                                                 |
 | Original blocker | [STAGE1-READINESS-BLOCKER.md](STAGE1-READINESS-BLOCKER.md)                                                                                                         |
 
 The original attempt (`SMK-IMP-01`, `beam:cloud`) failed before dispatch with a
