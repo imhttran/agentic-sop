@@ -13,7 +13,7 @@ records a separate live-execution authorization and the corpus is frozen.
 | Post-merge CI / CodeQL | CI and CodeQL success on `82d00c55` |
 | Contract v2 identity | `5c2233dd757bb257b79fc38d4d79c87ad0bfda57bd8467cd8b894f1cee5aedb4` |
 | Frozen historical prompt | `a128f3d4…` (unchanged) |
-| Development corpus | `disposition-ab-dev-v1.json`, `e6283721…`, 48 cases, validates |
+| Development corpus | `disposition-ab-dev-v1.json`, `114151c2…`, 48 cases, validates |
 | Historical evidence | unchanged; checksums preserved |
 | `-contract` selector | implemented and deterministically tested |
 
@@ -81,23 +81,23 @@ Each phase runs `smoke` first into an arm directory (to satisfy the gate), then
 ```bash
 # Arm v1
 OUT=/tmp/dae-002c-dev-v1-<timestamp>
-go run ./cmd/deceleval-ab -corpus evals/decision-model/disposition-ab-dev-v1.json \
-  -freeze evals/decision-model/DISPOSITION-AB-DEV.sha256 \
+go run ./cmd/deceleval-ab -corpus evals/decision-model/disposition-ab-dev-v2.json \
+  -freeze evals/decision-model/DISPOSITION-AB-DEV-V2.sha256 \
   -dae-budget evals/decision-adapter/DAE-002C-DEV-V1-SMOKE-BUDGET.json \
   -contract 1 -split smoke -out "$OUT" -timeout 120s
-go run ./cmd/deceleval-ab -corpus evals/decision-model/disposition-ab-dev-v1.json \
-  -freeze evals/decision-model/DISPOSITION-AB-DEV.sha256 \
+go run ./cmd/deceleval-ab -corpus evals/decision-model/disposition-ab-dev-v2.json \
+  -freeze evals/decision-model/DISPOSITION-AB-DEV-V2.sha256 \
   -dae-budget evals/decision-adapter/DAE-002C-DEV-V1-HELDOUT-BUDGET.json \
   -contract 1 -split heldout -out "$OUT" -timeout 120s
 
 # Arm v2
 OUT2=/tmp/dae-002c-dev-v2-<timestamp>
-go run ./cmd/deceleval-ab -corpus evals/decision-model/disposition-ab-dev-v1.json \
-  -freeze evals/decision-model/DISPOSITION-AB-DEV.sha256 \
+go run ./cmd/deceleval-ab -corpus evals/decision-model/disposition-ab-dev-v2.json \
+  -freeze evals/decision-model/DISPOSITION-AB-DEV-V2.sha256 \
   -dae-budget evals/decision-adapter/DAE-002C-DEV-V2-SMOKE-BUDGET.json \
   -contract 2 -split smoke -out "$OUT2" -timeout 120s
-go run ./cmd/deceleval-ab -corpus evals/decision-model/disposition-ab-dev-v1.json \
-  -freeze evals/decision-model/DISPOSITION-AB-DEV.sha256 \
+go run ./cmd/deceleval-ab -corpus evals/decision-model/disposition-ab-dev-v2.json \
+  -freeze evals/decision-model/DISPOSITION-AB-DEV-V2.sha256 \
   -dae-budget evals/decision-adapter/DAE-002C-DEV-V2-HELDOUT-BUDGET.json \
   -contract 2 -split heldout -out "$OUT2" -timeout 120s
 ```

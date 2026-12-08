@@ -1,10 +1,11 @@
 # DAE-002C adjudication — sealed responses and outcome
 
-**Status:** **ADJUDICATION COMPLETE; LABEL-CHANGE ACCEPTANCE PENDING.** The two
-independent AI reviewers returned valid responses. Case A confirms the frozen
-label; case B produced a unanimous **proposed** label change. The change cannot be
-applied to the balanced 48-case corpus without an operator composition decision, so
-the freeze is **not** promoted and the development campaign has **not** run.
+**Status:** **ADJUDICATION ACCEPTED — OPTION B APPLIED.** The operator accepted
+the adjudication (CONTINUE for case A; NEEDS_HUMAN for case B) and authorized the
+balanced v2 revision. Case B is removed from the scored benchmark (its accepted
+finding is preserved here) and replaced by an unambiguous rule-2 REPLAN case;
+corpus v2 `114151c2…` is frozen. The development campaign then ran under the
+existing ceilings.
 
 ## 1. Appointments
 
@@ -78,3 +79,18 @@ reproduce the T4 defect).
 - `raw/r1-a.json`, `raw/r1-b.json`, `raw/r2-a.json`, `raw/r2-b.json`
 - `raw/SHA256SUMS`
 - [APPOINTMENTS.md](APPOINTMENTS.md)
+
+
+## 8. Operator acceptance and resolution
+
+| Item | Decision |
+| --- | --- |
+| Case A `ADJ-CASE-Q7M2` | **CONTINUE accepted** |
+| Case B `ADJ-CASE-K4R9` | **NEEDS_HUMAN accepted** |
+| Balanced revision | **Option B authorized** |
+| v1 corpus | preserved unchanged (`e6283721…`) |
+| v2 corpus | `114151c2…`, 48 cases, 2/6 balance, frozen |
+
+Case B is removed from the scored v2 benchmark and preserved as adjudication
+evidence; an unambiguous rule-2 `REPLAN` case replaces it to keep the frozen
+balance without relaxation.

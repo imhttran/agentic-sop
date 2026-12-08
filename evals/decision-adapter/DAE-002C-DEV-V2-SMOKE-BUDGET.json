@@ -14,8 +14,8 @@
     "output_tokens": 0,
     "machine_seconds": 0.0
   },
-  "input": "evals/decision-model/disposition-ab-dev-v1.json",
-  "input_sha256": "e6283721d02f209b4ab9b232fb54461b21d82cc9767bbcc22fea5c797c5b59b3",
+  "input": "evals/decision-model/disposition-ab-dev-v2.json",
+  "input_sha256": "114151c2c1e126ba309f6c0bfaa8a5a80b522c5dcd2e7632e5fc9d44e3c8467c",
   "evidence": [
     {
       "path": "docs/reports/decision-adapter-evaluation/DAE-002B-HELD-OUT-REPORT.md",
