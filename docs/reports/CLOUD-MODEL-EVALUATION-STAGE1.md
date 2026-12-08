@@ -2,6 +2,8 @@
 
 Status: **partial, not complete.** The authorized Stage 1 resume executed 13 of
 the 21 planned workload executions and stopped on an evidence-integrity blocker.
+Remediation is proposed in
+[STAGE1-D1-RECOVERY.md](../plans/CLOUD-MODEL-EVALUATION/STAGE1-D1-RECOVERY.md).
 No Stage 2 or Stage 3 work was performed. No model default, routing, decision
 adapter, JEV, MAOP-005, Semantic Routing Stage 0, schema, orchestration, or
 `.env` setting was changed.

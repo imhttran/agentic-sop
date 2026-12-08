@@ -1,0 +1,14 @@
+{
+  "id": "fx-java-order",
+  "language": "java",
+  "visible": {
+    "builder": "javac",
+    "source_dirs": ["src/main/java", "src/test/java"],
+    "main": "example.TestMain"
+  },
+  "hidden": {
+    "builder": "javac",
+    "source_dirs": ["src/main/java", "src/test/java"],
+    "main": "example.TestMain"
+  }
+}

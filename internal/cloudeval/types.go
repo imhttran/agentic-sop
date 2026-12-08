@@ -219,6 +219,7 @@ type Manifest struct {
 // Corpus is a verified, loaded corpus.
 type Corpus struct {
 	Root       string
+	Digest     string
 	Manifest   Manifest
 	Fixtures   map[string]Fixture
 	Workloads  map[string]Workload
@@ -345,20 +346,27 @@ type Record struct {
 	// FailureClass distinguishes a pre-dispatch configuration failure from a
 	// provider availability failure, a model execution failure, an acceptance
 	// failure, or success. It is set only from measured evidence.
+	// CorpusDigest attributes the record to the frozen corpus revision.
+	CorpusDigest string `json:"corpus_sha256,omitempty"`
 	FailureClass string `json:"failure_class,omitempty"`
 	// ZeroDispatch is true only when the harness established that no provider
 	// request was dispatched (a pre-dispatch configuration failure). An absent
 	// usage report alone never sets it.
 	ZeroDispatch bool `json:"zero_dispatch,omitempty"`
 	// ChildExit and ChildOutput preserve Lane A child diagnostics.
-	ChildExit          int    `json:"child_exit,omitempty"`
-	ChildOutput        string `json:"child_output,omitempty"`
-	RequestsRefused    int    `json:"requests_refused"`
-	Retries            int    `json:"retries"`
-	FallbackActivated  bool   `json:"fallback_activated"`
-	ToolCallsAttempted int    `json:"tool_calls_attempted"`
-	ToolCallsOK        int    `json:"tool_calls_ok"`
-	ToolLoopIterations int    `json:"tool_loop_iterations"`
+	ChildExit   int    `json:"child_exit,omitempty"`
+	ChildOutput string `json:"child_output,omitempty"`
+	// Upper bounds for an unavailable usage report. They are conservative
+	// accounting bounds, never a claim of measured consumption.
+	InputTokenUpperBound  int     `json:"input_token_upper_bound,omitempty"`
+	OutputTokenUpperBound int     `json:"output_token_upper_bound,omitempty"`
+	CostUpperBoundUSD     float64 `json:"cost_upper_bound_usd,omitempty"`
+	RequestsRefused       int     `json:"requests_refused"`
+	Retries               int     `json:"retries"`
+	FallbackActivated     bool    `json:"fallback_activated"`
+	ToolCallsAttempted    int     `json:"tool_calls_attempted"`
+	ToolCallsOK           int     `json:"tool_calls_ok"`
+	ToolLoopIterations    int     `json:"tool_loop_iterations"`
 
 	StructuredOutputValid bool `json:"structured_output_valid"`
 	InputTokens           int  `json:"input_tokens"`

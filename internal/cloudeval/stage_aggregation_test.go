@@ -101,6 +101,31 @@ func TestMissingUsageWithDispatchIsNotZero(t *testing.T) {
 	if rec.Acceptance != StatusError {
 		t.Fatalf("acceptance = %s, want ERROR for unavailable usage", rec.Acceptance)
 	}
+	w := c.Workloads["SMK-IMP-01"]
+	if rec.CorpusDigest != c.Digest {
+		t.Fatalf("corpus digest = %q, want %q", rec.CorpusDigest, c.Digest)
+	}
+	if rec.InputTokenUpperBound != w.Limits.InputTokens || rec.OutputTokenUpperBound != w.Limits.OutputTokens {
+		t.Fatalf("upper bounds = %d/%d, want %d/%d", rec.InputTokenUpperBound, rec.OutputTokenUpperBound, w.Limits.InputTokens, w.Limits.OutputTokens)
+	}
+	if rec.CostUpperBoundUSD <= 0 {
+		t.Fatalf("cost upper bound = %f, want a positive bound", rec.CostUpperBoundUSD)
+	}
+}
+
+func TestRunnerSelectsExactWorkload(t *testing.T) {
+	c := testCorpus(t)
+	w := c.Workloads["SMK-REV-01"]
+	ref := c.References[w.ID]
+	r := newTestRunner(t, c, scriptedGen{model: "gpt-oss:120b-cloud", fn: canned(correctJSON(t, w, ref))}, stageBudget(t, StageSmoke))
+	r.WorkloadIDs = []string{"SMK-REV-01"}
+	metrics, records, err := r.RunStage(context.Background(), StageSmoke)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if metrics.Attempted != 1 || len(records) != 1 || records[0].WorkloadID != "SMK-REV-01" {
+		t.Fatalf("selection ran %+v, want only SMK-REV-01", records)
+	}
 }
 
 func TestBudgetRefusalRecordedAsBudget(t *testing.T) {

@@ -1,0 +1,6 @@
+{
+  "id": "fx-py-async-defects",
+  "language": "python",
+  "visible": {"argv": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]},
+  "hidden": {"argv": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]}
+}

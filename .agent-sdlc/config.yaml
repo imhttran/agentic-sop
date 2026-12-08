@@ -106,6 +106,9 @@ security:
     # test data (two Rust crates intentionally ship no Cargo.lock), not shipped
     # dependency surface; scanning them would only reproduce fixture data.
     - evals/cloud-model/fixtures
+    # Revision 2 carries the same reviewed fixture data with a revised D1 request
+    # allowance; it is not shipped dependency surface.
+    - evals/cloud-model-v2/fixtures
   adapters:
     - id: gitleaks
       category: secrets
