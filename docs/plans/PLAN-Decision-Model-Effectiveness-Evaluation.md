@@ -13,6 +13,18 @@ local Bespoke-Nimble-9B backup, behind SEAM-004) measurably improves on SOP's
 deterministic-only failure classification — measured on decision quality, safety,
 latency, and operational cost, not on "the integration works".
 
+## Specialized decision-adapter evaluation track (separate)
+
+This completed evaluation covers the advisory failure-disposition configuration. A
+separate, operator-authorized track evaluates concrete served decision models
+through the decision-adapter abstraction on frozen labelled corpora, with
+`clef-4bit` as the primary baseline and `pplx-decider-flash` as the fallback
+baseline: [PLAN-DECISION-ADAPTER-EVALUATION.md](PLAN-DECISION-ADAPTER-EVALUATION.md).
+Its results are reported separately from these DME results and from the
+general-purpose cloud-model evaluation (MAOP-005), and they do not revise the
+conclusions below. The track is **prepared, not authorized**
+([bounded authorization packet](DECISION-ADAPTER-EVALUATION-AUTHORIZATION-PACKET.md)).
+
 ## Project
 
 agentic-sop (with `sop-decision-adapters` as the adapter under evaluation).
