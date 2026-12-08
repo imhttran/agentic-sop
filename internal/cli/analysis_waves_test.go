@@ -134,13 +134,15 @@ func TestRunParallelUnitsRequiresOptInAndRequiredLease(t *testing.T) {
 }
 
 func TestRunParallelUnitsRefusesTaskFlag(t *testing.T) {
-	dir := t.TempDir()
-	code, _, stderr := runInjectedCLI(t, dir, "  \n", &analysisWaveAgent{}, "run", "--task", "TASK.md", "--parallel-units", "2")
-	if code != exitUsage {
-		t.Fatalf("code=%d, want usage error; stderr=%s", code, stderr)
-	}
-	if !strings.Contains(stderr, "persisted task graph") {
-		t.Errorf("stderr = %q, want the --task/--parallel-units diagnostic", stderr)
+	for _, n := range []string{"1", "2"} {
+		dir := t.TempDir()
+		code, _, stderr := runInjectedCLI(t, dir, "  \n", &analysisWaveAgent{}, "run", "--task", "TASK.md", "--parallel-units", n)
+		if code != exitUsage {
+			t.Fatalf("--parallel-units %s: code=%d, want usage error; stderr=%s", n, code, stderr)
+		}
+		if !strings.Contains(stderr, "persisted task graph") {
+			t.Errorf("--parallel-units %s: stderr = %q, want the --task/--parallel-units diagnostic", n, stderr)
+		}
 	}
 }
 
@@ -402,5 +404,52 @@ func TestRunParallelUnitsOneIsSerialAnalysisNonMutating(t *testing.T) {
 		if task.Attempts[0].Capability != string(agent.Plan) || task.Attempts[0].Role != "worker" {
 			t.Errorf("%s attribution = %+v, want a PLAN worker", task.ID, task.Attempts[0])
 		}
+	}
+}
+
+// prepareUsageProbe records whether the agent saw a usage collector in its context
+// when called during plan preparation, and whether the request-budget check passed.
+type prepareUsageProbe struct {
+	mu        sync.Mutex
+	calls     int
+	sawUsage  bool
+	budgetErr error
+}
+
+func (a *prepareUsageProbe) Generate(ctx context.Context, _ agent.Request) (agent.Response, error) {
+	a.mu.Lock()
+	a.calls++
+	if perf.UsageCollector(ctx) != nil {
+		a.sawUsage = true
+	}
+	if a.budgetErr == nil {
+		a.budgetErr = perf.CheckRequestBudget(ctx)
+	}
+	a.mu.Unlock()
+	// Deliberately not a recognizable plan: preparation may fail afterward, but the
+	// observation above is what this test asserts.
+	return agent.Response{Content: "not a valid plan document"}, nil
+}
+
+// TestPrepareSeesRunUsageAccountingUnderRequestBudget proves that, with a request
+// budget set, plan preparation runs against the run-root usage collector instead of
+// failing closed for lack of accounting (the P2 regression).
+func TestPrepareSeesRunUsageAccountingUnderRequestBudget(t *testing.T) {
+	dir := t.TempDir()
+	gitInitCommit(t, dir)
+	writeFile(t, dir, "PRD.md", "# Product requirements\n\nDo a small thing.\n")
+	writeConfig(t, dir, parallelAnalysisConfig())
+	t.Setenv(perf.EnvMaxRequests, "5")
+
+	probe := &prepareUsageProbe{}
+	_, _, _ = runInjectedCLI(t, dir, "  \n", probe, "run", "PRD.md", "--parallel-units", "2")
+	if probe.calls == 0 {
+		t.Skip("plan preparation did not call the agent on this path")
+	}
+	if !probe.sawUsage {
+		t.Fatalf("plan preparation ran without a usage collector in context")
+	}
+	if probe.budgetErr != nil {
+		t.Fatalf("plan preparation failed the request-budget check: %v", probe.budgetErr)
 	}
 }

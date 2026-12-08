@@ -102,6 +102,14 @@ func WithUsage(ctx context.Context, u *Usage) context.Context {
 	return context.WithValue(ctx, usageKey{}, u)
 }
 
+// UsageCollector returns the usage collector carried by ctx, or nil. It lets a
+// caller reuse the run-root collector so a budget spans plan preparation and
+// execution instead of starting fresh at each stage.
+func UsageCollector(ctx context.Context) *Usage {
+	u, _ := ctx.Value(usageKey{}).(*Usage)
+	return u
+}
+
 // AddUsage records one model call on the Usage carried by ctx, if any. It treats
 // the call as having reported usage; use AddUsageWithReport when the server may
 // omit it.

@@ -175,6 +175,11 @@ func runGraph(planArg string, maxTasks, parallelUnits int, stdout, stderr io.Wri
 
 	ctx, stop := executionContext()
 	defer stop()
+	// One run-root usage collector spans plan preparation and execution, so a
+	// request/token budget set for the run covers preparing the plan and every
+	// task, and preparation never fails closed for lack of accounting.
+	runUsage := &perf.Usage{}
+	ctx = perf.WithUsage(ctx, runUsage)
 	prepared, err := planflow.Prepare(ctx, planflow.Options{
 		Dir:        dir,
 		PlanSource: planSource,

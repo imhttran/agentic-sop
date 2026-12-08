@@ -43,6 +43,13 @@ usage before each request, so one request can overshoot).
 - **Partial evidence on exhaustion:** a budget refusal returns an error; the analysis
   path's deferred writer still persists `metrics.json` + `trace.json`, so partial run
   evidence is preserved.
+- **Run-root spans preparation and execution:** one usage collector is created before
+  `planflow.Prepare` and shared through execution, so a request/token budget covers
+  preparing the plan (e.g. PRD generation) and every task, and preparation never fails
+  closed for lack of accounting. Per-task collectors are children of that root, so
+  attribution is preserved while the root enforces the run budget.
+- **`--task` guard:** `sop run --task ... --parallel-units N` is refused for every
+  positive N, so an analysis request can never fall through to implementation work.
 
 ## 3. Baseline-equivalence remediation
 

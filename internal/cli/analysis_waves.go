@@ -88,7 +88,13 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 	runStart := time.Now().UTC()
 	run := perf.NewRun(runStart)
 	runID := analysisRunID(planID)
-	runUsage := &perf.Usage{}
+	// Reuse the run-root collector attached by runGraph so plan preparation and
+	// the analysis waves share one request/token allowance; fall back to a fresh
+	// root when invoked without one (for example from a test).
+	runUsage := perf.UsageCollector(ctx)
+	if runUsage == nil {
+		runUsage = &perf.Usage{}
+	}
 	var traceEvents []runtrace.OrchestrationEvent
 	var runFailed bool
 	lastFailure := ""
