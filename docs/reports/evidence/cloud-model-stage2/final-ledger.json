@@ -1,0 +1,61 @@
+{
+  "schema": "cloud-eval-final-ledger/1",
+  "stage1": {
+    "attempts": 27,
+    "requests": 171,
+    "known_input_tokens": 399574,
+    "known_output_tokens": 91302,
+    "input_token_upper_bound": 649574,
+    "output_token_upper_bound": 181302,
+    "estimated_cost_upper_bound_usd": 0.46032840500000005,
+    "wall_clock_ms": 543853,
+    "additive_corrections": 3
+  },
+  "stage2": {
+    "attempts": 84,
+    "accepted": 37,
+    "requests": 329,
+    "input_tokens": 710168,
+    "output_tokens": 178200,
+    "total_tokens": 888368,
+    "estimated_cost_usd": 0.492924,
+    "wall_clock_ms": 955890,
+    "usage_unavailable_records": 0,
+    "zero_dispatch_records": 0
+  },
+  "cumulative": {
+    "attempts": 111,
+    "requests": 500,
+    "input_token_upper_bound": 1359742,
+    "output_token_upper_bound": 359502,
+    "total_token_upper_bound": 1719244,
+    "estimated_cost_upper_bound_usd": 0.953252405,
+    "wall_clock_ms": 1499743
+  },
+  "ceilings": {
+    "stage1": {
+      "attempts": 27,
+      "requests": 275,
+      "total_tokens": 2200000,
+      "cost_usd": 1.1,
+      "wall_clock_ms": 19800000
+    },
+    "stage2": {
+      "attempts": 84,
+      "requests": 540,
+      "input_tokens": 6240000,
+      "output_tokens": 1176000,
+      "total_tokens": 7416000,
+      "cost_usd": 3.87,
+      "wall_clock_ms": 66240000
+    },
+    "stage3": {
+      "status": "unauthorized"
+    }
+  },
+  "notes": [
+    "Stage 1 values are conservative upper bounds; Stage 2 values are measured (no unavailable usage).",
+    "Stage 1 consumption was not seeded into the Stage 2 enforcer; the cumulative ledger is reported for campaign accounting only.",
+    "No resource ceiling was exceeded."
+  ]
+}

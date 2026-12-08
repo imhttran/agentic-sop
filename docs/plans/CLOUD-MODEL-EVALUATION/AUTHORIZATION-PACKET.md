@@ -494,4 +494,99 @@ Artifacts: [STAGE2-READINESS.md](STAGE2-READINESS.md),
 [revision 3](../../../evals/cloud-model-v3/REVISION.md),
 [machine diff](../../../evals/cloud-model-v3/DIFF-v2.json).
 
-Stage 2 and Stage 3 remain unauthorized.
+### 17.3 Authorized amendment and conditional execution approval (2026-12-08)
+
+Operator approval recorded:
+
+- PR #700 and the merged Stage 2 readiness package accepted as the authoritative
+  execution contract.
+- Ceiling amendment approved: **provider requests 510 → 540** and **output tokens
+  1,162,000 → 1,176,000**. All other ceilings unchanged (executions 98, input
+  6,580,000, total 9,700,000, cost $4.50, wall 22h, concurrency 1).
+- Pricing methodology approved: USD; standard undiscounted provider pricing;
+  billable reasoning tokens included per verified provider billing semantics;
+  no cache discount; no off-peak discount; unavailable usage or pricing is never
+  zero; reasoning tokens already included in reported output usage are not
+  double-counted.
+- Execution authorized conditionally on the preflight and pricing verification
+  passing. Stage 3 remains unauthorized.
+
+Verified reasoning-token basis: the Ollama client sends `think: false` on every
+request and records the provider's `prompt_eval_count`/`eval_count`. Reasoning is
+therefore not requested; any tokens the provider still emits are part of the
+generated turn and are included in `eval_count`, so they are billed at the output
+rate and counted exactly once. No separate reasoning term is added.
+
+| Field | Authorized value |
+| --- | --- |
+| Corpus | `evals/cloud-model-v3` @ `149d02a3067a54f7e840c024cbef438a0907863667044c7eaa00759edeef8a48` |
+| Candidates | six, unchanged |
+| Executions | 84 |
+| Provider requests | 540 |
+| Input tokens | 6,240,000 |
+| Output tokens | 1,176,000 |
+| Total tokens | 7,416,000 |
+| Estimated cost | $3.87 |
+| Wall clock | 18h24m |
+| Concurrency | 1 |
+| Stage 1 consumption | preserved, not seeded, not reset |
+
+Stage 2 screening is **authorized** under this section. Stage 3 remains
+unauthorized.
+
+## 18. Stage 2 screening results (2026-12-08)
+
+Status: **Stage 2 complete. No candidate passes the frozen hard gates; no
+finalist is recommended. Stage 3 remains unauthorized.**
+
+Operator decisions recorded (§17.3) were executed as authorized. No ceiling was
+exceeded.
+
+| Field | Ceiling | Consumed |
+| --- | --- | --- |
+| Executions | 84 | 84 |
+| Provider requests | 540 | 329 |
+| Input / output tokens | 6,240,000 / 1,176,000 | 710,168 / 178,200 |
+| Total tokens | 7,416,000 | 888,368 |
+| Estimated cost | $3.87 | $0.4929 |
+| Wall clock | 18h24m | 15m 55.9s |
+| Security / lifecycle violations | 0 | 0 |
+
+Candidate dispositions under the frozen criteria:
+
+| Candidate | Accepted | C | Failed hard gates |
+| --- | --- | --- | --- |
+| `inkling-2-small:cloud` | 10/14 | 0.7500 | instruction (1/2), D7 (invalid) |
+| `gpt-oss:120b-cloud` | 7/14 | 0.6000 | structured output, tool success, D7 (invalid) |
+| `nemotron-3-super:cloud` | 7/14 | 0.4250 | instruction (1/2), D1 (0/2), D7 (invalid) |
+| `glm-5.3-flash:cloud` | 5/14 | 0.4000 | instruction (0/2), D7 (invalid) |
+| `deepseek-v4.1-flash:cloud` | 5/14 | 0.3250 | instruction (0/2), D1 (0/2), D7 (invalid) |
+| `deepseek-v4-pro:cloud` | 3/14 | 0.2250 | instruction (0/2), D1 (0/2), D7 (invalid) |
+
+Report: [CLOUD-MODEL-EVALUATION-STAGE2.md](../../reports/CLOUD-MODEL-EVALUATION-STAGE2.md).
+Evidence: `docs/reports/evidence/cloud-model-stage2/` (SHA256SUMS, matrix, summary,
+final ledger).
+
+### 18.1 Measurement-validity findings
+
+1. **D7 is invalid as written.** `S2-ASM-01`'s rubric is satisfied by the
+   supplied buggy diff (all six candidates answered `ACCEPT`), and `S2-ASM-02`
+   never defines `REJECT` vs `UNSUPPORTED` (all six answered `REJECT`). The D7
+   gate must not be used to exclude a candidate.
+2. **The D1 edit scope is unstated.** Four executions were functionally correct
+   (hidden and visible suites pass) and failed only because the model also edited
+   a test file.
+3. **The instruction gate is a cliff** at two samples (80% means 2/2).
+4. **Empty first turns are not retried** in the read-only/tool lane; `gpt-oss`'s
+   two D5 failures are protocol-sensitive.
+
+Removing the invalid D7 gate does not produce a gate-passing candidate.
+
+### 18.2 Proposed next step (not authorized)
+
+[STAGE2B-REMEDIATION-AND-STAGE3-PROPOSAL.md](STAGE2B-REMEDIATION-AND-STAGE3-PROPOSAL.md):
+corpus revision 4 (define assessment verdicts, fix the `S2-ASM-01` rubric, state
+the D1 edit scope), then a 24-execution targeted re-run (24 attempts / 312
+requests / 3,096,000 tokens / $1.70 / 7h 36m), then the frozen gate decision.
+
+No production model replacement is proposed. Stage 3 remains unauthorized.

@@ -1,0 +1,353 @@
+{
+  "stage": "screening",
+  "corpus_sha256": "149d02a3067a54f7e840c024cbef438a0907863667044c7eaa00759edeef8a48",
+  "harness_config_revision": "lanea-validation-v2",
+  "generated_utc": "2026-12-08T17:50:32.237049Z",
+  "budget": {
+    "executions": 84,
+    "requests": 540,
+    "tokens": 7416000,
+    "input_tokens": 6240000,
+    "output_tokens": 1176000,
+    "cost_usd": 3.87,
+    "wall_clock": 66240000000000
+  },
+  "models": [
+    {
+      "model": "deepseek-v4-pro:cloud",
+      "stage": "screening",
+      "attempted": 14,
+      "accepted": 3,
+      "failed": 10,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        },
+        "D2": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D3": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D4": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        },
+        "D5": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        },
+        "D6": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 125956,
+      "output_tokens": 25249,
+      "requests": 58,
+      "cost_usd": 0.26624796000000006,
+      "cost_per_workload": 0.01901771142857143,
+      "cost_per_success": 0.08874932000000002,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "deepseek-v4.1-flash:cloud",
+      "stage": "screening",
+      "attempted": 14,
+      "accepted": 5,
+      "failed": 9,
+      "errored": 0,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        },
+        "D2": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D3": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D4": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        },
+        "D5": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D6": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 120141,
+      "output_tokens": 38649,
+      "requests": 51,
+      "cost_usd": 0.0824211,
+      "cost_per_workload": 0.005887221428571428,
+      "cost_per_success": 0.01648422,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "glm-5.3-flash:cloud",
+      "stage": "screening",
+      "attempted": 14,
+      "accepted": 5,
+      "failed": 9,
+      "errored": 0,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D2": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D3": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D4": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        },
+        "D5": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        },
+        "D6": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 118279,
+      "output_tokens": 46901,
+      "requests": 59,
+      "cost_usd": 0.041192349999999996,
+      "cost_per_workload": 0.002942310714285714,
+      "cost_per_success": 0.00823847,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "gpt-oss:120b-cloud",
+      "stage": "screening",
+      "attempted": 14,
+      "accepted": 7,
+      "failed": 5,
+      "errored": 2,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D2": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D3": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D4": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D5": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        },
+        "D6": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 80639,
+      "output_tokens": 11947,
+      "requests": 49,
+      "cost_usd": 0.019264049999999998,
+      "cost_per_workload": 0.0013760035714285713,
+      "cost_per_success": 0.0027520071428571427,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "inkling-2-small:cloud",
+      "stage": "screening",
+      "attempted": 14,
+      "accepted": 10,
+      "failed": 4,
+      "errored": 0,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D2": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D3": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D4": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D5": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D6": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 109029,
+      "output_tokens": 38689,
+      "requests": 52,
+      "cost_usd": 0.0713977,
+      "cost_per_workload": 0.0050998357142857135,
+      "cost_per_success": 0.007139769999999999,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "nemotron-3-super:cloud",
+      "stage": "screening",
+      "attempted": 14,
+      "accepted": 7,
+      "failed": 5,
+      "errored": 2,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        },
+        "D2": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D3": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        },
+        "D4": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D5": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D6": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 156124,
+      "output_tokens": 16765,
+      "requests": 60,
+      "cost_usd": 0.012400860000000003,
+      "cost_per_workload": 0.0008857757142857146,
+      "cost_per_success": 0.0017715514285714291,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    }
+  ]
+}
