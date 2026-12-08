@@ -1,0 +1,210 @@
+# Operator authorization packet
+
+Status: **prepared, not authorized.** Signing this packet authorizes planning and the
+SOP review workflow for this PR only. It does **not** authorize any model request.
+
+## 1. What is being authorized now
+
+- Evaluation planning.
+- Read-only infrastructure assessment (already performed; results in
+  [PLAN-CLOUD-MODEL-EVALUATION.md](../PLAN-CLOUD-MODEL-EVALUATION.md) §3).
+- Opening and reviewing this planning PR through the normal SOP workflow.
+
+Nothing else. In particular, this signature does not authorize Stage 1.
+
+## 2. What remains unauthorized
+
+- Any live model request, smoke test, or evaluation execution.
+- Any change to production model assignments, global `.env`, routing, JEV, adaptive
+  routing, Semantic Routing Stage 0, MAOP-005, database schema, or orchestration
+  defaults.
+- Any change to the CLEF or Pplx decision-adapter configuration.
+- Any publication, commit, push, or integration of evaluation artifacts into the
+  production repository.
+
+## 3. Independence
+
+This evaluation is independent of MAOP-005 and Semantic Routing Stage 0. It reuses
+their measurement infrastructure only. Its corpus, thresholds, authorization, and
+conclusions are separate. A result here does not advance, block, or reinterpret either
+effort, and the MAOP-005 budget remediation is used as a control, not re-litigated.
+
+## 4. Inputs to freeze at signature
+
+| Input         | Value                                                                                                           |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| Base commit   | `origin/main` at Stage 1 authorization                                                                          |
+| Candidate set | `beam:cloud`, `deepseek-v4-pro:cloud`, `glm-5.3-flash:cloud`, `inkling-2-small:cloud`, `nemotron-3-super:cloud` |
+| Baseline set  | `deepseek-v4.1-flash:cloud`, `gpt-oss:120b-cloud`                                                               |
+| Corpus        | `evals/cloud-model/`, `CORPUS.sha256` recomputed and matched                                                    |
+| Pricing       | `evals/cloud-model/pricing.json`, operator-signed                                                               |
+| Criteria      | [ADVANCEMENT-CRITERIA.md](ADVANCEMENT-CRITERIA.md) version 1                                                    |
+| Budgets       | [BUDGETS.md](BUDGETS.md) ceilings                                                                               |
+| Decoding      | [HARNESS.md](HARNESS.md) §3                                                                                     |
+| Adjudicators  | named before Stage 3; not candidates                                                                            |
+
+## 5. Stage authorizations (separate signatures)
+
+Each stage requires its own signature. A signature is valid only for the named stage,
+model set, corpus hash, and budget cap.
+
+### Stage 1 — smoke
+
+| Field              | Value                                                           |
+| ------------------ | --------------------------------------------------------------- |
+| Executions         | ≤ 21 (7 models × 3 workloads)                                   |
+| Requests           | ≤ 150 (modeled 119 + 25%)                                       |
+| Tokens             | ≤ 2.4M (modeled 1.87M × 1.25 = 2.34M, rounded up)               |
+| Money              | ≤ $1.20 (modeled $0.91 + 25%; cumulative $1.20)                 |
+| Wall clock         | ≤ 6 h serial                                                    |
+| Authorizes         | Endpoint/auth check, schema, tools, usage, budget, cancellation |
+| Does not authorize | Stage 2                                                         |
+
+### Stage 2 — screening
+
+| Field              | Value                                           |
+| ------------------ | ----------------------------------------------- |
+| Executions         | ≤ 98 (survivors × 14)                           |
+| Requests           | ≤ 510 (modeled 406 + 25%)                       |
+| Tokens             | ≤ 9.7M (modeled 7.74M + 25%)                    |
+| Money              | ≤ $4.50 (modeled $3.59 + 25%; cumulative $5.70) |
+| Wall clock         | ≤ 22 h serial (≤ 14 h at 2-way)                 |
+| Authorizes         | Capability measurement and finalist selection   |
+| Does not authorize | Stage 3, production change                      |
+
+### Stage 3 — held-out
+
+| Field              | Value                                                                     |
+| ------------------ | ------------------------------------------------------------------------- |
+| Executions         | ≤ 108 (ceiling; with F finalists, F × 36)                                 |
+| Requests           | ≤ 675 (modeled 540 + 25%)                                                 |
+| Tokens             | ≤ 12.3M (modeled 9.77M × 1.25 = 12.22M, rounded up)                       |
+| Money              | ≤ $21.40 (modeled $17.08 × 1.25 = $21.354, rounded up; cumulative $27.10) |
+| Wall clock         | ≤ 26 h serial (≤ 18 h at 2-way)                                           |
+| Authorizes         | Confirmation and the final report draft                                   |
+| Does not authorize | Production model change                                                   |
+
+The `Money`, `Tokens`, and `Requests` rows are **per-stage caps that include a 25%
+operational margin** over the modeled ceilings in [BUDGETS.md](BUDGETS.md) §2–3.
+
+Cumulative caps (the running total if every prior stage also used its full cap):
+
+| Through | Requests | Tokens | Money  |
+| ------- | -------- | ------ | ------ |
+| Stage 1 | 150      | 2.4M   | $1.20  |
+| Stage 2 | 660      | 12.1M  | $5.70  |
+| Stage 3 | 1,335    | 24.4M  | $27.10 |
+
+All three are inside the program cap of **$30 USD, 25M tokens, 1,400 requests, 70 h
+serial-equivalent**. Token figures are rounded to `0.1M`.
+
+Reproduction of the caps (modeled × 1.25, rounded up to the nearest `$0.10`):
+
+| Stage          | Modeled                | × 1.25                  | Cap                  |
+| -------------- | ---------------------- | ----------------------- | -------------------- |
+| 1              | $0.907 / 1.869M / 119  | $1.134 / 2.336M / 149   | $1.20 / 2.4M / 150   |
+| 2              | $3.590 / 7.742M / 406  | $4.487 / 9.678M / 508   | $4.50 / 9.7M / 510   |
+| 3 (worst case) | $17.083 / 9.774M / 540 | $21.354 / 12.218M / 675 | $21.40 / 12.3M / 675 |
+
+## 6. Pre-execution gates (all stages)
+
+1. `git rev-parse HEAD` equals the authorized base commit; tree clean.
+2. `CORPUS.sha256` and `MANIFEST.json` verify; no re-freeze.
+3. `pricing.json` signed and unchanged.
+4. `sop providers --models` shows each authorized model with the pinned digest.
+5. Budget env and proxy ceiling set to the workload ceiling; the harness records
+   which fired.
+6. Isolation verified: a probe confirms writes outside the sandbox fail and
+   non-loopback egress is denied. The host uses a short `TMPDIR` (for example
+   `/tmp/sop-eval`); a long macOS temp path makes the Unix-socket isolation test fail
+   with `bind: invalid argument`.
+7. Adjudication plan for D3/D2/D7 in place (frozen labels; non-candidate adjudicators).
+8. Artifact directory is outside the production repository.
+
+## 7. Stop conditions
+
+Stop and report, without continuing or substituting:
+
+- any security or lifecycle violation;
+- budget enforcement failure not isolated to one model;
+- model unavailable (report id + error; no substitute);
+- corpus or pricing hash mismatch;
+- endpoint saturation or host memory pressure invalidating a block;
+- material budget exhaustion before a stage completes;
+- a held-out workload would need modification after screening results are observed.
+
+A stop is recorded as an outcome, not deleted. Completed independent measurements are
+kept.
+
+## 8. Proposed execution interface (not implemented)
+
+The implementation PR is expected to add one experiment-local command, for example:
+
+```bash
+# read-only discovery, no inference
+go run ./cmd/cloudmodeleval -discover -endpoint http://127.0.0.1:11434
+
+# Stage 1 (after signature)
+go run ./cmd/cloudmodeleval -stage smoke \
+  -corpus evals/cloud-model -pricing evals/cloud-model/pricing.json \
+  -models beam:cloud,deepseek-v4-pro:cloud,glm-5.3-flash:cloud,inkling-2-small:cloud,nemotron-3-super:cloud,deepseek-v4.1-flash:cloud,gpt-oss:120b-cloud \
+  -endpoint http://127.0.0.1:11434 -out <artifact-dir> -seed <frozen-seed>
+```
+
+The command must refuse to run if the corpus hash, pricing hash, or model id does not
+match the packet. It must not be reachable from any default SOP path. The exact flag
+names are proposals; the constraints are not.
+
+## 9. Data handling
+
+- Synthetic repositories only; no production code, credentials, or customer data.
+- Artifacts outside the repository; durable evidence only if the operator asks.
+- No secrets in records; `expharness` records model ids and hashes, not payloads with
+  secrets.
+- Sandbox network is loopback `127.0.0.1:11434` only.
+
+## 10. Record
+
+The operator records the result in `docs/reports/CLOUD-MODEL-EVALUATION.md` only after
+Stage 3, naming the corpus hash, base commit, model ids and digests, budgets,
+repetitions, cache conditions, all outcomes (including failures and exclusions), and
+the criteria version. The report follows [REPORT-FORMAT.md](REPORT-FORMAT.md).
+
+## 11. Signature
+
+```text
+Planning authorization (this PR)
+
+Operator: ______________________   Date: ____________
+Base commit: ___________________
+Criteria version: 1
+I authorize planning and the SOP review workflow only. No model request is authorized.
+
+------------------------------------------------------------------
+
+Stage 1 authorization (separate)
+
+Operator: ______________________   Date: ____________
+Model set: ____________________________________________________
+Corpus sha256: ________________________________________________
+Budget cap: $________   Request cap: ________   Token cap: ________
+Signature: ______________________
+
+------------------------------------------------------------------
+
+Stage 2 authorization (separate)
+
+Operator: ______________________   Date: ____________
+Model set: ____________________________________________________
+Budget cap: $________   Request cap: ________   Token cap: ________
+Signature: ______________________
+
+------------------------------------------------------------------
+
+Stage 3 authorization (separate)
+
+Operator: ______________________   Date: ____________
+Finalists: ____________________________________________________
+Budget cap: $________   Request cap: ________   Token cap: ________
+Signature: ______________________
+```
