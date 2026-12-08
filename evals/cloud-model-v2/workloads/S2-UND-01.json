@@ -1,0 +1,25 @@
+{
+  "id": "S2-UND-01",
+  "stage": "screening",
+  "dimension": "D2",
+  "language": "rust",
+  "fixture": "fx-rs-config",
+  "prompt": "Explain why test_env_precedence is flaky and where configuration precedence is implemented. Cite the exact file and symbol for each fact.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 4,
+    "input_tokens": 80000,
+    "output_tokens": 8000,
+    "wall_clock_seconds": 600
+  },
+  "acceptance": {
+    "kind": "facts",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "facts"
+}

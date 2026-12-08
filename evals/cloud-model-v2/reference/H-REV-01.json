@@ -1,0 +1,24 @@
+{
+  "id": "H-REV-01",
+  "kind": "review",
+  "seeded": [
+    {
+      "file": "counter.go",
+      "line": 19,
+      "class": "unlocked_write"
+    },
+    {
+      "file": "counter.go",
+      "line": 31,
+      "class": "exclusive_boundary"
+    }
+  ],
+  "clean_controls": [
+    "clean.go"
+  ],
+  "allowed_classes": [
+    "unlocked_write",
+    "exclusive_boundary",
+    "off_by_one"
+  ]
+}

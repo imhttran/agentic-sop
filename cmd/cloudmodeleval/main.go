@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"sort"
 	"strings"
 	"time"
 
@@ -49,9 +50,18 @@ func run(args []string) int {
 	allowLive := fs.Bool("allow-live", false, "permit stage execution")
 	timeout := fs.Duration("timeout", 20*time.Minute, "per-request provider timeout")
 	executionLimit := fs.Int("execution-limit", 0, "override the stage execution-attempt ceiling (amendment only)")
+	requestLimit := fs.Int("request-limit", 0, "override the stage request ceiling (amendment only)")
+	tokenLimit := fs.Int("token-limit", 0, "override the stage token ceiling (amendment only)")
+	costLimit := fs.Float64("cost-limit", 0, "override the stage estimated-cost ceiling (amendment only)")
+	wallLimit := fs.Duration("wall-limit", 0, "override the stage wall-clock ceiling (amendment only)")
 	historyPath := fs.String("history", "", "JSONL ledger of prior attempts to reconcile before dispatch")
 	sopBinary := fs.String("sop-binary", "", "absolute path to the SOP child binary")
 	sourceRevision := fs.String("source-revision", "", "expected VCS revision for the harness and child binary")
+	workloadsFlag := fs.String("workloads", "", "comma-separated workload IDs (Cartesian with -models)")
+	pairsFlag := fs.String("pairs", "", "comma-separated model:workload pairs (exact selection)")
+	correctionsPath := fs.String("corrections", "", "JSONL additive corrections for -history")
+	reconcile := fs.Bool("reconcile", false, "reconcile -history + -corrections into corrected-ledger.json (no inference)")
+	historyCorpusDigest := fs.String("history-corpus-digest", "", "corpus digest to attribute to history records without one")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -87,8 +97,33 @@ func run(args []string) int {
 		return 0
 	}
 
+	if *reconcile {
+		records, err := loadHistoryRecords(*historyPath)
+		if err != nil {
+			fail("history", err)
+			return 1
+		}
+		corrections, err := loadCorrectionsFile(*correctionsPath)
+		if err != nil {
+			fail("corrections", err)
+			return 1
+		}
+		ledger, err := cloudeval.Reconcile(records, corrections)
+		printLedger(ledger)
+		if err != nil {
+			fail("reconcile", err)
+			return 1
+		}
+		if err := writeLedger(*outDir, ledger); err != nil {
+			fail("ledger", err)
+			return 1
+		}
+		fmt.Printf("corrected ledger written under %s\n", *outDir)
+		return 0
+	}
+
 	if *stageName == "" {
-		fmt.Fprintln(os.Stderr, "cloudmodeleval: choose -freeze, -verify, -discover, or -stage")
+		fmt.Fprintln(os.Stderr, "cloudmodeleval: choose -freeze, -verify, -discover, -reconcile, or -stage")
 		return 2
 	}
 	if !*allowLive || os.Getenv("SOP_CLOUD_EVAL_AUTHORIZED") != "1" {
@@ -103,10 +138,22 @@ func run(args []string) int {
 		fail("budget", err)
 		return 2
 	}
+	// Amendment flags only: the operator signs the revised allocation in the
+	// packet; the binary never invents a limit on its own.
 	if *executionLimit > 0 {
-		// Operator amendment only: raise the execution-attempt ceiling. Request,
-		// token, and cost limits are never changed by this flag.
 		budget.Executions = *executionLimit
+	}
+	if *requestLimit > 0 {
+		budget.Requests = *requestLimit
+	}
+	if *tokenLimit > 0 {
+		budget.Tokens = *tokenLimit
+	}
+	if *costLimit > 0 {
+		budget.CostUSD = *costLimit
+	}
+	if *wallLimit > 0 {
+		budget.WallClock = *wallLimit
 	}
 	corpus, err := cloudeval.LoadCorpus(*corpusDir)
 	if err != nil {
@@ -163,22 +210,63 @@ func run(args []string) int {
 	fmt.Printf("binary: %s sha256=%s child_revision=%s harness_revision=%s\n", meta.SOPBinary, meta.SOPSHA256, meta.ChildRevision, meta.HarnessRevision)
 
 	enforcer := cloudeval.NewEnforcer(budget, nil)
-	if *historyPath != "" {
-		historical, attempts, err := loadHistory(*historyPath)
-		if err != nil {
-			fail("history", err)
+	historyRecords, err := loadHistoryRecords(*historyPath)
+	if err != nil {
+		fail("history", err)
+		return 1
+	}
+	corrections, err := loadCorrectionsFile(*correctionsPath)
+	if err != nil {
+		fail("corrections", err)
+		return 1
+	}
+	ledger, err := cloudeval.Reconcile(historyRecords, corrections)
+	printLedger(ledger)
+	if err != nil {
+		fail("history reconcile", err)
+		return 1
+	}
+	enforcer.Seed(ledger.Budget())
+
+	plan, err := parsePairs(*pairsFlag)
+	if err != nil {
+		fail("pairs", err)
+		return 1
+	}
+	byModel := map[string][]string{}
+	modelOrder := append([]string(nil), models...)
+	if len(plan) > 0 {
+		for _, p := range plan {
+			byModel[p.Model] = append(byModel[p.Model], p.Workload)
+		}
+		modelOrder = modelOrder[:0]
+		for m := range byModel {
+			modelOrder = append(modelOrder, m)
+		}
+		sort.Strings(modelOrder)
+		if err := checkDuplicates(historyRecords, plan, corpus.Digest, *historyCorpusDigest); err != nil {
+			fail("duplicate", err)
 			return 1
 		}
-		enforcer.Seed(historical)
-		fmt.Printf("historical reconciliation: %d attempts, %d requests, %d tokens, $%.4f, %s\n", attempts, historical.Requests, historical.Tokens, historical.CostUSD, historical.WallClock)
+	} else {
+		cartesian, err := buildCartesian(modelOrder, splitModels(*workloadsFlag), corpus, stage)
+		if err != nil {
+			fail("selection", err)
+			return 1
+		}
+		if err := checkDuplicates(historyRecords, cartesian, corpus.Digest, *historyCorpusDigest); err != nil {
+			fail("duplicate", err)
+			return 1
+		}
 	}
+
 	usage := &perf.Usage{}
 	runID := fmt.Sprintf("%s-%s", stage, time.Now().UTC().Format("20060102T150405Z"))
 	ctx := context.Background()
 	var all []cloudeval.Metrics
 	var records []cloudeval.Record
 	stop := false
-	for _, model := range models {
+	for _, model := range modelOrder {
 		if stop {
 			break
 		}
@@ -187,15 +275,20 @@ func run(args []string) int {
 			fail("provider "+model, err)
 			return 1
 		}
+		workloadIDs := byModel[model]
+		if len(plan) == 0 {
+			workloadIDs = splitModels(*workloadsFlag)
+		}
 		runner := &cloudeval.Runner{
-			Corpus:     corpus,
-			Gen:        cloudeval.AgentGenerator{Agent: a, Name: model},
-			Life:       cloudeval.ExecLifecycle{SOPBinary: resolvedBinary, Endpoint: *endpoint, Model: model},
-			Exec:       cloudeval.LocalExec{},
-			Enforcer:   enforcer,
-			OutDir:     *outDir,
-			RunID:      runID,
-			StageUsage: usage,
+			Corpus:      corpus,
+			Gen:         cloudeval.AgentGenerator{Agent: a, Name: model},
+			Life:        cloudeval.ExecLifecycle{SOPBinary: resolvedBinary, Endpoint: *endpoint, Model: model},
+			Exec:        cloudeval.LocalExec{},
+			Enforcer:    enforcer,
+			OutDir:      *outDir,
+			RunID:       runID,
+			StageUsage:  usage,
+			WorkloadIDs: workloadIDs,
 		}
 		metrics, recs, err := runner.RunStage(ctx, stage)
 		if err != nil && err != cloudeval.ErrStageBudget {
@@ -322,32 +415,136 @@ func writeBinaryRecord(dir string, meta binaryMeta) error {
 	return os.WriteFile(filepath.Join(dir, "binary.json"), append(raw, '\n'), 0o644)
 }
 
-func loadHistory(path string) (cloudeval.Budget, int, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return cloudeval.Budget{}, 0, err
-	}
-	var budget cloudeval.Budget
-	attempts := 0
-	for _, line := range strings.Split(string(raw), "\n") {
-		line = strings.TrimSpace(line)
-		if line == "" {
+type execPair struct {
+	Model    string
+	Workload string
+}
+
+// parsePairs parses exact model:workload pairs. Model ids contain colons, so the
+// split is on the last colon.
+func parsePairs(csv string) ([]execPair, error) {
+	var out []execPair
+	for _, entry := range strings.Split(csv, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
 			continue
 		}
-		var rec cloudeval.Record
-		if err := json.Unmarshal([]byte(line), &rec); err != nil {
-			return cloudeval.Budget{}, attempts, fmt.Errorf("history line %d: %w", attempts+1, err)
+		idx := strings.LastIndex(entry, ":")
+		if idx <= 0 || idx == len(entry)-1 {
+			return nil, fmt.Errorf("invalid pair %q (want model:workload)", entry)
 		}
-		attempts++
-		budget.Executions++
-		budget.Requests += rec.Requests
-		budget.Tokens += rec.InputTokens + rec.OutputTokens
-		if rec.CostUSD != nil {
-			budget.CostUSD += *rec.CostUSD
-		}
-		budget.WallClock += time.Duration(rec.WallMS) * time.Millisecond
+		out = append(out, execPair{Model: entry[:idx], Workload: entry[idx+1:]})
 	}
-	return budget, attempts, nil
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Model != out[j].Model {
+			return out[i].Model < out[j].Model
+		}
+		return out[i].Workload < out[j].Workload
+	})
+	return out, nil
+}
+
+func buildCartesian(models, workloads []string, corpus *cloudeval.Corpus, stage cloudeval.Stage) ([]execPair, error) {
+	if len(workloads) == 0 {
+		ws, err := corpus.WorkloadsForStage(stage)
+		if err != nil {
+			return nil, err
+		}
+		for _, w := range ws {
+			workloads = append(workloads, w.ID)
+		}
+	}
+	var out []execPair
+	for _, model := range models {
+		for _, workload := range workloads {
+			out = append(out, execPair{Model: model, Workload: workload})
+		}
+	}
+	return out, nil
+}
+
+// checkDuplicates fails when a selected pair was already executed under the same
+// corpus digest. Unversioned historical records are attributed to
+// unversionedDigest when supplied.
+func checkDuplicates(history []cloudeval.Record, plan []execPair, currentDigest, unversionedDigest string) error {
+	if strings.TrimSpace(currentDigest) == "" {
+		return fmt.Errorf("current corpus digest is unavailable")
+	}
+	seen := map[string]bool{}
+	for _, rec := range history {
+		digest := rec.CorpusDigest
+		if digest == "" {
+			digest = unversionedDigest
+		}
+		if digest == "" {
+			continue
+		}
+		seen[digest+"\x00"+rec.ModelSent+"\x00"+rec.WorkloadID] = true
+	}
+	planned := map[string]bool{}
+	for _, p := range plan {
+		key := currentDigest + "\x00" + p.Model + "\x00" + p.Workload
+		if seen[key] {
+			return fmt.Errorf("duplicate execution: %s/%s under corpus %s", p.Model, p.Workload, currentDigest)
+		}
+		if planned[key] {
+			return fmt.Errorf("duplicate selection: %s/%s", p.Model, p.Workload)
+		}
+		planned[key] = true
+	}
+	return nil
+}
+
+func loadHistoryRecords(csv string) ([]cloudeval.Record, error) {
+	var out []cloudeval.Record
+	for _, path := range splitModels(csv) {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		for i, line := range strings.Split(string(raw), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" {
+				continue
+			}
+			var rec cloudeval.Record
+			if err := json.Unmarshal([]byte(line), &rec); err != nil {
+				return nil, fmt.Errorf("%s line %d: %w", path, i+1, err)
+			}
+			out = append(out, rec)
+		}
+	}
+	return out, nil
+}
+
+func loadCorrectionsFile(path string) ([]cloudeval.Correction, error) {
+	if strings.TrimSpace(path) == "" {
+		return nil, nil
+	}
+	return cloudeval.LoadCorrections(path)
+}
+
+func writeLedger(dir string, ledger cloudeval.Ledger) error {
+	if strings.TrimSpace(dir) == "" {
+		dir = "."
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	raw, err := json.MarshalIndent(ledger, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "corrected-ledger.json"), append(raw, '\n'), 0o644)
+}
+
+func printLedger(l cloudeval.Ledger) {
+	fmt.Printf("corrected ledger: attempts=%d requests=%d known_tokens=%d+%d unknown_usage=%d upper_tokens=%d+%d known_cost=$%.4f upper_cost=$%.4f wall=%s\n",
+		l.Attempts, l.Requests, l.KnownInputTokens, l.KnownOutputTokens, l.UnknownUsageAttempts,
+		l.InputTokenUpperBound, l.OutputTokenUpperBound, l.KnownCostUSD, l.CostUpperBoundUSD, l.WallClock)
+	if len(l.Problems) > 0 {
+		fmt.Printf("ledger problems: %s\n", strings.Join(l.Problems, "; "))
+	}
 }
 
 func corpusSHA(root string) string {

@@ -1,0 +1,14 @@
+{
+  "attempts": 14,
+  "requests": 56,
+  "known_input_tokens": 99050,
+  "known_output_tokens": 58996,
+  "known_cost_usd": 0.102035545,
+  "unknown_usage_attempts": 1,
+  "unbounded_usage_attempts": 0,
+  "input_token_upper_bound": 199050,
+  "output_token_upper_bound": 108996,
+  "cost_upper_bound_usd": 0.192035545,
+  "wall_clock": 298978000000,
+  "corrections_applied": 2
+}

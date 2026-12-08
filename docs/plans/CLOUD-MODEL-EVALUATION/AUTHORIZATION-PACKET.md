@@ -234,3 +234,26 @@ requests, tokens, or cost. It is preserved as a harness configuration failure,
 not a model-quality failure. Historical consumption is not reset. See the
 amendment for the remediation, binary pinning, resume command, and stop
 conditions.
+
+## 13. Stage 1 revision 2 proposal (2026-12-08)
+
+Status: **PROPOSED — not authorized.**
+
+| Field               | Proposed value                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| Corpus              | `evals/cloud-model-v2` @ `69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b`    |
+| Recovery matrix     | 13 executions: 7 D1 under the revised allowance + 6 D3/D5 for nemotron, deepseek-v4.1, gpt-oss |
+| Cumulative attempts | 27 (14 corrected historical + 13)                                                              |
+| Provider requests   | 275 (251 reserved)                                                                             |
+| Tokens              | 2,200,000 (2,064,046 reserved)                                                                 |
+| Estimated cost      | $1.10 ($0.9850 reserved)                                                                       |
+| Wall clock          | 5h 30m (4h 41m reserved)                                                                       |
+| Concurrency         | N=1                                                                                            |
+
+Full proposal, corrected ledger, revision provenance, recovery matrix, and
+signature block: [STAGE1-D1-RECOVERY.md](STAGE1-D1-RECOVERY.md).
+
+Historical corrections: [corrections.jsonl](../../reports/evidence/cloud-model-stage1/corrections.jsonl).
+The original attempts and artifacts are preserved; corrections are additive.
+
+Stage 2 and Stage 3 remain unauthorized.

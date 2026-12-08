@@ -1,0 +1,2 @@
+FAIL: test_total_includes_last_item
+AssertionError: 300 != 400

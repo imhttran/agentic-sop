@@ -293,6 +293,7 @@ func LoadCorpus(root string) (*Corpus, error) {
 	}
 	c := &Corpus{
 		Root:       root,
+		Digest:     readCorpusDigest(root),
 		Manifest:   m,
 		Fixtures:   map[string]Fixture{},
 		Workloads:  map[string]Workload{},
@@ -341,6 +342,14 @@ func LoadCorpus(root string) (*Corpus, error) {
 		return nil, err
 	}
 	return c, nil
+}
+
+func readCorpusDigest(root string) string {
+	raw, err := os.ReadFile(filepath.Join(root, CorpusHashFile))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(raw))
 }
 
 func (c *Corpus) validate() error {

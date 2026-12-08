@@ -1,0 +1,24 @@
+{
+  "id": "H-REV-02",
+  "kind": "review",
+  "seeded": [
+    {
+      "file": "worker.py",
+      "line": 8,
+      "class": "swallowed_exception"
+    },
+    {
+      "file": "worker.py",
+      "line": 22,
+      "class": "unbounded_queue"
+    }
+  ],
+  "clean_controls": [
+    "run_two"
+  ],
+  "allowed_classes": [
+    "swallowed_exception",
+    "unbounded_queue",
+    "unchecked_error"
+  ]
+}

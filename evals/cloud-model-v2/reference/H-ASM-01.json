@@ -1,0 +1,9 @@
+{
+  "id": "H-ASM-01",
+  "kind": "assessment",
+  "verdict": "REJECT",
+  "evidence": [
+    "items[:-1]",
+    "FAIL"
+  ]
+}

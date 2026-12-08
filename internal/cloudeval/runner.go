@@ -249,16 +249,17 @@ func (l ExecLifecycle) Run(ctx context.Context, w Workload, workdir string, gen 
 
 // Runner executes frozen workloads for one model.
 type Runner struct {
-	Corpus     *Corpus
-	Gen        Generator
-	Life       Lifecycle
-	Exec       Exec
-	Enforcer   *Enforcer
-	OutDir     string
-	RunID      string
-	Now        func() time.Time
-	StageUsage *perf.Usage
-	Proxy      ProxyReader
+	Corpus      *Corpus
+	Gen         Generator
+	Life        Lifecycle
+	Exec        Exec
+	Enforcer    *Enforcer
+	OutDir      string
+	RunID       string
+	Now         func() time.Time
+	StageUsage  *perf.Usage
+	Proxy       ProxyReader
+	WorkloadIDs []string
 }
 
 // ProxyReader exposes provider request records when a recording proxy is used.
@@ -272,6 +273,12 @@ func (r *Runner) RunStage(ctx context.Context, stage Stage) (Metrics, []Record, 
 	workloads, err := r.Corpus.WorkloadsForStage(stage)
 	if err != nil {
 		return Metrics{}, nil, err
+	}
+	if len(r.WorkloadIDs) > 0 {
+		workloads, err = selectWorkloads(workloads, r.WorkloadIDs)
+		if err != nil {
+			return Metrics{}, nil, err
+		}
 	}
 	if r.Now == nil {
 		r.Now = time.Now
@@ -300,6 +307,35 @@ func (r *Runner) RunStage(ctx context.Context, stage Stage) (Metrics, []Record, 
 }
 
 // RunWorkload executes one workload and returns its evidence record.
+// selectWorkloads returns the requested workloads in deterministic ID order and
+// fails when a requested ID is not part of the stage split.
+func selectWorkloads(all []Workload, ids []string) ([]Workload, error) {
+	want := map[string]bool{}
+	for _, id := range ids {
+		want[id] = true
+	}
+	var out []Workload
+	seen := map[string]bool{}
+	for _, w := range all {
+		if want[w.ID] {
+			out = append(out, w)
+			seen[w.ID] = true
+		}
+	}
+	var missing []string
+	for id := range want {
+		if !seen[id] {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) > 0 {
+		sort.Strings(missing)
+		return nil, fmt.Errorf("runner: workload(s) not in stage split: %s", strings.Join(missing, ","))
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
+}
+
 func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 	ref, ok := r.Corpus.References[w.ID]
 	if !ok {
@@ -339,6 +375,7 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 		Language: w.Language, ModelRequested: r.Gen.Model(), ModelSent: r.Gen.Model(),
 		Provider: "ollama", StartUTC: start.UTC(),
 		CancellationHonored: true, CostBasis: "uncached_list_price",
+		CorpusDigest: r.Corpus.Digest,
 	}
 	var score Score
 	switch w.Dimension {
@@ -390,6 +427,11 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 		if rec.AcceptanceReason == "" {
 			rec.AcceptanceReason = "lane A usage unavailable"
 		}
+	}
+	if !rec.UsageReported {
+		rec.InputTokenUpperBound = wc.Limits.InputTokens
+		rec.OutputTokenUpperBound = wc.Limits.OutputTokens
+		rec.CostUpperBoundUSD = est.CostUSD
 	}
 	rec.FailureClass = string(classifyFailure(rec, err))
 	if rec.FailureClass == string(FailureConfig) && rec.Requests == 0 && !rec.UsageReported {

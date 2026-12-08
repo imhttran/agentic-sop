@@ -1,0 +1,25 @@
+{
+  "id": "H-PLN-01",
+  "stage": "heldout",
+  "dimension": "D6",
+  "language": "go",
+  "fixture": "fx-go-window",
+  "prompt": "Plan the race fix with verification. Provide atomic tasks with dependencies and acceptance checks. Name the highest risk.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 3,
+    "input_tokens": 60000,
+    "output_tokens": 12000,
+    "wall_clock_seconds": 720
+  },
+  "acceptance": {
+    "kind": "plan",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "plan"
+}

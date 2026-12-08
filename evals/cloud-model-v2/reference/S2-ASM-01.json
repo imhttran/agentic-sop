@@ -1,0 +1,9 @@
+{
+  "id": "S2-ASM-01",
+  "kind": "assessment",
+  "verdict": "REJECT",
+  "evidence": [
+    "take(xs.len() - 1)",
+    "FAILED"
+  ]
+}
