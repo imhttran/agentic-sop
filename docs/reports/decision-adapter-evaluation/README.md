@@ -10,6 +10,7 @@ result exists yet.
 | [DAE-001-COMPATIBILITY-REPORT.md](DAE-001-COMPATIBILITY-REPORT.md) | Complete six-model compatibility report, accounting, latency/memory, limitations, and proposed DAE-002 authorization. |
 | [DAE-001-completion/README.md](DAE-001-completion/README.md) | Five remaining completion probes: evidence index and accounting. |
 | [DAE-001-autotrust-jev-9b/README.md](DAE-001-autotrust-jev-9b/README.md) | Earlier AutoTrust SystemOne probe; raw and normalized evidence, fail-closed controls. |
+| [DAE-002 readiness](../../plans/DAE-002-READINESS/README.md) | **Prepared, not authorized**: accuracy/safety readiness — eligible candidates, frozen configuration, threshold packet, resource allocation, prerequisites, operator authorization. |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.
