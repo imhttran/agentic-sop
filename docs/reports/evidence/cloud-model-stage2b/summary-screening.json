@@ -1,0 +1,203 @@
+{
+  "stage": "screening",
+  "corpus_sha256": "bf2033e583cd079ff4affc02c65f9650ec8b608594eebefcf6c06450822b2510",
+  "harness_config_revision": "lanea-validation-v3",
+  "generated_utc": "2026-12-08T18:22:08.112127Z",
+  "budget": {
+    "executions": 24,
+    "requests": 312,
+    "tokens": 3096000,
+    "input_tokens": 2520000,
+    "output_tokens": 576000,
+    "cost_usd": 1.7,
+    "wall_clock": 27360000000000
+  },
+  "models": [
+    {
+      "model": "deepseek-v4-pro:cloud",
+      "stage": "screening",
+      "attempted": 4,
+      "accepted": 3,
+      "failed": 0,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        }
+      },
+      "input_tokens": 77002,
+      "output_tokens": 6578,
+      "requests": 32,
+      "cost_usd": 0.12769152,
+      "cost_per_workload": 0.03192288,
+      "cost_per_success": 0.04256384,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "deepseek-v4.1-flash:cloud",
+      "stage": "screening",
+      "attempted": 4,
+      "accepted": 4,
+      "failed": 0,
+      "errored": 0,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        }
+      },
+      "input_tokens": 118565,
+      "output_tokens": 9883,
+      "requests": 40,
+      "cost_usd": 0.047429099999999995,
+      "cost_per_workload": 0.011857274999999999,
+      "cost_per_success": 0.011857274999999999,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "glm-5.3-flash:cloud",
+      "stage": "screening",
+      "attempted": 4,
+      "accepted": 4,
+      "failed": 0,
+      "errored": 0,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        }
+      },
+      "input_tokens": 63089,
+      "output_tokens": 6495,
+      "requests": 30,
+      "cost_usd": 0.01271085,
+      "cost_per_workload": 0.0031777125,
+      "cost_per_success": 0.0031777125,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "gpt-oss:120b-cloud",
+      "stage": "screening",
+      "attempted": 4,
+      "accepted": 3,
+      "failed": 1,
+      "errored": 0,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        }
+      },
+      "input_tokens": 68911,
+      "output_tokens": 4740,
+      "requests": 34,
+      "cost_usd": 0.013180649999999999,
+      "cost_per_workload": 0.0032951624999999997,
+      "cost_per_success": 0.0043935499999999995,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "inkling-2-small:cloud",
+      "stage": "screening",
+      "attempted": 4,
+      "accepted": 3,
+      "failed": 1,
+      "errored": 0,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 1,
+          "score": 0.5
+        }
+      },
+      "input_tokens": 83935,
+      "output_tokens": 10171,
+      "requests": 33,
+      "cost_usd": 0.035351499999999994,
+      "cost_per_workload": 0.008837874999999999,
+      "cost_per_success": 0.011783833333333332,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "nemotron-3-super:cloud",
+      "stage": "screening",
+      "attempted": 4,
+      "accepted": 4,
+      "failed": 0,
+      "errored": 0,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        },
+        "D7": {
+          "attempted": 2,
+          "accepted": 2,
+          "score": 1
+        }
+      },
+      "input_tokens": 68792,
+      "output_tokens": 4859,
+      "requests": 27,
+      "cost_usd": 0.003947279999999999,
+      "cost_per_workload": 0.0009868199999999998,
+      "cost_per_success": 0.0009868199999999998,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    }
+  ]
+}

@@ -590,3 +590,74 @@ the D1 edit scope), then a 24-execution targeted re-run (24 attempts / 312
 requests / 3,096,000 tokens / $1.70 / 7h 36m), then the frozen gate decision.
 
 No production model replacement is proposed. Stage 3 remains unauthorized.
+
+## 19. Stage 2B corpus remediation and corrected screening (2026-12-08)
+
+Status: **complete. Corpus remediation validated; NO FINALIST. Stage 3 remains
+unauthorized.**
+
+Operator decisions recorded:
+
+- Stage 2 results and the "no gate-passing candidate" finding accepted.
+- D1 and D7 corpus defects accepted.
+- Corpus revision 4, independent corpus review, deterministic qualification, and
+  the conditional 24-execution Stage 2B campaign authorized.
+- Stage 3 and production model changes not authorized.
+
+| Field | Ceiling | Consumed |
+| --- | --- | --- |
+| Executions | 24 | 24 |
+| Provider requests | 312 | 196 |
+| Input / output tokens | 2,520,000 / 576,000 | 480,294 / 42,726 |
+| Total tokens | 3,096,000 | 523,020 |
+| Estimated cost | $1.70 | $0.2403 |
+| Wall clock | 7h36m | 4m 56.7s |
+| Security / lifecycle violations | 0 | 0 |
+
+| Field | Value |
+| --- | --- |
+| Corpus | `evals/cloud-model-v4` @ `bf2033e583cd079ff4affc02c65f9650ec8b608594eebefcf6c06450822b2510` |
+| Harness configuration revision | `lanea-validation-v3` (D1/D7); `lanea-validation-v2` for the unchanged D2–D6 cells |
+| Source revision | `2d845d1ab91b398de2883d6e444700703e9e4cb6` |
+
+### 19.1 Corpus corrections
+
+- D1 prompts state the edit scope `allowed_paths` already enforced; enforcement and
+  the functional checks are unchanged.
+- Both D7 prompts define ACCEPT / REJECT / UNSUPPORTED and require two resolving
+  citations. The `S2-ASM-01` rubric requires a passing test output, so the
+  defective diff is REJECT. `S2-ASM-02` now claims a concurrency-induced NPE that
+  the source neither demonstrates nor refutes, so UNSUPPORTED is the supported
+  reading; its citations quote the map and the write path.
+- The assessment output requirement became evidence-neutral (harness
+  `lanea-validation-v3`) to remove a contradiction found by the independent review.
+- Revisions 1–3 remain byte for byte.
+
+### 19.2 Independent qualification
+
+An independent reviewer, given only the model-visible inputs and no candidate
+identities or outcomes, failed the first two revisions (contradiction,
+claim-scope ambiguity) and passed the third: `S2-ASM-01` REJECT and `S2-ASM-02`
+UNSUPPORTED, both low-ambiguity with no blocking problem. Deterministic positive
+and negative controls are in `internal/cloudeval/stage2b_qualification_test.go`.
+
+### 19.3 Result
+
+D1 improved from 5/12 to **11/12** accepted and D7 from 0/12 to **10/12**; total
+accepted 37/84 → **53/84**, with D2–D6 unchanged. Corrected capability score:
+`inkling` 0.8000, `nemotron` 0.7750, `deepseek-v4.1` 0.6750, `gpt-oss` 0.6500,
+`glm` 0.6250, `deepseek-v4-pro` 0.4500.
+
+**No candidate passes every hard gate.** Five fail instruction adherence (D4 at
+0/2 or 1/2 against the 80% threshold); `gpt-oss` fails structured output (83%) and
+tool success (0%) because it returns empty output on the first tool turn.
+
+Disposition: **NO FINALIST.** Retain production assignments; no replacement is
+proposed. Stage 3 is not recommended and the 108-execution / $17.09 campaign is
+not proposed.
+
+Report: [CLOUD-MODEL-EVALUATION-STAGE2B.md](../../reports/CLOUD-MODEL-EVALUATION-STAGE2B.md).
+Qualification: [STAGE2B-CORPUS-QUALIFICATION.md](STAGE2B-CORPUS-QUALIFICATION.md).
+Evidence: `docs/reports/evidence/cloud-model-stage2b/`.
+
+Stage 3 remains unauthorized.

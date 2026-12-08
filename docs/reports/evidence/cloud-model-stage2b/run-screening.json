@@ -1,0 +1,23 @@
+{
+  "budget": {
+    "executions": 24,
+    "requests": 312,
+    "tokens": 3096000,
+    "input_tokens": 2520000,
+    "output_tokens": 576000,
+    "cost_usd": 1.7,
+    "wall_clock": 27360000000000
+  },
+  "corpus_sha256": "bf2033e583cd079ff4affc02c65f9650ec8b608594eebefcf6c06450822b2510",
+  "enforcement": {
+    "cost": "estimated_pre_dispatch",
+    "executions": "enforceable_pre_dispatch",
+    "requests": "enforceable_pre_dispatch",
+    "tokens": "enforceable_pre_dispatch",
+    "wall_clock": "retrospective"
+  },
+  "generated_utc": "2026-12-08T18:22:08.112127Z",
+  "harness_config_revision": "lanea-validation-v3",
+  "records": 24,
+  "stage": "screening"
+}

@@ -1,0 +1,5 @@
+binary: /tmp/cloud-eval-bin-s2b/sop sha256=135b4fbcac57c3e16cf9c32b7960d00948305b5bdcc9170286ecdb326508ab67 child_revision=2d845d1ab91b398de2883d6e444700703e9e4cb6 harness_revision=2d845d1ab91b398de2883d6e444700703e9e4cb6
+corrected ledger: attempts=111 requests=500 known_tokens=1109742+269502 unknown_usage=2 upper_tokens=1359742+359502 known_cost=$0.7493 upper_cost=$0.9533 wall=24m59.743s
+history not seeded: prior consumption is used for duplicate detection only
+stage screening complete: 24 executions, 21 accepted, committed requests=196 tokens=523020 cost=$0.2403
+artifacts: /tmp/cloud-model-eval-stage2b
