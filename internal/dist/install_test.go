@@ -58,13 +58,23 @@ func runInstaller(t *testing.T, env []string, args ...string) (string, error) {
 	return string(out), err
 }
 
-// sopLinks are the commands the skill installer must link for an agent.
+// sopLinks are the commands a default fresh install must link for an agent.
 func sopLinks() []string {
-	var names []string
-	for _, c := range skill.Commands {
-		names = append(names, c.Name)
-	}
-	return names
+	return skill.CoreNames()
+}
+
+// fullLinks are every shipped command.
+func fullLinks() []string {
+	return skill.FullNames()
+}
+
+// ragLinks are the optional RAG group.
+func ragLinks() []string {
+	return skill.RAGNames()
+}
+
+func containsName(names []string, want string) bool {
+	return slices.Contains(names, want)
 }
 
 func TestInstallerHelp(t *testing.T) {
@@ -72,7 +82,7 @@ func TestInstallerHelp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("--help: %v\n%s", err, out)
 	}
-	for _, want := range []string{"--skills", "--plugin", "--bin-dir", "--dry-run", "./install.sh"} {
+	for _, want := range []string{"--skills", "--plugin", "--bin-dir", "--dry-run", "--full", "--core", "--rag", "--with", "./install.sh"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("--help does not document %q:\n%s", want, out)
 		}
@@ -86,6 +96,8 @@ func TestInstallerRejectsBadArguments(t *testing.T) {
 		{"--plugin", "zed"},
 		{"--agent", "codex"},
 		{"--bin-dir"},
+		{"--with", "sop-plan"},
+		{"--core", "--full", "--skills", "zed"},
 	} {
 		out, err := runInstaller(t, installerEnv(t, scratchHome(t), "", nil), args...)
 		if err == nil {
@@ -308,18 +320,26 @@ func TestInstallerInstallsThePlannerSetupCommand(t *testing.T) {
 }
 
 // TestInstallerDelegatesSkillInstallation proves --skills is delegated per agent and
-// lands in that agent's own skills root, without installing into the others.
+// lands in that agent's own skills root, without installing into the others. A fresh
+// install gets the core set; --full and the optional group are explicit.
 func TestInstallerDelegatesSkillInstallation(t *testing.T) {
 	cases := []struct {
+		name   string
 		skills string
+		extra  []string
 		roots  []string
+		links  []string
 	}{
-		{"zed", []string{".agents/skills"}},
-		{"claude", []string{".claude/skills"}},
-		{"all", []string{".agents/skills", ".claude/skills"}},
+		{"zed-core", "zed", nil, []string{".agents/skills"}, skill.CoreNames()},
+		{"claude-core", "claude", nil, []string{".claude/skills"}, skill.CoreNames()},
+		{"all-core", "all", nil, []string{".agents/skills", ".claude/skills"}, skill.CoreNames()},
+		{"zed-full", "zed", []string{"--full"}, []string{".agents/skills"}, fullLinks()},
+		{"claude-full", "claude", []string{"--full"}, []string{".claude/skills"}, fullLinks()},
+		{"zed-rag", "zed", []string{"--rag"}, []string{".agents/skills"}, append(skill.CoreNames(), ragLinks()...)},
+		{"claude-with", "claude", []string{"--with", "decision-ab"}, []string{".claude/skills"}, append(skill.CoreNames(), "decision-ab")},
 	}
 	for _, tc := range cases {
-		t.Run(tc.skills, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			home := scratchHome(t)
 			// Both agent directories exist, so `all` has an environment to detect.
 			for _, dir := range []string{".agents", ".claude"} {
@@ -328,20 +348,29 @@ func TestInstallerDelegatesSkillInstallation(t *testing.T) {
 				}
 			}
 			bin := filepath.Join(home, "bin")
-			out, err := runInstaller(t, installerEnv(t, home, "", nil), "--bin-dir", bin, "--skills", tc.skills)
+			args := append([]string{"--bin-dir", bin, "--skills", tc.skills}, tc.extra...)
+			out, err := runInstaller(t, installerEnv(t, home, "", nil), args...)
 			if err != nil {
-				t.Fatalf("install --skills %s: %v\n%s", tc.skills, err, out)
+				t.Fatalf("install --skills %s %v: %v\n%s", tc.skills, tc.extra, err, out)
 			}
 			for _, root := range tc.roots {
-				for _, name := range sopLinks() {
+				for _, name := range tc.links {
 					path := filepath.Join(home, root, name)
 					fi, err := os.Lstat(path)
 					if err != nil {
-						t.Errorf("%s: missing %s: %v", tc.skills, path, err)
+						t.Errorf("%s: missing %s: %v", tc.name, path, err)
 						continue
 					}
 					if fi.Mode()&os.ModeSymlink == 0 {
-						t.Errorf("%s: %s is not a symlink", tc.skills, path)
+						t.Errorf("%s: %s is not a symlink", tc.name, path)
+					}
+				}
+				for _, name := range fullLinks() {
+					if containsName(tc.links, name) {
+						continue
+					}
+					if _, err := os.Lstat(filepath.Join(home, root, name)); err == nil {
+						t.Errorf("%s: %s should not be installed", tc.name, name)
 					}
 				}
 			}
@@ -354,6 +383,52 @@ func TestInstallerDelegatesSkillInstallation(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestInstallerPreservesFullOnUpgradeAndMigratesToCoreOnlyWhenAsked proves ./install.sh
+// forwards the tier flags: an existing full install survives a plain upgrade, and
+// --core is the explicit switch to the smaller set.
+func TestInstallerPreservesFullOnUpgradeAndMigratesToCoreOnlyWhenAsked(t *testing.T) {
+	home := scratchHome(t)
+	if err := os.MkdirAll(filepath.Join(home, ".agents"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(home, "bin")
+	env := installerEnv(t, home, "", nil)
+
+	if out, err := runInstaller(t, env, "--bin-dir", bin, "--skills", "zed", "--full"); err != nil {
+		t.Fatalf("install --full: %v\n%s", err, out)
+	}
+	for _, name := range fullLinks() {
+		if _, err := os.Lstat(filepath.Join(home, ".agents", "skills", name)); err != nil {
+			t.Fatalf("full install is missing %s: %v", name, err)
+		}
+	}
+
+	out, err := runInstaller(t, env, "--bin-dir", bin, "--skills", "zed")
+	if err != nil {
+		t.Fatalf("upgrade: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "0 changed") {
+		t.Errorf("a plain upgrade should preserve the full install, got:\n%s", out)
+	}
+
+	if out, err := runInstaller(t, env, "--bin-dir", bin, "--skills", "zed", "--core"); err != nil {
+		t.Fatalf("install --core: %v\n%s", err, out)
+	}
+	for _, name := range skill.CoreNames() {
+		if _, err := os.Lstat(filepath.Join(home, ".agents", "skills", name)); err != nil {
+			t.Errorf("core install is missing %s: %v", name, err)
+		}
+	}
+	for _, name := range fullLinks() {
+		if containsName(skill.CoreNames(), name) {
+			continue
+		}
+		if _, err := os.Lstat(filepath.Join(home, ".agents", "skills", name)); err == nil {
+			t.Errorf("--core should have removed %s", name)
+		}
 	}
 }
 
@@ -413,8 +488,8 @@ func TestInstallerPreservesUnrelatedSkills(t *testing.T) {
 		}
 	}
 	// The remaining SOP commands are still installed where nothing foreign blocked them.
-	if _, err := os.Lstat(filepath.Join(home, ".claude", "skills", "sop-review")); err != nil {
-		t.Errorf("sop-review was not installed: %v", err)
+	if _, err := os.Lstat(filepath.Join(home, ".claude", "skills", "sop-implement")); err != nil {
+		t.Errorf("sop-implement was not installed: %v", err)
 	}
 }
 

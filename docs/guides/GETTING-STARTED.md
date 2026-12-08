@@ -50,24 +50,28 @@ the governed path as `/sop` commands in supported coding agents. Once the CLI wo
 install the integrations for the agents you use:
 
 ```bash
-./install.sh --skills zed     # the /sop* commands in Zed
+./install.sh --skills zed     # the core /sop* commands in Zed (11 commands)
 ./install.sh --skills claude  # the same commands in Claude Code
+./install.sh --skills zed --full # every shipped command, including aliases
+./install.sh --skills zed --rag  # core + the four RAG skills
 ./install.sh --plugin claude  # the Claude Code plugin
-./install.sh --all            # the CLI + every present agent's skills + the plugin
+./install.sh --all            # the CLI + every present agent's core skills + the plugin
 ```
 
 ```text
-/sop-review review internal/provider for architectural problems
-/sop-plan plan a cache layer for provider model discovery
-/sop-diagnose explain why the current tests are failing
-/sop-test design regression tests for this behavior
+/sop review internal/provider for architectural problems
+/sop plan a cache layer for provider model discovery
+/sop diagnose why the current tests are failing
+/sop design tests for this behavior
 /sop-implement add caching to provider model discovery
 ```
 
-Each command is a thin alias over `sop prompt --capability ...`: it picks a capability
-and calls SOP, which still owns routing, provider selection, validation, and approval.
+Each command is a thin entry point over SOP's capabilities: `/sop` routes a
+read-only request to `plan`, `review`, `diagnose_failure`, or `design_tests`, and
 `/sop-implement` is the only mutating command and runs the governed implementation
-lifecycle. Guides: [INSTALLATION.md](INSTALLATION.md),
+lifecycle. A `--full` install adds the single-capability aliases (`/sop-plan`,
+`/sop-review`, `/sop-diagnose`, `/sop-test`, and `/sop-prompt`), the `--rag` group,
+and the individually installable skills. Guides: [INSTALLATION.md](INSTALLATION.md),
 [ZED-SKILLS.md](ZED-SKILLS.md), and
 [CLAUDE-SKILLS.md](CLAUDE-SKILLS.md); the plugin is
 [CLAUDE-PLUGIN.md](CLAUDE-PLUGIN.md).

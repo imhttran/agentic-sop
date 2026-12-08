@@ -41,10 +41,10 @@ Operator
 - You want a deterministic reconciliation preview so execution is safe to continue.
 - You want SOP to execute the active plan under its normal governance.
 
-If the operator only wants a review or a plan, use `/sop-review` or `/sop-plan`
-instead. If the operator explicitly says "end to end" or "run this plan", use
-`/sop-end-to-end`. If the operator explicitly says "continue", use
-`/sop-continue`.
+If the operator only wants a review or a plan, use `/sop` with that read-only request
+(or the full install's `/sop-review` or `/sop-plan` alias) instead. If the operator
+explicitly says "end to end" or "run this plan", use `/sop-end-to-end`. If the
+operator explicitly says "continue", use `/sop-continue`.
 
 ## Preconditions
 

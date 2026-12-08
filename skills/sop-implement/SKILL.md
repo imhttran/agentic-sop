@@ -4,7 +4,7 @@ description: |-
   Run a repository-changing request through Agentic SOP's governed implementation
   lifecycle. Use ONLY when an operator explicitly asks to change the repository
   ("implement this", "add caching", "fix this bug"). Read-only requests must use
-  /sop-plan, /sop-review, /sop-diagnose, or /sop-test instead.
+  /sop with the plan, review, diagnose_failure, or design_tests capability instead.
 disable-model-invocation: true
 ---
 
@@ -28,7 +28,10 @@ this command never does.
   yourself. Invoke SOP and return SOP's result; the repository mutation goes through
   SOP's tool/harness authorization path.
 - Do NOT upgrade a read-only request into an implementation. If the operator asked for
-  a review or a plan, use the read-only alias.
+  a review, a plan, a diagnosis, or test design, use the matching read-only capability
+  through `/sop` (or the full install's `/sop-review`, `/sop-plan`, `/sop-diagnose`,
+  `/sop-test` alias). Test design is the read-only `design_tests` capability: it
+  produces a test plan, not an implementation.
 - `implement` cannot run on a provider that does not declare `IMPLEMENT`. SOP fails
   clearly rather than sending an edit-style request to a text-only model — surface that
   error instead of working around it.

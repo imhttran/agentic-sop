@@ -5,12 +5,12 @@ read-only capability; the fourth, `/sop-rag-integrate`, advises on whether a pro
 needs retrieval augmentation at all and produces a scoped integration plan — or a
 NO-RAG recommendation:
 
-| Command               | Capability     | Mutates? | Use for                                                        |
-| --------------------- | -------------- | -------- | -------------------------------------------------------------- |
-| `/rag-schema`         | `plan`         | no       | inspect a pgvector schema and plan a safe dimension change      |
-| `/rag-test`           | `design_tests` | no       | design unit, race, integration, end-to-end, and mismatch tests  |
-| `/rag-ingest`         | `plan`         | no       | design a safe ingestion pipeline (chunking → store)             |
-| `/sop-rag-integrate`  | `plan`         | no       | assess RAG suitability for a project and produce a scoped plan (or NO-RAG) |
+| Command              | Capability     | Mutates? | Use for                                                                    |
+| -------------------- | -------------- | -------- | -------------------------------------------------------------------------- |
+| `/rag-schema`        | `plan`         | no       | inspect a pgvector schema and plan a safe dimension change                 |
+| `/rag-test`          | `design_tests` | no       | design unit, race, integration, end-to-end, and mismatch tests             |
+| `/rag-ingest`        | `plan`         | no       | design a safe ingestion pipeline (chunking → store)                        |
+| `/sop-rag-integrate` | `plan`         | no       | assess RAG suitability for a project and produce a scoped plan (or NO-RAG) |
 
 They are **domain skills**, not new capabilities: each fixes an existing read-only
 capability and delegates to the canonical `sop` skill, which owns routing, provider
@@ -23,21 +23,22 @@ model class, or a connection string; the examples read the project's own configu
 
 ## Install
 
-The skills live in the canonical [`skills/`](../../skills) tree, so the ordinary
-installer exposes them alongside every other SOP command. No extra step is needed.
+The skills live in the canonical [`skills/`](../../skills) tree. They are the optional
+**rag** group, not part of a fresh core install, so add them explicitly:
 
 Zed (global `~/.agents/skills`, or project `<project>/.agents/skills`):
 
 ```bash
-./install.sh --skills zed
+./install.sh --skills zed --rag    # core + the four RAG skills
+./install.sh --skills zed --full   # every shipped command, including RAG
 ```
 
 Claude Code (global `~/.claude/skills`, or project `<project>/.claude/skills`), and the
 Claude Code plugin:
 
 ```bash
-./install.sh --skills claude
-./install.sh --plugin claude
+./install.sh --skills claude --rag
+./install.sh --plugin claude       # the plugin packages the full set
 ```
 
 See [`INSTALLATION.md`](INSTALLATION.md), [`ZED-SKILLS.md`](ZED-SKILLS.md),
@@ -192,8 +193,8 @@ The shipped validators and installers were exercised for this change:
 - `go build ./...` — clean.
 - `./scripts/packaging/build-claude-plugin.sh --check` — the plugin mirror is current.
 - `scripts/install/install-skills.sh {zed,claude} --project <dir>` then `--uninstall` —
-  all 17 commands install as flat, name-matching skill folders and uninstall
-  idempotently.
+  every shipped command installs as a flat, name-matching skill folder, and
+  uninstall is idempotent.
 
 ## Recommended next RAG skills
 

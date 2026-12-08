@@ -35,16 +35,10 @@ selection, or the lifecycle. SOP remains the sole authority.
 
 ## Slash commands
 
-Installed as an agent skill (Zed or Claude Code), this file is the `/sop` entry point.
-Thin aliases in the same install expose one capability each:
+A **core** install (the default) exposes these 11 commands:
 
 ```text
 /sop <request>            general entry point (this skill)
-/sop-prompt <request>     no capability: the CLI's read-only default applies
-/sop-plan <request>       capability: plan
-/sop-review <request>     capability: review
-/sop-diagnose <request>   capability: diagnose_failure
-/sop-test <request>       capability: design_tests
 /sop-implement <request>  capability: implement (governed, mutating)
 /sop-end-to-end <plan>    execute a project plan through `sop run`
 /sop-historicalize <plan> historicalize a completed or disposed plan
@@ -52,27 +46,50 @@ Thin aliases in the same install expose one capability each:
 /sop-continue <plan>      continue an already-active plan: reconcile the source
                           plan, compiled plan, and persisted SOP state before
                           continuing (`sop continue --check`, then `sop run`)
-/sop-browser-test [--mobile] [--approvals] [--audit] [--update]
-                          run, audit coverage of, and maintain a project's
-                          persistent Playwright tests (mobile, approvals, gaps)
-/mcp-live-validation <issue>
-                          provider-neutral: prepare, deploy, and independently
-                          validate an MCP fix end to end; local tests are not
-                          independent validation and the skill never claims
-                          another agent's results
-/sop-security-scan <request>
-                          run a report-only Go/Rust/mixed security scan through
-                          SOP: detect content, select adapters, triage findings,
-                          and report sanitized evidence (`sop security scan`)
+/sop-next-action [plan]   determine the single highest-priority safe next action:
+                          read-only status, authorized plan preparation, and
+                          governed execution (`sop status`, `sop continue --check`,
+                          `sop run`)
+/sop-publish <plan>       complete an authorized merge and publish: verify the
+                          published target, historicalize eligible plans through
+                          SOP, and remove only fully-merged clean worktrees and
+                          branches
+/sop-cleanup <path>       inspect, classify, and PROPOSE worktree cleanup;
+                          read-only by default (`sop status`)
+/sop-ci-fix <request>     repair a deterministic push failure: formatting drift,
+                          or a documentation link that breaks only in the merge
+                          with the base branch; ambiguous results stop for a human
+                          (merge conflicts belong to /sop-fix-conflicts)
+/sop-fix-conflicts <path?>
+                          resolve an in-progress merge conflict only when both
+                          sides' intent can be kept; otherwise stop and report
+                          the decision the operator must make
 /codex-review-triage [PR]
                           triage Codex review findings on a pull request:
                           fetch unresolved findings, fix in-scope ones, and log
                           the rest in docs/plans/BACKLOG.md; never merges or
                           publishes
-/decision-ab [request]    run the frozen served-model decision A/B benchmark:
-                          discover the served ids, run the smoke split, then
-                          the held-out split; report quality, consequential
-                          errors, and latency without changing a default
+```
+
+A **full** install (`--full`) additionally exposes the single-capability aliases.
+They are convenience wrappers, not extra capability:
+
+```text
+/sop-prompt <request>     no capability: the CLI's read-only default applies
+/sop-plan <request>       capability: plan
+/sop-review <request>     capability: review
+/sop-diagnose <request>   capability: diagnose_failure
+/sop-test <request>       capability: design_tests
+```
+
+A full install also adds the optional RAG group and the individually installable
+commands:
+
+```text
+/sop-rag-integrate <request>
+                          RAG: assess whether a project needs retrieval
+                          augmentation and produce a scoped integration plan —
+                          or recommend NO-RAG (capability: plan, read-only)
 /rag-schema <request>     RAG: inspect a pgvector schema and plan a safe,
                           operator-controlled embedding-dimension change
                           (capability: plan, read-only)
@@ -81,29 +98,27 @@ Thin aliases in the same install expose one capability each:
 /rag-ingest <request>     RAG: design a safe ingestion pipeline — chunking,
                           concurrency, retries, transactional replacement
                           (capability: plan, read-only)
-/sop-rag-integrate <request>
-                          RAG: assess whether a project needs retrieval
-                          augmentation and produce a scoped integration plan —
-                          or recommend NO-RAG (capability: plan, read-only)
-/sop-cleanup <path>       inspect, classify, and PROPOSE worktree cleanup;
-                          read-only by default (`sop status`)
-/sop-publish <plan>       complete an authorized merge and publish: verify the
-                          published target, historicalize eligible plans through
-                          SOP, and remove only fully-merged clean worktrees and
-                          branches
-/sop-fix-conflicts <path?>
-                          resolve an in-progress merge conflict only when both
-                          sides' intent can be kept; otherwise stop and report
-                          the decision the operator must make
-/sop-ci-fix <request>     repair a deterministic push failure: formatting drift,
-                          or a documentation link that breaks only in the merge
-                          with the base branch; ambiguous results stop for a human
-                          (merge conflicts belong to /sop-fix-conflicts)
-/sop-next-action [plan]   determine the single highest-priority safe next action:
-                          read-only status, authorized plan preparation, and
-                          governed execution (`sop status`, `sop continue --check`,
-                          `sop run`)
+/decision-ab [request]    run the frozen served-model decision A/B benchmark:
+                          discover the served ids, run the smoke split, then
+                          the held-out split; report quality, consequential
+                          errors, and latency without changing a default
+/mcp-live-validation <issue>
+                          provider-neutral: prepare, deploy, and independently
+                          validate an MCP fix end to end; local tests are not
+                          independent validation and the skill never claims
+                          another agent's results
+/sop-browser-test [--mobile] [--approvals] [--audit] [--update]
+                          run, audit coverage of, and maintain a project's
+                          persistent Playwright tests (mobile, approvals, gaps)
+/sop-security-scan <request>
+                          run a report-only Go/Rust/mixed security scan through
+                          SOP: detect content, select adapters, triage findings,
+                          and report sanitized evidence (`sop security scan`)
 ```
+
+In a core install, use `/sop` and state the capability the operator wants. Do not
+upgrade it: a review stays `review`, and test design stays `design_tests`, never
+`implement`. The capability map below is authoritative.
 
 Explicit `/sop end-end` or `/sop end-to-end` execution requests use the
 `sop-end-to-end` skill and `sop run`; do not turn them into an ad-hoc prompt.
@@ -163,12 +178,13 @@ and publish steps to `/sop-implement`, `sop run`, and `/sop-publish`. It never e
 target repository and never forces RAG when the existing search is sufficient.
 
 The capability aliases call the command below; the end-to-end entry delegates to
-`sop run`. None carries routing, provider, or lifecycle policy. Install them with
-`./install.sh --skills zed` (Zed) or `./install.sh --skills claude` (Claude Code), or
-`./install.sh --all` for every supported agent plus the Claude Code plugin
-(`.\install.ps1 -Skills zed` on Windows; see the project README). `/sop-implement` is
-hidden from the agent's autonomous catalog because repository mutation is an explicit
-operator choice.
+`sop run`. None carries routing, provider, or lifecycle policy. Install the core set
+with `./install.sh --skills zed` (Zed) or `./install.sh --skills claude` (Claude
+Code), add `--full` for the capability aliases (or `--rag`/`--with <skill>` for the
+optional groups), or use `./install.sh --all` for every supported agent plus the
+Claude Code plugin (`.\install.ps1 -Skills zed` on Windows; see the project README).
+`/sop-implement` is hidden from the agent's autonomous catalog because repository
+mutation is an explicit operator choice.
 
 ## The one command
 

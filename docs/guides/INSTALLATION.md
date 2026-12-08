@@ -15,13 +15,24 @@ bin directory. The agent integrations are opt-in, so nothing is added to an agen
 do not use:
 
 ```bash
-./install.sh --skills zed      # the /sop* commands in Zed
+./install.sh --skills zed      # the core /sop* commands in Zed (11 commands)
+./install.sh --skills zed --full # every shipped command, including aliases
+./install.sh --skills zed --rag  # the core set + the four RAG skills
+./install.sh --skills zed --with decision-ab # core + one optional skill
 ./install.sh --skills claude   # the same commands in Claude Code
 ./install.sh --plugin claude   # the Claude Code plugin package
 ./install.sh --agent claude    # the Claude Code agent wrapper (sop-agent)
 ./install.sh --planner-setup   # sop-setup-planner, the planner MCP setup command
-./install.sh --all             # the CLI + every present agent's skills + the plugin + sop-agent + sop-setup-planner
+./install.sh --all             # the CLI + every present agent's core skills + the plugin + sop-agent + sop-setup-planner
 ```
+
+A fresh skill install gets the **core** set: `sop`, `sop-implement`,
+`sop-end-to-end`, `sop-continue`, `sop-next-action`, `sop-publish`,
+`sop-historicalize`, `sop-cleanup`, `sop-ci-fix`, `sop-fix-conflicts`, and
+`codex-review-triage`. The single-capability aliases (`sop-prompt`, `sop-plan`,
+`sop-review`, `sop-diagnose`, `sop-test`), the RAG group, and the individually
+installable skills are opt-in. An existing SOP-owned install is preserved on
+upgrade; `--core` switches it to the core set explicitly.
 
 ## Windows
 
@@ -44,8 +55,10 @@ uninstall can remove it without ever touching a skill SOP does not own.
 
 ```powershell
 .\install.ps1 -Skills zed       # -Skills claude, -Skills all
+.\install.ps1 -Skills zed -SkillProfile full
+.\install.ps1 -Skills zed -Rag -With decision-ab
 .\install.ps1 -Plugin claude
-.\install.ps1 -All              # the CLI + every present agent's skills + the plugin
+.\install.ps1 -All              # the CLI + every present agent's core skills + the plugin
 .\install.ps1 -UninstallSkills all
 .\install.ps1 -DryRun
 ```
@@ -55,16 +68,20 @@ Full detail, including the ownership marker and what the installer never does:
 
 ## Options
 
-| Option                           | Meaning                                                              |
-| -------------------------------- | -------------------------------------------------------------------- |
-| `--skills <none\|zed\|claude\|all>` | Link the SOP commands for those agents (default: `none`).          |
-| `--plugin <none\|claude>`        | Prepare the Claude Code plugin package (default: `none`).            |
-| `--agent <none\|claude>`         | Install the Claude Code agent wrapper as `sop-agent` beside `sop` (default: `none`). |
-| `--planner-setup`                | Install `sop-setup-planner` beside `sop`; see [Setting up the planner](../reference/CLI.md#setting-up-the-planner) (default: off). |
-| `--all`                          | `--skills all --plugin claude --agent claude --planner-setup`.        |
-| `--bin-dir <path>`               | Where to install the `sop` binary.                                    |
-| `--dry-run`                      | Print what would happen and change nothing.                           |
-| `-h`, `--help`                   | Show the usage.                                                       |
+| Option                              | Meaning                                                                                                                            |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `--skills <none\|zed\|claude\|all>` | Link the SOP commands for those agents (default: `none`; fresh installs get the core set).                                         |
+| `--core`                            | Install exactly the 11 core commands; on an existing install this switches it to core.                                             |
+| `--full`                            | Install every shipped skill (24), including the capability aliases.                                                                |
+| `--rag`                             | Add the four RAG skills to the selected set.                                                                                       |
+| `--with <skill>`                    | Add one optional skill: `decision-ab`, `mcp-live-validation`, `sop-browser-test`, or `sop-security-scan`.                          |
+| `--plugin <none\|claude>`           | Prepare the Claude Code plugin package (default: `none`).                                                                          |
+| `--agent <none\|claude>`            | Install the Claude Code agent wrapper as `sop-agent` beside `sop` (default: `none`).                                               |
+| `--planner-setup`                   | Install `sop-setup-planner` beside `sop`; see [Setting up the planner](../reference/CLI.md#setting-up-the-planner) (default: off). |
+| `--all`                             | `--skills all --plugin claude --agent claude --planner-setup` (core skills unless `--full` is also given).                         |
+| `--bin-dir <path>`                  | Where to install the `sop` binary.                                                                                                 |
+| `--dry-run`                         | Print what would happen and change nothing.                                                                                        |
+| `-h`, `--help`                      | Show the usage.                                                                                                                    |
 
 Every step is idempotent: running `./install.sh` twice is safe, and each run reports
 what it did. A step that cannot do its work fails loudly and leaves the others' results
@@ -100,10 +117,10 @@ folders from [`skills/`](../../skills) into the agent's skills root, so the chec
 stays the single source of truth and an edit to a `SKILL.md` takes effect without
 reinstalling:
 
-| Agent       | User scope                | Project scope                     |
-| ----------- | ------------------------- | --------------------------------- |
-| Zed         | `~/.agents/skills/`       | `<project>/.agents/skills/`        |
-| Claude Code | `~/.claude/skills/`       | `<project>/.claude/skills/`        |
+| Agent       | User scope          | Project scope               |
+| ----------- | ------------------- | --------------------------- |
+| Zed         | `~/.agents/skills/` | `<project>/.agents/skills/` |
+| Claude Code | `~/.claude/skills/` | `<project>/.claude/skills/` |
 
 `--skills all` installs only the agents actually present on the machine, so it never
 creates configuration for an agent you do not have; name an agent explicitly to install
@@ -116,8 +133,17 @@ Use the script directly for a project-local install, a dry run, or removal:
 scripts/install/install-skills.sh zed --project          # ./.agents/skills
 scripts/install/install-skills.sh claude --project ~/work/api
 scripts/install/install-skills.sh all --dry-run
+scripts/install/install-skills.sh zed --full             # every shipped command
+scripts/install/install-skills.sh zed --core             # switch an existing install to core
+scripts/install/install-skills.sh zed --rag
+scripts/install/install-skills.sh zed --with decision-ab
 scripts/install/install-skills.sh zed --uninstall
 ```
+
+The install sets are owned by [`scripts/install/skill-catalog.txt`](../../scripts/install/skill-catalog.txt):
+core (11), alias (5, full installs only), rag (4), and optional (4). The shared
+installer reconciles only symlinks that point into this checkout's `skills/` tree;
+foreign symlinks and user-owned files are never removed or replaced.
 
 ## The Claude Code plugin
 
@@ -133,7 +159,8 @@ not write into Claude's settings; see [CLAUDE-PLUGIN.md](CLAUDE-PLUGIN.md).
 ```bash
 make install             # ./install.sh
 make install-all         # ./install.sh --all
-make install-skills      # the skill roots, without rebuilding the CLI
+make install-skills      # the core skill set, without rebuilding the CLI
+make install-skills-full # every shipped skill (24)
 make install-plugin      # prepare the Claude plugin package
 make check               # fmt, vet, test, build, plugin package current
 make check-fast          # the same gates, with the RAM-backed fast test runner
@@ -176,8 +203,9 @@ claude plugin uninstall sop                 # remove the plugin (from Claude Cod
 rm "$(command -v sop)"                      # remove the CLI
 ```
 
-Uninstall removes only entries SOP owns: a symlink pointing at this checkout's `skills/`
-tree, or the plugin SOP packaged.
+Uninstall removes every SOP-owned entry, including skills from the full, RAG, and
+optional sets: a symlink pointing at this checkout's `skills/` tree, or the plugin
+SOP packaged.
 
 ## Verifying an install
 
@@ -194,14 +222,14 @@ unrelated-file preservation, dry runs, missing prerequisites) and by
 
 ## Troubleshooting
 
-| Symptom                                    | Cause and fix                                                                       |
-| ------------------------------------------ | ----------------------------------------------------------------------------------- |
-| `the Go toolchain ('go') is required`      | Install Go, then re-run `./install.sh`.                                             |
-| `command not found: sop`                   | The bin directory is not on `PATH`; the installer printed the line to add.           |
-| A `sop` that is not the one just installed | Another `sop` earlier on `PATH`; re-run with `--bin-dir <that directory>`.           |
-| `no supported agent environment found`     | `--skills all` found no agent directory; name one, or install that agent.            |
-| A command is missing from the `/` menu     | The skills are not linked: `./install.sh --skills zed` (or `claude`).                |
-| The plugin is not in Claude Code's `/` menu | Register it as in [CLAUDE-PLUGIN.md](CLAUDE-PLUGIN.md).                            |
+| Symptom                                     | Cause and fix                                                              |
+| ------------------------------------------- | -------------------------------------------------------------------------- |
+| `the Go toolchain ('go') is required`       | Install Go, then re-run `./install.sh`.                                    |
+| `command not found: sop`                    | The bin directory is not on `PATH`; the installer printed the line to add. |
+| A `sop` that is not the one just installed  | Another `sop` earlier on `PATH`; re-run with `--bin-dir <that directory>`. |
+| `no supported agent environment found`      | `--skills all` found no agent directory; name one, or install that agent.  |
+| A command is missing from the `/` menu      | The skills are not linked: `./install.sh --skills zed` (or `claude`).      |
+| The plugin is not in Claude Code's `/` menu | Register it as in [CLAUDE-PLUGIN.md](CLAUDE-PLUGIN.md).                    |
 
 ## See also
 

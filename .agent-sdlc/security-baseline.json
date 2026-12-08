@@ -242,6 +242,30 @@
       "expires_at": "2027-06-30T00:00:00Z"
     },
     {
+      "fingerprint": "semgrep:f20cf38c2d893f3be6321c7a18d91b9186bbc9ee2a9d4206cb50666b5ab89cd3",
+      "rule_id": "dangerous-exec-command",
+      "path": "internal/dist/install_test.go",
+      "reason": "False positive, reviewed: test-only harness. argv is a test-controlled literal, a freshly built test binary, or a re-exec of the test process (os.Args[0]); there is no shell interpolation of external input and no production path. Fingerprint moved with the line shift; re-triaged 2026-12-08.",
+      "owner": "imhttran",
+      "expires_at": "2027-06-30T00:00:00Z"
+    },
+    {
+      "fingerprint": "semgrep:f49191f4d106f652ad18fa5907fa74915ed189f382c20df3a934b0036bb4621e",
+      "rule_id": "dangerous-exec-command",
+      "path": "internal/dist/install_test.go",
+      "reason": "False positive, reviewed: test-only harness. argv is a test-controlled literal, a freshly built test binary, or a re-exec of the test process (os.Args[0]); there is no shell interpolation of external input and no production path. Fingerprint moved with the line shift; re-triaged 2026-12-08.",
+      "owner": "imhttran",
+      "expires_at": "2027-06-30T00:00:00Z"
+    },
+    {
+      "fingerprint": "semgrep:bd27dd6901b29ec8eb20030279d3b7d27d436e7fc40b15e7e1d79ac0215b287d",
+      "rule_id": "dangerous-exec-command",
+      "path": "internal/dist/install_windows_test.go",
+      "reason": "False positive, reviewed: test-only harness. argv is a test-controlled literal, a freshly built test binary, or a re-exec of the test process (os.Args[0]); there is no shell interpolation of external input and no production path. Fingerprint moved with the line shift; re-triaged 2026-12-08.",
+      "owner": "imhttran",
+      "expires_at": "2027-06-30T00:00:00Z"
+    },
+    {
       "fingerprint": "semgrep:a88ec564a5cc7c03305f1564e87c3603301621f83bdcef160145a70865ccf67a",
       "rule_id": "dangerous-exec-command",
       "path": "internal/projectdetect/exec_test.go",

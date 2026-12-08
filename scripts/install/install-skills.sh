@@ -14,18 +14,30 @@
 # script links the same folders into whichever roots you ask for. The checkout stays
 # the single source of truth and the installed skills stay live against it.
 #
-# It is idempotent, changes only SOP-owned entries, needs no root privileges, and
-# never clobbers an entry it does not own.
+# A fresh install gets the core set (11 commands). --full installs every shipped
+# command (24); --rag adds the four RAG skills; --with adds one of the four
+# individually installable commands. An existing SOP-owned install is preserved on
+# upgrade unless --core or --full selects a new set explicitly.
+#
+# It is idempotent, changes only verified SOP-owned entries, needs no root privileges,
+# and never clobbers an entry it does not own.
 #
 # Usage:
 #   scripts/install/install-skills.sh [TARGET] [--global | --project [DIR]]
+#                                     [--core | --full] [--rag] [--with NAME]
 #                                     [--uninstall] [--dry-run] [--force]
 #
 #   TARGET          zed | claude | all   (default: all)
 #   --global        install into the target's user-scope skills root (the default)
 #   --project [DIR] install into DIR's project-scope skills root (DIR defaults to
 #                   the current directory)
-#   --uninstall     remove the SOP skill entries from the scope
+#   --core          install exactly the 11 core commands (also switches an existing
+#                   full install to core)
+#   --full          install every shipped command, including the capability aliases
+#   --rag           add the four RAG skills to the selected set
+#   --with NAME     add one optional skill: decision-ab, mcp-live-validation,
+#                   sop-browser-test, or sop-security-scan
+#   --uninstall     remove every SOP-owned skill entry from the scope
 #   --dry-run       print what would happen, change nothing
 #   --force         replace a SOP-named symlink that points somewhere else
 #
@@ -35,26 +47,88 @@
 # scripts/install/install-claude-skills.sh.
 set -eu
 
-# The canonical SOP skill set. Keep in sync with internal/skill (the build fails if
-# this list and the shipped skills/ tree drift).
-skills="sop sop-prompt sop-plan sop-review sop-diagnose sop-test sop-implement sop-end-to-end sop-historicalize sop-continue sop-browser-test sop-security-scan codex-review-triage decision-ab rag-schema rag-test rag-ingest sop-rag-integrate sop-cleanup sop-publish sop-ci-fix sop-fix-conflicts sop-next-action mcp-live-validation"
-
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 # This script lives at scripts/install/install-skills.sh, so the repository root is two
 # levels up.
 repo_dir=$(CDPATH= cd -- "$script_dir/../.." && pwd)
 source_dir="$repo_dir/skills"
+catalog="$script_dir/skill-catalog.txt"
+
+if [ ! -f "$catalog" ]; then
+  echo "install-skills: the installer catalog is missing: $catalog" >&2
+  exit 1
+fi
+
+# names_in_tier prints, one per line, the skills in one catalog tier.
+names_in_tier() {
+  tier=$1
+  while read -r t n; do
+    case "$t" in
+      '' | \#*) continue ;;
+    esac
+    if [ "$t" = "$tier" ]; then
+      printf '%s\n' "$n"
+    fi
+  done <"$catalog"
+  return 0
+}
+
+# word_in reports whether needle is one of the whitespace-separated words in haystack.
+word_in() {
+  needle=$1
+  haystack=$2
+  for word in $haystack; do
+    if [ "$word" = "$needle" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Validate the catalog once, before any argument can act on it.
+while read -r tier name; do
+  case "$tier" in
+    '' | \#*) continue ;;
+  esac
+  case "$tier" in
+    core | alias | rag | optional) ;;
+    *)
+      echo "install-skills: unknown tier '$tier' in $catalog" >&2
+      exit 1
+      ;;
+  esac
+  if [ -z "$name" ] || [ ! -f "$source_dir/$name/SKILL.md" ]; then
+    echo "install-skills: catalog names a missing skill: $name" >&2
+    exit 1
+  fi
+done <"$catalog"
+
+core_skills=$(names_in_tier core)
+alias_skills=$(names_in_tier alias)
+rag_skills=$(names_in_tier rag)
+optional_skills=$(names_in_tier optional)
+all_skills="$core_skills
+$alias_skills
+$rag_skills
+$optional_skills"
 
 usage() {
   cat <<'EOF'
 Usage: scripts/install/install-skills.sh [TARGET] [--global | --project [DIR]]
+                                         [--core | --full] [--rag] [--with NAME]
                                          [--uninstall] [--dry-run] [--force]
 
   TARGET           zed | claude | all   (default: all)
   --global         install into the target's user-scope skills root (the default)
   --project [DIR]  install into DIR's project-scope skills root (DIR defaults to the
                    current directory)
-  --uninstall      remove the SOP skill entries from the scope
+  --core           install exactly the 11 core commands (also switches an existing
+                   full install to core)
+  --full           install every shipped command, including the capability aliases
+  --rag            add the four RAG skills to the selected set
+  --with NAME      add one optional skill: decision-ab, mcp-live-validation,
+                   sop-browser-test, or sop-security-scan
+  --uninstall      remove every SOP-owned skill entry from the scope
   --dry-run        print what would happen, change nothing
   --force          replace a SOP-named symlink that points somewhere else
 
@@ -64,8 +138,15 @@ Skill roots:
 
 Examples:
   scripts/install/install-skills.sh zed
+  scripts/install/install-skills.sh zed --full
+  scripts/install/install-skills.sh zed --core
+  scripts/install/install-skills.sh zed --rag
+  scripts/install/install-skills.sh zed --with decision-ab
   scripts/install/install-skills.sh claude --project ~/work/api
   scripts/install/install-skills.sh all --dry-run
+
+A fresh install gets the core set. An existing SOP-owned install is preserved on
+upgrade; pass --core to switch it to the core set.
 EOF
 }
 
@@ -75,6 +156,9 @@ project_dir=""
 uninstall=0
 dry_run=0
 force=0
+mode=""
+want_rag=0
+with_names=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -93,6 +177,38 @@ while [ $# -gt 0 ]; do
       shift
       ;;
     --project=*) scope=project; project_dir=${1#--project=}; shift ;;
+    --core)
+      if [ "$mode" = full ]; then
+        echo "install-skills: --core and --full are mutually exclusive" >&2
+        exit 2
+      fi
+      mode=core
+      shift
+      ;;
+    --full)
+      if [ "$mode" = core ]; then
+        echo "install-skills: --core and --full are mutually exclusive" >&2
+        exit 2
+      fi
+      mode=full
+      shift
+      ;;
+    --rag) want_rag=1; shift ;;
+    --with | --with=*)
+      if [ "$1" = --with ]; then
+        [ $# -ge 2 ] || { echo "install-skills: --with requires a skill name" >&2; exit 2; }
+        name=$2
+        shift 2
+      else
+        name=${1#--with=}
+        shift
+      fi
+      if ! word_in "$name" "$optional_skills"; then
+        echo "install-skills: --with accepts one of: $(echo $optional_skills)" >&2
+        exit 2
+      fi
+      with_names="$with_names $name"
+      ;;
     --uninstall) uninstall=1; shift ;;
     --dry-run) dry_run=1; shift ;;
     --force) force=1; shift ;;
@@ -166,40 +282,116 @@ run() {
   fi
 }
 
+# is_sop_link reports whether dest is a symlink into this checkout's skills/ tree. A
+# link anywhere else is foreign and is never removed or replaced without --force.
+is_sop_link() {
+  dest=$1
+  [ -L "$dest" ] || return 1
+  link_target=$(readlink "$dest" || true)
+  case "$link_target" in
+    "$source_dir"/*) return 0 ;;
+  esac
+  return 1
+}
+
+# existing_sop_skills prints the verified SOP-owned links already in root.
+existing_sop_skills() {
+  root=$1
+  for skill in $all_skills; do
+    if is_sop_link "$root/$skill"; then
+      printf '%s\n' "$skill"
+    fi
+  done
+}
+
+# select_skills prints the skills to install for one root. The default is the current
+# core set plus any verified SOP-owned links already present, so an upgrade adds new core
+# commands without shrinking a full, RAG, or optional install. --core or --full selects
+# a new set explicitly; --rag and --with only ever add.
+select_skills() {
+  root=$1
+  case "$mode" in
+    core) base=$core_skills ;;
+    full) base=$all_skills ;;
+    *)
+      # Preserve extras, but still install the current core set so a new core skill
+      # reaches an existing install on upgrade.
+      base="$core_skills
+$(existing_sop_skills "$root")"
+      ;;
+  esac
+  if [ "$want_rag" -eq 1 ]; then
+    base="$base
+$rag_skills"
+  fi
+  if [ -n "$with_names" ]; then
+    base="$base
+$with_names"
+  fi
+  # Emit in canonical order and drop duplicates.
+  for skill in $all_skills; do
+    if word_in "$skill" "$base"; then
+      printf '%s\n' "$skill"
+    fi
+  done
+}
+
 # install_target links (or removes) the SOP skills for one target and one root.
 install_target() {
   root=$1
 
   if [ "$uninstall" -eq 0 ]; then
     run mkdir -p "$root"
+    selected=$(select_skills "$root")
+  else
+    selected=""
   fi
 
   t_changed=0
   t_skipped=0
-  for skill in $skills; do
-    src="$source_dir/$skill"
-    dest="$root/$skill"
 
-    if [ "$uninstall" -eq 1 ]; then
+  # An explicit --core or --full reconciles: a verified SOP-owned link that is not in
+  # the selected set is removed. This is what makes switching an existing full install
+  # to core an explicit operator action. Foreign symlinks and user files are untouched.
+  if [ "$uninstall" -eq 0 ] && [ -n "$mode" ]; then
+    for skill in $all_skills; do
+      if word_in "$skill" "$selected"; then
+        continue
+      fi
+      dest="$root/$skill"
+      if is_sop_link "$dest"; then
+        run rm -f "$dest"
+        echo "  removed $dest"
+        t_changed=$((t_changed + 1))
+      fi
+    done
+  fi
+
+  if [ "$uninstall" -eq 1 ]; then
+    for skill in $all_skills; do
+      dest="$root/$skill"
       if [ -L "$dest" ]; then
-        link_target=$(readlink "$dest" || true)
-        case "$link_target" in
-          "$source_dir"/*)
-            run rm -f "$dest"
-            echo "  removed $dest"
-            t_changed=$((t_changed + 1))
-            ;;
-          *)
-            echo "  skip: $dest is a symlink to $link_target (not SOP's); leaving it" >&2
-            t_skipped=$((t_skipped + 1))
-            ;;
-        esac
+        if is_sop_link "$dest"; then
+          run rm -f "$dest"
+          echo "  removed $dest"
+          t_changed=$((t_changed + 1))
+        else
+          echo "  skip: $dest is a symlink to $(readlink "$dest") (not SOP's); leaving it" >&2
+          t_skipped=$((t_skipped + 1))
+        fi
       elif [ -e "$dest" ]; then
         echo "  skip: $dest exists and is not a SOP symlink; leaving it" >&2
         t_skipped=$((t_skipped + 1))
       fi
-      continue
-    fi
+    done
+    changed=$((changed + t_changed))
+    skipped=$((skipped + t_skipped))
+    return
+  fi
+
+  for skill in $selected; do
+    src="$source_dir/$skill"
+    dest="$root/$skill"
 
     if [ ! -f "$src/SKILL.md" ]; then
       echo "install-skills: missing source skill: $src/SKILL.md" >&2
