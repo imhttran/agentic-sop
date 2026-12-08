@@ -1,0 +1,79 @@
+{
+  "authorization": "DAE-002C-DEV-V2-HELDOUT",
+  "started_at": "2026-12-08T20:39:44Z",
+  "finished_at": "2026-12-08T20:53:39Z",
+  "candidates": [
+    {
+      "candidate": {
+        "id": "clef-4bit",
+        "provider": "clef",
+        "endpoint": "http://127.0.0.1:8000"
+      },
+      "available": true,
+      "splits": [
+        "heldout"
+      ]
+    },
+    {
+      "candidate": {
+        "id": "pplx-decider-flash:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "available": true,
+      "splits": [
+        "heldout"
+      ]
+    },
+    {
+      "candidate": {
+        "id": "nimble-v3:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "available": true,
+      "splits": [
+        "heldout"
+      ]
+    }
+  ],
+  "completed": true,
+  "budget_error": false,
+  "no_retry": true,
+  "no_fallback": true,
+  "budget_summary": {
+    "authorization": "DAE-002C-DEV-V2-HELDOUT",
+    "limits": {
+      "requests": 340,
+      "total_tokens": 360000,
+      "machine_minutes": 65,
+      "concurrency": 1
+    },
+    "historical": {
+      "requests": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "machine_seconds": 0
+    },
+    "current": {
+      "requests": 324,
+      "input_tokens": 243801,
+      "output_tokens": 0,
+      "machine_seconds": 834.542293292
+    },
+    "combined": {
+      "requests": 324,
+      "input_tokens": 243801,
+      "output_tokens": 0,
+      "machine_seconds": 834.542293292
+    },
+    "remaining_requests": 16,
+    "remaining_tokens": 116199,
+    "remaining_machine_seconds": 3065.457706708,
+    "effective_request_cap": 340,
+    "effective_token_cap": 360000,
+    "usage_reported": true,
+    "within_limits": true,
+    "closed": false
+  }
+}

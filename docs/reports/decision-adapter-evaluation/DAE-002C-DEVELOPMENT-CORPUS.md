@@ -17,7 +17,7 @@ inference was required to freeze it.
 ## 1. Adjudication update (v1 → v2)
 
 Independent adjudication
-([RESULTS](../DAE-002C-ADJUDICATION/RESULTS/README.md)) confirmed
+([RESULTS](DAE-002C-ADJUDICATION/RESULTS/README.md)) confirmed
 `dev-hold-continue-unexplained-needs-human` = `CONTINUE` and found
 `dev-smoke-replan-scope` = `NEEDS_HUMAN` (unanimous). The latter is removed from
 the scored benchmark because its relabel would break the frozen 2/6 action
@@ -27,7 +27,7 @@ balance; an unambiguous rule-2 `REPLAN` case replaces it. The accepted
 ## 2. Authoring rules
 
 - Labels derive from `internal/failure.Classify` and `internal/autonomy.Decide`
-  (see [DAE-002C-POLICY-COVERAGE.md](../DAE-002C-POLICY-COVERAGE.md)).
+  (see [DAE-002C-POLICY-COVERAGE.md](DAE-002C-POLICY-COVERAGE.md)).
 - No case id or observable is reused from the historical corpus (enforced by test).
 - No expected rationale is transmitted to a model.
 - The replacement case explicitly excludes a requirements conflict and a human

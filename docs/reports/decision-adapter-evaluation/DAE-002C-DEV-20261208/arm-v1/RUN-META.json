@@ -1,0 +1,13 @@
+{
+  "authorization": "DAE-002C-DEV-V1-HELDOUT",
+  "concurrency": 1,
+  "contract_sha256": "a128f3d4d2600ef5b09623648e3e1cb590759a7a978b592adb2be7c9f680173b",
+  "contract_version": 1,
+  "corpus_sha256": "114151c2c1e126ba309f6c0bfaa8a5a80b522c5dcd2e7632e5fc9d44e3c8467c",
+  "fallback": false,
+  "prompt_sha256": "a128f3d4d2600ef5b09623648e3e1cb590759a7a978b592adb2be7c9f680173b",
+  "repeat": 0,
+  "retry": false,
+  "split": "heldout",
+  "warmup": false
+}

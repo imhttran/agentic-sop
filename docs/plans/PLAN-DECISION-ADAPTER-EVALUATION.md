@@ -1,8 +1,8 @@
 # PLAN — Specialized Decision-Adapter Evaluation
 
-**Status:** PREPARED — DAE-001 **COMPLETE** (six-model compatibility);
-DAE-002A/DAE-002B **COMPLETE** (all six fail T4); DAE-002C preparation
-**complete, execution NOT AUTHORIZED**; DAE-002C–DAE-008 NOT AUTHORIZED. This document designs an evaluation; it changes
+**Status:** DAE-001, DAE-002A, DAE-002B and **DAE-002C development COMPLETE**;
+contract v2 selected for confirmation; **DAE-002C confirmation and
+DAE-003–DAE-008 NOT AUTHORIZED**. This document designs an evaluation; it changes
 no configuration. The read-only inventory is in
 [DAE-000-MODEL-INVENTORY.md](../reports/decision-adapter-evaluation/DAE-000-MODEL-INVENTORY.md);
 the complete six-model result is in

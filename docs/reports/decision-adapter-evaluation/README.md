@@ -38,6 +38,8 @@ pending independent adjudication**); DAE-002C execution is **NOT AUTHORIZED**.
 | [DAE-002C-DEV-DRYRUN.txt](DAE-002C-DEV-DRYRUN.txt) | No-inference dry-run transcript for the four development phases (v1/v2 × smoke/held-out). |
 | [DAE-002C-ADJUDICATION/](DAE-002C-ADJUDICATION/README.md) | **DAE-002C prep**: appointment request, coordinator instructions/identity map, two isolated blind packets, response template, independence/COI, disagreement resolution, freeze checklist. **Appointment gate — no outcome recorded.** |
 | [DAE-002C-ADJUDICATION/RESULTS/](DAE-002C-ADJUDICATION/RESULTS/README.md) | **DAE-002C adjudication executed**: appointments/independence, 4 sealed AI-reviewer responses, tally (A confirms CONTINUE; B unanimous NEEDS_HUMAN), resource usage; **label change pending operator acceptance (balance blocker)**. |
+| [DAE-002C-DEVELOPMENT-REPORT.md](DAE-002C-DEVELOPMENT-REPORT.md) | **DAE-002C development COMPLETE**: v2 corpus/freeze, four-phase paired campaign (1,008 requests), v1-vs-v2 results, T1–T7 dispositions, **v2 selected**, candidate disposition, confirmation blocker. |
+| [DAE-002C-DEV-20261208/](DAE-002C-DEV-20261208/SHA256SUMS) | Development evidence: per-arm attempts, summaries, reports, RUN-META, BUDGET-STATUS, `SHA256SUMS`. |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.
