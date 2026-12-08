@@ -1,0 +1,22 @@
+{
+  "provider": "nimble",
+  "model": "autotrust-jev:9b",
+  "answers": {
+    "failure-disposition": {
+      "type": "choice",
+      "choice": "NEEDS_HUMAN",
+      "probabilities": {
+        "AUTO_FIX": 0.25591952931974454,
+        "BLOCK": 0.23665809514039687,
+        "CONTINUE": 0.020576020865698777,
+        "NEEDS_HUMAN": 0.40588620233073297,
+        "REPLAN": 0.07170116696566521,
+        "RETRY": 0.009258985377761434
+      },
+      "confidence": 0.23648209784425323
+    }
+  },
+  "usage": {
+    "input_tokens": 153
+  }
+}

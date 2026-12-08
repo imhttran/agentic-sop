@@ -1,0 +1,22 @@
+{
+  "command": [
+    "/tmp/sop-decision-adapter",
+    "decide",
+    "-provider",
+    "nimble",
+    "-base-url",
+    "http://127.0.0.1:9",
+    "-model",
+    "autotrust-jev:9b",
+    "-file",
+    "evals/decision-adapter/DAE-001-COMPATIBILITY-INPUT.json",
+    "-json",
+    "-timeout",
+    "2s"
+  ],
+  "exit_code": 3,
+  "attempted_inference_requests": 0,
+  "cumulative_inference_requests": 2,
+  "request_ceiling": 7,
+  "note": "Negative control; no model inference is expected. Direct binary exit code (not the go run wrapper)."
+}
