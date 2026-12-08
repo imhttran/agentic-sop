@@ -162,6 +162,15 @@ func (r *Reservation) Release() {
 	r.e.reserved = r.e.reserved.Sub(r.est)
 }
 
+// Seed commits historical consumption (from a prior attempt) without reserving.
+// It is used to reconcile a preserved ledger before dispatch; it never relaxes a
+// limit.
+func (e *Enforcer) Seed(historical Budget) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.committed = e.committed.Add(historical)
+}
+
 // Snapshot returns the limit, committed usage, and outstanding reservation.
 func (e *Enforcer) Snapshot() (limit, committed, reserved Budget) {
 	e.mu.Lock()

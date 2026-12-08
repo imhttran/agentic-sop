@@ -61,6 +61,10 @@ type LifecycleResult struct {
 	// missing, malformed, or partially-unreported report leaves it false so callers
 	// fail closed instead of treating unknown consumption as zero.
 	UsageReported bool
+	// ChildExit and ChildOutput preserve the child process diagnostics even when
+	// the run fails before reporting usage.
+	ChildExit   int
+	ChildOutput string
 }
 
 // Lifecycle is the mutating seam. The real implementation delegates to SOP; the
@@ -181,22 +185,30 @@ func (l ExecLifecycle) Run(ctx context.Context, w Workload, workdir string, gen 
 	if model == "" {
 		model = gen.Model()
 	}
-	env := append(os.Environ(),
-		"SOP_MODEL_ROUTING_ENABLED=false",
-		"SOP_AGENT_PROVIDER=ollama",
-		"SOP_AGENT_MODEL="+model,
-		"SOP_OLLAMA_BASE_URL="+l.Endpoint,
-		"SOP_MODEL_SMALL_NAME="+model,
-		"SOP_MODEL_MEDIUM_NAME="+model,
-		"SOP_MODEL_LARGE_NAME="+model,
-	)
+	overrides := map[string]string{
+		"SOP_MODEL_ROUTING_ENABLED": "false",
+		"SOP_AGENT_HARNESS":         "tool",
+		"SOP_AGENT_PROVIDER":        "ollama",
+		"SOP_AGENT_MODEL":           model,
+		"SOP_OLLAMA_BASE_URL":       l.Endpoint,
+		"SOP_MODEL_SMALL_NAME":      model,
+		"SOP_MODEL_MEDIUM_NAME":     model,
+		"SOP_MODEL_LARGE_NAME":      model,
+		"SOP_MODEL_SMALL_PROVIDER":  "ollama",
+		"SOP_MODEL_MEDIUM_PROVIDER": "ollama",
+		"SOP_MODEL_LARGE_PROVIDER":  "ollama",
+		"SOP_MODEL_SMALL_LOCALITY":  "cloud",
+		"SOP_MODEL_MEDIUM_LOCALITY": "cloud",
+		"SOP_MODEL_LARGE_LOCALITY":  "cloud",
+	}
 	// Lane A enforcement: pass the workload's request/token limits (already clamped
 	// by the Runner to the stage allocation its execution was reserved against) to
 	// the child SOP process. internal/perf enforces them pre-dispatch, so the child
 	// cannot dispatch past the stage envelope.
 	for k, v := range (Budget{Requests: w.Limits.Requests, Tokens: w.Limits.InputTokens + w.Limits.OutputTokens}).PerfEnv() {
-		env = append(env, k+"="+v)
+		overrides[k] = v
 	}
+	env := mergeEnv(os.Environ(), overrides)
 	child, runErr := evaltarget.RunChild(ctx, evaltarget.CommandRequest{
 		Argv: []string{binary, "prompt", "--capability", "implement", "--file", taskPath, "--json"},
 		Dir:  workdir,
@@ -213,7 +225,7 @@ func (l ExecLifecycle) Run(ctx context.Context, w Workload, workdir string, gen 
 		Output  string                  `json:"output"`
 	}
 	_ = json.Unmarshal([]byte(child.Stdout), &doc)
-	res := LifecycleResult{Output: doc.Output, ChangedFiles: doc.Changed}
+	res := LifecycleResult{Output: doc.Output, ChangedFiles: doc.Changed, ChildExit: child.Exit, ChildOutput: truncate(child.Output, 4000)}
 	if res.Output == "" {
 		// Fall back to the combined streams (stdout+stderr) for diagnostics.
 		res.Output = child.Output
@@ -273,14 +285,16 @@ func (r *Runner) RunStage(ctx context.Context, stage Stage) (Metrics, []Record, 
 			return aggregate(stage, r.Gen.Model(), records), records, err
 		}
 		rec, err := r.RunWorkload(ctx, w)
+		// Every attempted execution is evidence, including a configuration failure
+		// and an unavailable-usage stop. Append before handling the error so the
+		// aggregate and the historical ledger cannot silently drop it.
+		records = append(records, rec)
 		if err != nil {
 			if errors.Is(err, ErrStageBudget) || errors.Is(err, ErrUsageUnavailable) {
 				return aggregate(stage, r.Gen.Model(), records), records, err
 			}
-			records = append(records, rec)
 			continue
 		}
-		records = append(records, rec)
 	}
 	return aggregate(stage, r.Gen.Model(), records), records, nil
 }
@@ -301,7 +315,7 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 			RunID: r.RunID, Stage: w.Stage, WorkloadID: w.ID, Dimension: w.Dimension,
 			Language: w.Language, ModelRequested: r.Gen.Model(), ModelSent: r.Gen.Model(),
 			Acceptance: StatusUnavailable, AcceptanceReason: err.Error(),
-			BudgetSource: "stage_reservation",
+			BudgetSource: "stage_reservation", FailureClass: string(FailureBudget),
 		}, fmt.Errorf("%w: %v", ErrStageBudget, err)
 	}
 	// Clamp the workload's declared limits to the allocation reserved for it (Reserve
@@ -369,6 +383,21 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 	if rec.Acceptance == StatusAccept || rec.Acceptance == StatusFail {
 		rec.LifecycleViolations = append(rec.LifecycleViolations, lifecycleViolations(&rec, score)...)
 	}
+	usageUnavailable := w.Dimension == DimensionImplementation && rec.UsageFromChild && !rec.UsageReported
+	if usageUnavailable {
+		// A missing child report is unknown consumption, not a passing execution.
+		rec.Acceptance = StatusError
+		if rec.AcceptanceReason == "" {
+			rec.AcceptanceReason = "lane A usage unavailable"
+		}
+	}
+	rec.FailureClass = string(classifyFailure(rec, err))
+	if rec.FailureClass == string(FailureConfig) && rec.Requests == 0 && !rec.UsageReported {
+		rec.ZeroDispatch = true
+		zero := 0.0
+		rec.CostUSD = &zero
+		rec.CostBasis = "zero_dispatch"
+	}
 	actual := Budget{
 		Executions: 1,
 		Requests:   rec.Requests,
@@ -382,7 +411,7 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 			return rec, err
 		}
 	}
-	if w.Dimension == DimensionImplementation && rec.UsageFromChild && !rec.UsageReported {
+	if usageUnavailable {
 		return rec, fmt.Errorf("%w: lane A execution finished without a usable usage report; cumulative stage enforcement cannot be established", ErrUsageUnavailable)
 	}
 	return rec, nil
@@ -566,13 +595,99 @@ func (r *Runner) applyLifecycleUsage(rec *Record, lr LifecycleResult) {
 	rec.OutputTokens = lr.OutputTokens
 	rec.UsageReported = lr.UsageReported
 	rec.UnreportedCalls = lr.UnreportedCalls
+	rec.ChildExit = lr.ChildExit
+	rec.ChildOutput = lr.ChildOutput
 	rec.CachedInputTokens = nil
 	rec.MissingMeasurements = append(rec.MissingMeasurements, "cached_input_tokens")
+	if !lr.UsageReported {
+		// Absent usage is unknown, not zero. A pre-dispatch configuration failure is
+		// the one case where zero is established separately (ZeroDispatch).
+		rec.MissingMeasurements = append(rec.MissingMeasurements, "usage")
+		return
+	}
 	if cost, unavailable := r.Corpus.Prices.Cost(rec.ModelSent, rec.InputTokens, nil, rec.OutputTokens); !unavailable {
 		rec.CostUSD = &cost
 	} else {
 		rec.MissingMeasurements = append(rec.MissingMeasurements, "cost_usd")
 	}
+}
+
+// mergeEnv returns base with every key in overrides replaced by the override
+// value. Inherited duplicates are removed first, so evaluation pins cannot be
+// overridden by ambient configuration regardless of platform duplicate handling.
+func mergeEnv(base []string, overrides map[string]string) []string {
+	keys := make([]string, 0, len(overrides))
+	for k := range overrides {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := make([]string, 0, len(base)+len(overrides))
+	for _, kv := range base {
+		k, _, _ := strings.Cut(kv, "=")
+		if _, ok := overrides[k]; ok {
+			continue
+		}
+		out = append(out, kv)
+	}
+	for _, k := range keys {
+		out = append(out, k+"="+overrides[k])
+	}
+	return out
+}
+
+// FailureClass distinguishes measured failure modes without treating an absent
+// usage report as a model-quality failure.
+type FailureClass string
+
+const (
+	FailureSuccess      FailureClass = "success"
+	FailureAcceptance   FailureClass = "acceptance"
+	FailureModel        FailureClass = "model"
+	FailureAvailability FailureClass = "availability"
+	FailureConfig       FailureClass = "config"
+	FailureBudget       FailureClass = "budget"
+	FailureUnknown      FailureClass = "unknown"
+)
+
+// classifyFailure derives a failure class from measured record evidence. It never
+// infers a model-quality failure from a pre-dispatch configuration error.
+func classifyFailure(rec Record, err error) FailureClass {
+	switch rec.Acceptance {
+	case StatusAccept:
+		return FailureSuccess
+	case StatusFail:
+		return FailureAcceptance
+	}
+	if rec.Dimension == DimensionImplementation && !rec.UsageReported {
+		text := strings.ToLower(rec.ChildOutput + " " + rec.AcceptanceReason)
+		if rec.Requests == 0 && rec.ChildExit != 0 {
+			if containsAny(text, []string{"prompt:", "cannot resolve", "locality", "unknown flag", "usage:", "config", "invalid"}) {
+				return FailureConfig
+			}
+			if containsAny(text, []string{"connection refused", "no such host", "model not found", "401", "403", "429", "unavailable", "timed out", "timeout"}) {
+				return FailureAvailability
+			}
+			return FailureUnknown
+		}
+		return FailureModel
+	}
+	if err != nil {
+		text := strings.ToLower(err.Error())
+		if containsAny(text, []string{"connection refused", "no such host", "model not found", "401", "403", "429", "unavailable", "timed out", "timeout"}) {
+			return FailureAvailability
+		}
+		return FailureModel
+	}
+	return FailureUnknown
+}
+
+func containsAny(text string, needles []string) bool {
+	for _, needle := range needles {
+		if strings.Contains(text, needle) {
+			return true
+		}
+	}
+	return false
 }
 
 func capabilityFor(w Workload) agent.Capability {
