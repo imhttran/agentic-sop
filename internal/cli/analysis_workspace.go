@@ -30,6 +30,7 @@ import (
 	"github.com/imhttran/agentic-sop/internal/git"
 	"github.com/imhttran/agentic-sop/internal/orchestration"
 	"github.com/imhttran/agentic-sop/internal/parallel"
+	"github.com/imhttran/agentic-sop/internal/perf"
 	"github.com/imhttran/agentic-sop/internal/toolharness"
 	"github.com/imhttran/agentic-sop/internal/worktreeevidence"
 )
@@ -77,6 +78,18 @@ type analysisAgentFactory struct {
 	session        *analysisWorkspaceSession
 	needsWorkspace bool
 	projectDir     string
+	runUsage       *perf.Usage
+	usageMu        sync.Mutex
+	usageByTask    map[string]*perf.Usage
+	timingMu       sync.Mutex
+	timingByTask   map[string]workerTiming
+}
+
+// workerTiming is one worker's own execution window, distinct from the wave
+// duration.
+type workerTiming struct {
+	started  time.Time
+	finished time.Time
 }
 
 func (f *analysisAgentFactory) New(ctx context.Context, unit orchestration.WorkUnit) (agent.Agent, error) {
@@ -123,7 +136,71 @@ func (f *analysisAgentFactory) bind(a agent.Agent, task *domain.Task) (agent.Age
 	if a == nil {
 		return nil, fmt.Errorf("analysis worker: agent factory returned no agent for %s", task.ID)
 	}
-	return newAnalysisResponseAdapter(a, []*domain.Task{task}, f.content), nil
+	// Capture this worker's token usage separately from every other worker. The
+	// coordinator context carries no shared usage collector, so summing these
+	// snapshots cannot double-count a call.
+	// A child collector forwards into the run-level aggregate, so replacing the
+	// context value preserves token-budget enforcement while keeping attribution.
+	usage := perf.NewChildUsage(f.runUsage)
+	f.usageMu.Lock()
+	if f.usageByTask == nil {
+		f.usageByTask = map[string]*perf.Usage{}
+	}
+	f.usageByTask[task.ID] = usage
+	f.usageMu.Unlock()
+	f.timingMu.Lock()
+	if f.timingByTask == nil {
+		f.timingByTask = map[string]workerTiming{}
+	}
+	f.timingMu.Unlock()
+	return newAnalysisResponseAdapter(&usageCapturingAgent{factory: f, taskID: task.ID, inner: a, usage: usage}, []*domain.Task{task}, f.content), nil
+}
+
+// usageCapturingAgent injects a per-worker usage collector into the agent's
+// context, so one worker's reported tokens stay attributable to that worker.
+type usageCapturingAgent struct {
+	factory *analysisAgentFactory
+	taskID  string
+	inner   agent.Agent
+	usage   *perf.Usage
+}
+
+func (a *usageCapturingAgent) Generate(ctx context.Context, req agent.Request) (agent.Response, error) {
+	started := time.Now().UTC()
+	resp, err := a.inner.Generate(perf.WithUsage(ctx, a.usage), req)
+	finished := time.Now().UTC()
+	if a.factory != nil {
+		a.factory.timingMu.Lock()
+		a.factory.timingByTask[a.taskID] = workerTiming{started: started, finished: finished}
+		a.factory.timingMu.Unlock()
+	}
+	return resp, err
+}
+
+// Timings returns each worker's own execution window.
+func (f *analysisAgentFactory) Timings() map[string]workerTiming {
+	f.timingMu.Lock()
+	defer f.timingMu.Unlock()
+	out := make(map[string]workerTiming, len(f.timingByTask))
+	for id, t := range f.timingByTask {
+		out[id] = t
+	}
+	return out
+}
+
+// UsageByTask returns each worker's reported usage by model. An absent entry means
+// the worker reported no usage (unavailable), which is distinct from a measured
+// zero.
+func (f *analysisAgentFactory) UsageByTask() map[string]map[string]perf.Tokens {
+	f.usageMu.Lock()
+	defer f.usageMu.Unlock()
+	out := make(map[string]map[string]perf.Tokens, len(f.usageByTask))
+	for id, u := range f.usageByTask {
+		if snap := u.Snapshot(); len(snap) > 0 {
+			out[id] = snap
+		}
+	}
+	return out
 }
 
 // analysisWorkerUsesFilesystem reports whether the effective agent opens a
