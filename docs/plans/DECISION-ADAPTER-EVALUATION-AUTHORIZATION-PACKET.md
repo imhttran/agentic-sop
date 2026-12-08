@@ -1,16 +1,20 @@
 # Decision-adapter evaluation authorization packet
 
-**Status:** PREPARED — DAE-000 READ-ONLY INVENTORY COMPLETE; DAE-001+ NOT
-AUTHORIZED. This packet does not authorize execution beyond the completed
-read-only inventory. Nothing else runs until the operator signs it, freezes the
-budgets, and separately authorizes the run. It changes no configuration, adapter,
-routing, JEV behavior, or Semantic Routing Stage 0.
+**Status:** PREPARED — DAE-000 INVENTORY COMPLETE; DAE-001
+`autotrust-jev:9b` PASSED; DAE-002–DAE-008 NOT AUTHORIZED. This packet does not
+authorize execution beyond the completed read-only inventory and the bounded
+DAE-001 AutoTrust probe. Nothing else runs until the operator signs it, freezes
+the budgets, and separately authorizes the run. It changes no configuration,
+adapter, routing, JEV behavior, or Semantic Routing Stage 0.
 
 **Parent plan:**
 [PLAN-DECISION-ADAPTER-EVALUATION.md](PLAN-DECISION-ADAPTER-EVALUATION.md).
 
 **DAE-000 result:**
 [DAE-000-MODEL-INVENTORY.md](../reports/decision-adapter-evaluation/DAE-000-MODEL-INVENTORY.md).
+
+**DAE-001 AutoTrust result:**
+[DAE-001-autotrust-jev-9b/README.md](../reports/decision-adapter-evaluation/DAE-001-autotrust-jev-9b/README.md).
 
 **Concrete recommendations, stage budgets, thresholds, and the MAOP-005
 dependency:** [DAE-000-OPERATOR-RECOMMENDATIONS.md](DAE-000-OPERATOR-RECOMMENDATIONS.md).
@@ -22,18 +26,19 @@ its reports. Results are reported separately.
 
 ## 1. Scope
 
-A bounded, measured comparison of six requested candidate decision models—four
-currently available—through SOP's existing decision-adapter abstraction, on
+A bounded, measured comparison of six requested candidate decision models—five
+eligible after DAE-001—through SOP's existing decision-adapter abstraction, on
 frozen labelled decision corpora:
 
 - **Primary baseline:** `clef-4bit`.
 - **Fallback baseline:** `pplx-decider-flash:latest`.
-- **Measured candidates:** `clef-4bit`, `clef-flash-4bit`,
-  `pplx-decider-flash:latest`, `nimble:latest`.
-- **Not advertised (DAE-000):** `nimble-v3`, `autotrust-jev:latest`.
-  `autotrust-jev:latest` is retained as a native JEV verification candidate and
-  excluded from the decision comparison unless its bounded compatibility probe
-  passes under a separate authorization.
+- **Eligible candidates:** `clef-4bit`, `clef-flash-4bit`,
+  `pplx-decider-flash:latest`, `nimble:latest`, `autotrust-jev:9b` (DAE-001
+  passed).
+- **Advertised, not probed:** `nimble-v3:latest`.
+- **Native JEV candidate:** `autotrust-jev:9b` also remains a native JEV
+  analyzer verification candidate; that is separate from its decision interface
+  and is not established by DAE-001.
 
 Measure decision accuracy, incorrect approvals and refusals, abstention,
 evidence verification, logical inference, intent classification, structured
@@ -56,9 +61,9 @@ recommendation is advisory; no default changes here.
 - No worktree creation, deletion, cleanup, or user-owned file change.
 - No overwrite, move, or rewrite of existing lifecycle evidence, run artifacts,
   or evaluation artifacts.
-- No live inference or DAE-001+ work. DAE-000 read-only inventory is complete;
-  every later stage needs the pre-execution gates in §5 and the operator's
-  separate run authorization in §10.
+- No live inference or DAE-002+ work. DAE-000 inventory and the bounded DAE-001
+  AutoTrust probe are complete; every later stage needs the pre-execution gates
+  in §5 and the operator's separate run authorization in §10.
 
 ## 3. Inputs
 
@@ -70,6 +75,9 @@ recommendation is advisory; no default changes here.
   by `CORPUS.sha256`.
 - **Deterministic baseline:** `evals/decision-model/baseline-A.results.json`
   (bit-reproducible; canonical hash excludes latency).
+- **DAE-001 compatibility input:** `evals/decision-adapter/DAE-001-COMPATIBILITY-INPUT.json`
+  (SHA-256 `1f2b3d50…`), derived from the frozen `ab-smoke-auto-fix-build` case;
+  the same input is used for every candidate.
 - **Harness:** `cmd/deceleval-ab`, `skills/decision-ab/SKILL.md`.
 - **Adapter:** `decision/`, `internal/decisionadapter/providers/{clef,nimble,fallback}`.
 - **Rubric shape (optional Track D):** `evals/decision-quality/RUBRIC.md`,
@@ -78,12 +86,16 @@ recommendation is advisory; no default changes here.
   operator-approved external path).
 - **Cost table:** dated per-provider/model price sheet, supplied by the operator.
 
-## 4. Model inventory — DAE-000 read-only result
+## 4. Model inventory — DAE-000 / DAE-001 result
 
 DAE-000 ran read-only metadata discovery on 2026-12-08T03:04:50Z. It verified
 identity, digest, quantization, locality, footprint, capabilities, and route
 existence; it did **not** exercise the decision request/response contract. Full
 evidence: [DAE-000-MODEL-INVENTORY.md](../reports/decision-adapter-evaluation/DAE-000-MODEL-INVENTORY.md).
+
+DAE-001 then ran the bounded AutoTrust decision probe on the frozen compatibility
+input; it passed. Full evidence:
+[DAE-001-autotrust-jev-9b/README.md](../reports/decision-adapter-evaluation/DAE-001-autotrust-jev-9b/README.md).
 
 | Requested id | Exact served id | Endpoint / locality | Digest / quantization | Status |
 | --- | --- | --- | --- | --- |
@@ -91,8 +103,8 @@ evidence: [DAE-000-MODEL-INVENTORY.md](../reports/decision-adapter-evaluation/DA
 | `clef-flash-4bit` | `clef-flash-4bit` | oMLX, local | digest not exposed; 4-bit (id/path) | **Available — not loaded** |
 | `pplx-decider-flash` | `pplx-decider-flash:latest` | Ollama, local | `4b41cf61…e13e617`; `mxfp8` | **Available — not loaded** |
 | `nimble` | `nimble:latest` | Ollama, local | `13ae0a50…e549792`; `mxfp8` | **Available — not loaded** |
-| `nimble-v3` | — | — | — | **Not advertised** |
-| `autotrust-jev:latest` | — | — | — | **Not advertised; decision contract incompatible by inspection** |
+| `nimble-v3` | `nimble-v3:latest` | Ollama, local | `5b6e67d8…225bd619`; `mxfp8` | **Available — not probed** |
+| `autotrust-jev:9b` | `autotrust-jev:9b` | Ollama, local | `ae39b218…bf4d38a`; `mxfp8` | **Available — DAE-001 passed** |
 
 Exact-id note: pass `pplx-decider-flash:latest` and `nimble:latest`; the A/B
 harness uses exact-match discovery. `clef-flash:latest` on Ollama is not
@@ -110,9 +122,9 @@ are in [DAE-000-OPERATOR-RECOMMENDATIONS.md](DAE-000-OPERATOR-RECOMMENDATIONS.md
 | ID | Decision | Recommended value | Status |
 | --- | --- | --- | --- |
 | D1 | Evaluation corpus | `disposition-ab-v1.json` (48 cases) + `corpus.json` (61) + `baseline-A.results.json`; no re-split | Outstanding |
-| D2 | Model set and baselines | Measured: `clef-4bit`, `clef-flash-4bit`, `pplx-decider-flash:latest`, `nimble:latest`; baselines unchanged; `nimble-v3` excluded until advertised; AutoTrust JEV excluded from the decision comparison | Outstanding |
-| D3 | Compatibility gate | Four SystemOne probes (one per available model); pass = parser + `DecisionResult.Validate`; AutoTrust JEV separate bounded probe | Outstanding |
-| D4 | Tracks | A native, B fallback, C AutoTrust JEV (separate), D rationale (optional, separate) | Outstanding |
+| D2 | Model set and baselines | Eligible: `clef-4bit`, `clef-flash-4bit`, `pplx-decider-flash:latest`, `nimble:latest`, `autotrust-jev:9b`; baselines unchanged; `nimble-v3:latest` advertised but not probed | Outstanding |
+| D3 | Compatibility gate | DAE-001 AutoTrust probe passed; the four DAE-000 candidates remain unprobed; `nimble-v3:latest` remains unprobed | Outstanding |
+| D4 | Tracks | A native (includes `autotrust-jev:9b`), B fallback, C native JEV analyzer suitability (separate), D rationale (optional) | Outstanding |
 | D5 | Repetitions and concurrency | `R=3` full, `R=5` smoke; `N=1,2,4`; warm/cold separated | Outstanding |
 | D6 | Metrics and thresholds | Parent plan §5 + recommendations §5; definitional safety gates mandatory; policy values operator-frozen | Outstanding |
 | D7 | Budgets | Stage caps in recommendations §4; ~3,700 requests / ~1.4M total tokens / ~8 h; reuse `internal/perf` | Outstanding |
@@ -120,15 +132,15 @@ are in [DAE-000-OPERATOR-RECOMMENDATIONS.md](DAE-000-OPERATOR-RECOMMENDATIONS.md
 | D9 | Configuration preservation | Snapshot before/after; no decision-config or MAOP-005 change | Outstanding |
 | D10 | Evidence handling | External temp dir; copy not move; preserve existing evidence and worktrees | Outstanding |
 | D11 | Separation | Separate reports and time windows from MAOP-005 | Outstanding |
-| D12 | Run authorization | DAE-000 done; DAE-001+ requires a separate signature after gates | Outstanding |
+| D12 | Run authorization | DAE-000 and DAE-001 AutoTrust done; DAE-002–008 require a separate signature after gates | Outstanding |
 
 ## 5. Pre-execution gates (all required)
 
 | Gate                                    | Requirement                                                                                                                                                                                                                             | Evidence                             |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| **G0 — Authorization**                  | DAE-000 read-only inventory is complete; operator signs §10 and separately authorizes DAE-001+.                                                                                                                                                                                   | Signed packet                        |
-| **G1 — Inventory frozen**               | DAE-000 inventory frozen: exact ids recorded; `nimble-v3` and `autotrust-jev:latest` are not advertised; no guessed ids.                                                                                                                                     | Model-inventory artifact with hashes |
-| **G2 — Compatibility/schema gate**      | Four bounded SystemOne probes (one per available model); a model that cannot produce a schema-valid `DecisionResult` is excluded with a reason. AutoTrust JEV gets a separate bounded probe. | Compatibility matrix                 |
+| **G0 — Authorization**                  | DAE-000 and DAE-001 AutoTrust are complete; operator signs §10 and separately authorizes DAE-002+.                                                                                                                                                                                   | Signed packet                        |
+| **G1 — Inventory frozen** | DAE-000 exact ids frozen; `autotrust-jev:9b` added by DAE-001; `nimble-v3:latest` advertised but not probed | Model-inventory artifacts with hashes |
+| **G2 — Compatibility/schema gate** | DAE-001 AutoTrust probe passed; the four DAE-000 candidates remain unprobed; `nimble-v3:latest` remains unprobed. | Compatibility matrix + DAE-001 report |
 | **G3 — Corpora frozen**                 | Corpus, prompt, and baseline hashes verified unchanged.                                                                                                                                                                                 | Freeze files + `VerifyFreeze` output |
 | **G4 — Budgets frozen and enforceable** | The budget file is signed and the evaluation-only adapter uses `internal/perf` (`SOP_AGENT_MAX_REQUESTS`/`SOP_AGENT_MAX_TOTAL_TOKENS`) to refuse over-budget dispatch.                                                                                                                                                         | Signed budget file + dry-run log     |
 | **G5 — Cost table**                     | A dated price sheet exists for any cloud-backed model; local cost basis recorded.                                                                                                                                                       | Cost-table artifact                  |
@@ -142,8 +154,8 @@ blocker, not worked around.
 
 | Stage                   | Models                           | Runs                                         | Metrics                                                                             | Authorization                     |
 | ----------------------- | -------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------- |
-| DAE-000 inventory       | four available; two not advertised | read-only discovery (complete) | ids, digest, quantization, footprint, route | Complete |
-| DAE-001 schema gate     | four available                   | 1 SystemOne probe per model                  | schema-valid `DecisionResult`, exact error                                          | DAE-001 authorization (not granted) |
+| DAE-000 inventory | four available; two not advertised | read-only discovery (complete) | ids, digest, quantization, footprint, route | Complete |
+| DAE-001 schema gate | four DAE-000 models + AutoTrust | 4 pending; AutoTrust passed (2 requests) | schema-valid `DecisionResult`; AutoTrust passed | AutoTrust done; rest not authorized |
 | DAE-002 accuracy/safety | models passing DAE-001           | full 48 cases, `R=3`; smoke 12, `R=5`; `N=1` | accuracy, incorrect approvals/refusals, abstention, intent, compliance, consistency | Main run authorization            |
 | DAE-003 performance     | same                             | `N=1,2,4`; shared or separate batches        | median/P95 latency, throughput, peak memory                                         | Main run authorization            |
 | DAE-004 cost            | same                             | token counts from DAE-002/003                | cost per attempt/correct                                                            | Main run authorization            |
@@ -161,7 +173,7 @@ authorization.
 
 | Budget | Planning estimate | Frozen value (operator) |
 | --- | --- | --- |
-| Inference requests | ~3,700 total (3,405 without DAE-006; 3,635 with it) | __________ |
+| Inference requests | ~3,700 total (3,406 without DAE-006; 3,636 with it) | __________ |
 | Input tokens | ~1.25M | __________ |
 | Output tokens | ~110k | __________ |
 | Total tokens | ~1.4M | __________ |
@@ -170,6 +182,10 @@ authorization.
 | Peak memory | ≤ 80% of host unified memory; one model at a time | __________ |
 | Cost | $0 local provider cost; no cloud decision model | __________ |
 | Artifact size | ≤ 2 GB external temp dir | __________ |
+
+DAE-001 used 2 of the 7 authorized inference requests and 306 of the 14,336
+authorized total tokens within the 30-minute machine cap at N=1; the remaining 5 requests are reserved for the other
+candidates. The combined DAE-001 ceiling is unchanged.
 
 **Per-model and per-stage sub-caps are required.** Use the stage table in the
 recommendations §4.
@@ -238,12 +254,13 @@ download/removal, worktree operation, or evidence rewrite.
 | Cost table (path + date)              | ______________________________ |
 | Config snapshot (path + hash)         | ______________________________ |
 | DAE-000 read-only inventory complete  | ☑ 2026-12-08T03:04:50Z         |
+| DAE-001 AutoTrust probe complete      | ☑ 2026-12-08T03:30Z (2/7 requests) |
 | MAOP-005 separation confirmed         | ☐                              |
 | Read-only discovery authorized        | ☑ (completed)                  |
 | Compatibility gate authorized         | ☐                              |
 | Measured run authorized               | ☐                              |
 | Rationale probe authorized (optional) | ☐                              |
-| Exact model ids frozen                | `clef-4bit`, `clef-flash-4bit`, `pplx-decider-flash:latest`, `nimble:latest`; `nimble-v3` / `autotrust-jev:latest` not advertised |
+| Exact model ids frozen                | `clef-4bit`, `clef-flash-4bit`, `pplx-decider-flash:latest`, `nimble:latest`, `autotrust-jev:9b`; `nimble-v3:latest` advertised but not probed |
 | Stop-condition acknowledgment         | ☐                              |
 | Evidence-retention acknowledgment     | ☐                              |
 | Signature                             | ______________________________ |
@@ -255,8 +272,9 @@ prepares the run; it does not start it.
 
 These are the shapes the operator will use after §10 and the `internal/perf`
 budget adapter exist. Replace placeholders with the frozen values. DAE-000
-read-only discovery is already complete; do not rerun it unless the endpoint
-state changed. Do not run these from a MAOP-005 measurement window.
+read-only discovery and the bounded DAE-001 AutoTrust probe are already
+complete; do not rerun them unless the endpoint state changed. Do not run these
+from a MAOP-005 measurement window.
 
 ```bash
 # DAE-000: read-only discovery (no inference).
@@ -272,7 +290,8 @@ curl -sS http://127.0.0.1:11434/v1/models
 # The A/B harness's discovery is an exact id match; pass the advertised id.
 go run ./cmd/deceleval-ab -discover -endpoint <endpoint>
 
-# DAE-001: bounded schema gate (one probe per model/transport; counted).
+# DAE-001: bounded schema gate. AutoTrust passed (2/7 requests); the remaining
+# 5 requests are reserved for the other candidates.
 # Use the frozen calibration case and the production parser.
 # (Use the internal/perf budget adapter; do not issue unbounded probes.)
 

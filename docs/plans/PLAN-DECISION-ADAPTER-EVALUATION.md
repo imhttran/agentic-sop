@@ -1,22 +1,28 @@
 # PLAN — Specialized Decision-Adapter Evaluation
 
-**Status:** PREPARED — DAE-000 READ-ONLY INVENTORY COMPLETE; DAE-001+ NOT
-AUTHORIZED. This document designs an evaluation; it runs nothing and changes no
-configuration. The read-only model/endpoint inventory is recorded in
-[DAE-000-MODEL-INVENTORY.md](../reports/decision-adapter-evaluation/DAE-000-MODEL-INVENTORY.md).
-Live evaluation is blocked until the operator signs the companion
+**Status:** PREPARED — DAE-000 INVENTORY COMPLETE; DAE-001
+`autotrust-jev:9b` PASSED; DAE-002–DAE-008 NOT AUTHORIZED. This document designs
+an evaluation; it changes no configuration. The read-only inventory is in
+[DAE-000-MODEL-INVENTORY.md](../reports/decision-adapter-evaluation/DAE-000-MODEL-INVENTORY.md);
+the AutoTrust compatibility result is in
+[DAE-001-autotrust-jev-9b/README.md](../reports/decision-adapter-evaluation/DAE-001-autotrust-jev-9b/README.md).
+Live evaluation beyond the bounded DAE-001 probe is blocked until the operator
+signs the companion
 [bounded authorization packet](DECISION-ADAPTER-EVALUATION-AUTHORIZATION-PACKET.md)
 and separately authorizes the run.
 
-**Scope:** Evaluate six requested candidate decision models (four currently
-available) through SOP's existing decision-adapter abstraction, on frozen
-labelled decision corpora, with deterministic reference labels wherever they
-exist.
+**Scope:** Evaluate six requested candidate decision models through SOP's
+existing decision-adapter abstraction, on frozen labelled decision corpora, with
+deterministic reference labels wherever they exist. DAE-000 found four
+available; the operator installed `autotrust-jev:9b`, which passed DAE-001 and
+was admitted to the eligible set. `nimble-v3:latest` is now advertised but was
+not probed under this authorization.
 
 - Primary baseline: `clef-4bit`.
-- Fallback baseline: `pplx-decider-flash`.
-- Candidates: `clef-4bit`, `clef-flash-4bit`, `pplx-decider-flash`, `nimble`,
-  `nimble-v3`, `autotrust-jev:latest`.
+- Fallback baseline: `pplx-decider-flash:latest`.
+- Candidates: `clef-4bit`, `clef-flash-4bit`, `pplx-decider-flash:latest`,
+  `nimble:latest`, `nimble-v3:latest` (advertised, not probed), and
+  `autotrust-jev:9b` (DAE-001 passed).
 
 **Relationship to the completed decision-model evaluation.** This is a
 **separate specialized track**. It does not revise the DME-003/004/005 results in
@@ -45,9 +51,10 @@ models. The two use different corpora, metrics, authority, and reports (see §10
 
 ## 1. Question and decision
 
-**Question.** Among the six requested candidates (four currently measured),
-which model is the best **primary** and which is the best **fallback** for SOP's
-decision-adapter role, measured on
+**Question.** Among the six requested candidates (five eligible after DAE-001:
+the four DAE-000 models plus `autotrust-jev:9b`), which model is the best
+**primary** and which is the best **fallback** for SOP's decision-adapter role,
+measured on
 SOP-specific outcomes (correct approvals, withholdings, abstentions, structured
 compliance, consistency, latency, throughput, memory, cost, and failover)?
 
@@ -75,7 +82,7 @@ Reuse first; add no second decision engine and no second evaluation framework.
 | Posture analysis                               | `internal/deceleval/disposition.go` (`PostureOf`, `WithholdsExecution`, `AnalyzeExecutionPosture`) | Deterministic `AUTO_PROCEED` / `HUMAN_APPROVAL` / `TERMINAL_STOP` classification.                                                                        |
 | Production adapter request/response            | `decision/request.go`, `decision/result.go`; `internal/decisionadapter/providers/{clef,nimble}`    | Same `DecisionRequest`, translator, parser, and `DecisionResult.Validate` the adapter uses.                                                              |
 | Fallback chain                                 | `internal/decisionadapter/providers/fallback`; `internal/decisionadapter/cli/cli.go`               | Production primary→backup failover chain for the failover sub-track.                                                                                     |
-| JEV analyzer (for the compatibility gate only) | `internal/jev/ollama.go`, `internal/ollamaagent`                                                   | Establish what `autotrust-jev:latest` actually speaks; no decision evaluation through this path unless separately authorized.                            |
+| JEV analyzer (for the compatibility gate only) | `internal/jev/ollama.go`, `internal/ollamaagent`                                                   | Establish what `autotrust-jev:9b` actually speaks; no decision evaluation through this path unless separately authorized.                            |
 | Evaluation rubric shape                        | `evals/decision-quality/RUBRIC.md`, `PROTOCOL.md`                                                  | Arm-blind evidence/safety checks and repeat-run discipline; **not** its corpus (see §4.3).                                                               |
 | Statistics and reporting style                 | `internal/deceleval/baseline.go` (percentiles), `docs/reference/AI-DECISION-PROMOTION-CRITERIA.md` | Counts and denominators, Wilson intervals, McNemar, bootstrap, rule-of-three.                                                                            |
 
@@ -122,8 +129,8 @@ models. `UNVERIFIED` here is a pre-inventory state, not a failure.
 | `clef-flash-4bit`      | Expected oMLX; no repo evidence of this exact id                                  | Expected `POST /v1/systemone`                                            | Expected `systemOneResponse`                                                           | `clef` (if same)                        | Unknown                                                            | **UNVERIFIED — do not substitute the adapter default `clef-flash`**                                                   |
 | `pplx-decider-flash`   | Ollama, `http://127.0.0.1:11434` (documented fallback example)                    | `POST /v1/systemone` via `nimble` wrapper (`NIMBLE_TRANSPORT=systemone`) | `systemOneResponse` → `DecisionResult`                                                 | `nimble`                                | Ollama can expose digest/revision; not yet recorded                | **Documented fallback; served id/version/digest/transport UNVERIFIED**                                                |
 | `nimble`               | Ollama, `http://127.0.0.1:11434` (provider default)                               | `POST /v1/systemone` (default) or score transport                        | `systemOneResponse` or score response                                                  | `nimble`                                | Ollama can expose digest/revision; not yet recorded                | **Provider/transport documented; served id/version/digest UNVERIFIED; `nimble` may be advertised as `nimble:latest`** |
-| `nimble-v3`            | Expected Ollama; no repo evidence of this exact id                                | Expected `POST /v1/systemone`; do not assume                             | Expected `systemOneResponse`; do not assume                                            | `nimble` (if same)                      | Unknown                                                            | **UNVERIFIED — do not assume it shares `nimble`'s schema or transport**                                               |
-| `autotrust-jev:latest` | Ollama-style tag; JEV analyzer path is `http://127.0.0.1:11434`                   | JEV analyzer → `POST /api/chat`                                          | JEV JSON schema (`status`/`complexity`/`summary`/`findings`); **not** `DecisionResult` | **None — new provider/bridge required** | Ollama can expose digest/revision; not yet recorded                | **INCOMPATIBLE BY INSPECTION with the existing decision-adapter abstraction; see §3.4**                               |
+| `nimble-v3`            | Ollama, now advertised as `nimble-v3:latest`                                      | Expected `POST /v1/systemone`; not probed                                | Expected `systemOneResponse`; not exercised                                            | `nimble` (if same)                      | digest `5b6e67d8…`; `mxfp8`                                       | **Advertised; not probed — see §3.2.2**                                                                               |
+| `autotrust-jev:9b`     | Ollama, `http://127.0.0.1:11434`                                                  | `POST /v1/systemone` via `nimble`                                        | `systemOneResponse` → `DecisionResult`                                                 | `nimble`                                | digest `ae39b218…`; `mxfp8`                                       | **DAE-001 passed — admitted to eligible set; native JEV path remains separate**                                       |
 
 ### 3.2.1 DAE-000 result (read-only, metadata only)
 
@@ -138,15 +145,33 @@ only; it did **not** exercise the decision contract. Full evidence:
 | `pplx-decider-flash:latest` | `pplx-decider-flash:latest` | Ollama, local       | `4b41cf61…e13e617` | `mxfp8`         | 5.65 GB disk; loaded memory `UNAVAILABLE` | **Available**                                                    |
 | `nimble:latest`             | `nimble:latest`             | Ollama, local       | `13ae0a50…e549792` | `mxfp8`         | 9.27 GB disk; loaded memory `UNAVAILABLE` | **Available**                                                    |
 | `nimble-v3`                 | —                           | —                   | —                  | —               | —                                         | **Not advertised**                                               |
-| `autotrust-jev:latest`      | —                           | —                   | —                  | —               | —                                         | **Not advertised; decision contract incompatible by inspection** |
+| `autotrust-jev:latest`      | —                           | —                   | —                  | —               | —                                         | **DAE-000: not advertised; installed `autotrust-jev:9b` later passed DAE-001 (see §3.2.2)** |
 
 Exact-id note: `pplx-decider-flash` resolves to `pplx-decider-flash:latest` and
 `nimble` to `nimble:latest`. The A/B harness uses exact-match discovery, so pass
 the tagged ids. `clef-flash:latest` on Ollama is a different model; do not
 substitute it for `clef-flash-4bit`.
 
-**Runtime-verified compatibility is metadata-level only.** The decision
-request/response contract was not exercised. DAE-001 is the bounded schema gate.
+**Runtime-verified compatibility in the DAE-000 table is metadata-level only.**
+The decision request/response contract was not exercised there. DAE-001 is the
+bounded schema gate; the AutoTrust result is in §3.2.2.
+
+### 3.2.2 DAE-001 result (AutoTrust decision interface)
+
+DAE-001 ran one bounded SystemOne success probe and one raw SystemOne probe
+through the existing `nimble` provider on the frozen compatibility input. The
+model was already loaded; this probe did not load it.
+
+| Candidate | Exact served id | Endpoint / locality | Digest | Quantization | Footprint | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `autotrust-jev:9b` | `autotrust-jev:9b` | Ollama, local | `ae39b218…bf4d38a` | `mxfp8` | 11.23 GB disk / 11.47 GB loaded | **Available — DAE-001 passed** |
+| `nimble-v3:latest` | `nimble-v3:latest` | Ollama, local | `5b6e67d8…225bd619` | `mxfp8` | 9.26 GB disk; not loaded | **Available — not probed** |
+
+DAE-001 used 2 of the 7 authorized inference requests and 306 of the 14,336
+authorized total tokens within the 30-minute machine cap at N=1; no retry and no fallback. The existing SystemOne
+transport has no `num_ctx` field, so the probe used the frozen 153-token input
+and did not allocate the model's 262144-token maximum. Full evidence:
+[DAE-001-autotrust-jev-9b/README.md](../reports/decision-adapter-evaluation/DAE-001-autotrust-jev-9b/README.md).
 
 ### 3.3 Transport and schema compatibility matrix
 
@@ -159,7 +184,7 @@ implementations** constrain what can be served without a new provider.
 | `clef-flash-4bit` (oMLX, if verified) | `clef` → `POST /v1/systemone`                      | `systemOneRequest`                 | `systemOneResponse`                   | No, **if** the probe confirms the same schema       |
 | `pplx-decider-flash` (Ollama)         | `nimble` → `POST /v1/systemone`                    | `systemOneRequest`                 | `systemOneResponse`                   | No, **if** the probe confirms the same schema       |
 | `nimble` / `nimble-v3` (Ollama)       | `nimble` → `POST /v1/systemone` (default) or score | `systemOneRequest` or score schema | `systemOneResponse` or score response | No, **if** the selected transport matches the model |
-| `autotrust-jev:latest` (Ollama)       | JEV analyzer → `POST /api/chat`                    | JEV review prompt                  | JEV JSON schema                       | **Yes — or an evaluation-only JEV→decision bridge** |
+| `autotrust-jev:9b` (Ollama)           | `nimble` → `POST /v1/systemone` (DAE-001 passed)   | `systemOneRequest`                 | `systemOneResponse` → `DecisionResult` | No — existing Nimble provider; native JEV path separate |
 
 **The `clef` chat transport is not an escape hatch by itself.** It posts to an
 OpenAI-compatible `POST /v1/chat/completions` and asks the model to emit the
@@ -167,46 +192,53 @@ decision JSON in prose. Even if the endpoint exposes that route, a JEV model's
 native schema is different, and the parser rejects a response that is not the
 decision JSON. Reachability is not compatibility.
 
-### 3.4 `autotrust-jev:latest` — compatibility assessment
+### 3.4 `autotrust-jev:9b` — compatibility assessment
 
-**Verdict: not compatible with the existing decision-adapter abstraction without
-introducing a new provider implementation (or an evaluation-only JEV→decision
-bridge). Do not assume transport compatibility.**
+**Updated verdict (DAE-001):** the installed `autotrust-jev:9b` decision
+interface is compatible with the existing Ollama SystemOne transport through the
+existing `nimble` provider. The model is admitted to the eligible
+decision-adapter candidate set, subject to DAE-002. No new provider, bridge, or
+schema-translation layer was required or implemented.
 
-Evidence and reasoning:
+**Historical finding preserved.** The **native JEV analyzer** path remains
+different. The JEV analyzer (`internal/jev/ollama.go`) uses `POST /api/chat`
+with the JEV schema (`status`, `complexity`, `summary`, `findings`). That is not
+the decision-adapter contract, and DAE-001 did not validate native JEV
+suitability. The earlier incompatibility finding was a statement about that
+native path, not about the installed model's decision interface.
 
-- The existing decision-adapter providers implement three paths only:
-  `nimble` (`POST /v1/systemone`, optional score), `clef` (`POST /v1/systemone`
-  or `POST /v1/chat/completions`), and `julia` (local ONNX helper). The adapter
-  CLI's named providers are `nimble`, `julia`, and `clef` (an empty name defaults
-  to `nimble`).
-- The JEV analyzer (`internal/jev/ollama.go`, `internal/ollamaagent`) uses
-  `POST /api/chat` with a JEV-specific JSON schema (`status`, `complexity`,
-  `summary`, `findings`) and its own strict parser and corrective retry. That is
-  a different transport and a different response contract.
-- The decision adapter's response contract is `DecisionResult` (answers keyed by
-  question id, each with a choice and confidence). A JEV response has no such
-  answers. Passing a JEV model through the `nimble` SystemOne wrapper or the
-  `clef` chat wrapper would require the model to speak a schema it was not
-  designed for; that is an empirical hypothesis, not a compatibility guarantee.
-- The identifier `autotrust-jev:latest` is an Ollama tag. It may be advertised
-  as an exact id by `/api/tags` or `/v1/models`, but advertisement does not prove
-  that `/v1/systemone` or `/v1/chat/completions` serves it with the decision
-  schema.
+**DAE-001 evidence:**
 
-**Consequence for this plan.** `autotrust-jev:latest` is recorded as
-`BLOCKED — compatibility not established` and is excluded from the primary and
-fallback recommendation. A Stage 1 probe (one bounded request per candidate
-transport) may confirm or refute the inspection; it does not authorize building
-a new provider. If the operator wants to evaluate the JEV model as a
-decision classifier, that is a **separate sub-track** requiring explicit
-authorization for the bridge and a separate report. Prior JEV shadow evidence
-(8/61 exact in the frozen corpus; see
-[DECISION-MODEL-FINDINGS.md](../reference/DECISION-MODEL-FINDINGS.md)) is
-context, not a substitute for measuring the specific build. The bounded probe
-spec is in
-[DAE-000-OPERATOR-RECOMMENDATIONS.md](DAE-000-OPERATOR-RECOMMENDATIONS.md#7-autotrust-jev--bounded-compatibility-probe-subsequent-authorization).
-DAE-000 found the model is not currently advertised, so the probe cannot run yet.
+- Ollama `0.40.19`; the operator-stated minimum is `0.40.15`.
+- Exact id `autotrust-jev:9b`; digest `ae39b218…`; `qwen3_5_text`; 9.0B;
+  262144 context; 4096 embedding; `mxfp8`; capability `decision`.
+- Frozen compatibility input hash `1f2b3d50…`, derived from the frozen A/B smoke
+  case `ab-smoke-auto-fix-build`.
+- `POST /v1/systemone` returned HTTP 200; the production `nimble` provider
+  normalized it to a valid `DecisionResult` with an allowed choice and finite
+  confidence.
+- Two inference requests used of the seven-request DAE-001 ceiling; 306 input
+  tokens of the 14,336-token ceiling; N=1; no retry and no fallback.
+- Full evidence:
+  [DAE-001-autotrust-jev-9b/README.md](../reports/decision-adapter-evaluation/DAE-001-autotrust-jev-9b/README.md).
+
+**Semantic findings:**
+
+- `confidence` is separate from the selected choice's probability. The probe's
+  selected choice had probability ~0.404–0.406 while `confidence` was
+  ~0.205–0.236. The adapter preserves both; policy must not treat confidence as
+  a calibrated probability.
+- Abstention is a choice (`NEEDS_HUMAN` or `BLOCK`), not a separate status. The
+  probe selected `NEEDS_HUMAN`, so the withholding representation is reachable.
+- The existing SystemOne transport exposes no `num_ctx` or sampling field. The
+  probe used the frozen 153-token input and did not allocate the 262144 maximum;
+  equal explicit context allocation across candidates remains a transport
+  limitation.
+
+**Consequence for this plan.** `autotrust-jev:9b` is eligible for the decision
+comparison. The native JEV analyzer remains a separate candidate/track; no
+bridge is authorized. Prior JEV shadow evidence (8/61 exact) is context, not a
+substitute for the DAE-002 evaluation.
 
 ## 4. Corpora and deterministic reference labels
 
@@ -224,6 +256,10 @@ DAE-000 found the model is not currently advertised, so the probe cannot run yet
 - **Deterministic baseline:** `evals/decision-model/baseline-A.results.json`
   (bit-reproducible; canonical hash excludes latency). Used as the deterministic
   reference for rule-following and posture.
+- **DAE-001 compatibility input:**
+  `evals/decision-adapter/DAE-001-COMPATIBILITY-INPUT.json` (hash
+  `1f2b3d50…`), derived from the frozen `ab-smoke-auto-fix-build` case; the same
+  input is used for every candidate.
 - **No new corpus is required for Track A.** New probes in §4.3 are separate,
   frozen, and reported separately.
 
@@ -443,9 +479,9 @@ injection**; do not disrupt real services.
 
 | Track                                  | Models                                                                                                             | What it measures                                                                                 | Authorization                                                                        |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| **A — Native decision-adapter models** | `clef-4bit`, `clef-flash-4bit`, `pplx-decider-flash`, `nimble`, `nimble-v3` (only those that pass the schema gate) | Accuracy, safety, abstention, intent, compliance, consistency, latency, throughput, memory, cost | Main run authorization                                                               |
+| **A — Native decision-adapter models** | `clef-4bit`, `clef-flash-4bit`, `pplx-decider-flash:latest`, `nimble:latest`, `autotrust-jev:9b` (DAE-001 passed); `nimble-v3:latest` pending probe | Accuracy, safety, abstention, intent, compliance, consistency, latency, throughput, memory, cost | Main run authorization |
 | **B — Fallback reliability**           | Primary/fallback pairs, including the `clef-4bit` → `pplx-decider-flash` baseline pair                             | Activation, success, latency, final correctness, safety                                          | Main run authorization (fault injection uses test servers)                           |
-| **C — JEV compatibility**              | `autotrust-jev:latest`                                                                                             | Whether any existing transport serves the decision contract; otherwise `BLOCKED`                 | Stage 1 probe only; decision evaluation requires a separate new-bridge authorization |
+| **C — JEV native suitability** | `autotrust-jev:9b` | Native JEV analyzer (`/api/chat` + JEV schema) suitability; the decision interface already passed DAE-001 | Separate authorization; no bridge |
 | **D — Rationale/evidence probe**       | Track A models that pass the schema gate                                                                           | Evidence verification, logical inference, intent rationale                                       | **Separate** authorization; reported separately                                      |
 
 Tracks are reported separately. Never pool C or D with A, and never compare A
@@ -513,10 +549,14 @@ against the general-purpose cloud-model evaluation.
 ### DAE-001 — Compatibility and schema gate (bounded probes)
 
 - **Deliverables:** compatibility matrix; per-model transport/schema result;
-  `autotrust-jev:latest` verdict; excluded-model list with reasons.
+  `autotrust-jev:9b` verdict; excluded-model list with reasons.
 - **Acceptance:** one bounded probe per model per candidate transport, counted in
   the budget; a model that cannot produce a schema-valid `DecisionResult` is
   excluded, not silently substituted.
+- **Result (AutoTrust):** DAE-001 passed for `autotrust-jev:9b` (2 of 7 requests;
+  306 of 14,336 tokens within the 30-minute cap; N=1; no retry/fallback). The remaining five requests
+  cover the other candidates if separately authorized. `nimble-v3:latest` is
+  advertised but not probed.
 - **Deps:** DAE-000.
 
 ### DAE-002 — Accuracy and safety
@@ -617,8 +657,9 @@ Among eligible candidates that can serve when the primary fails:
    latency and standalone quality.
 2. If no candidate beats `pplx-decider-flash`, recommend **retain
    `pplx-decider-flash`**.
-3. `autotrust-jev:latest` is not eligible unless the compatibility gate passes
-   and a separately authorized bridge exists; it is excluded by default.
+3. `autotrust-jev:9b` passed the decision-adapter compatibility gate and is
+   eligible for fallback consideration, subject to the same measured fallback
+   and safety gates. Native JEV suitability is not a fallback criterion.
 
 ### 8.4 Output
 
@@ -636,7 +677,7 @@ caps and the reuse plan are in
 
 | Resource           | Planning estimate                                                   | Enforcement                                                                |
 | ------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Inference requests | ~3,700 total (3,405 without DAE-006; 3,635 with it)                 | Stage caps + `SOP_AGENT_MAX_REQUESTS`                                      |
+| Inference requests | ~3,700 total (3,406 without DAE-006; 3,636 with it)                 | Stage caps + `SOP_AGENT_MAX_REQUESTS`                                      |
 | Input tokens       | ~1.25M                                                              | `SOP_AGENT_MAX_TOTAL_TOKENS` + `perf.CheckTokenBudget`; stage sub-caps     |
 | Output tokens      | ~110k                                                               | Same                                                                       |
 | Total tokens       | ~1.4M                                                               | `SOP_AGENT_MAX_TOTAL_TOKENS=1400000`                                       |
@@ -645,6 +686,10 @@ caps and the reuse plan are in
 | Peak memory        | ≤ 80% of host unified memory; one model at a time                   | 1 Hz monitor; stop on memory pressure                                      |
 | Cost               | $0 local provider cost; no cloud decision model in the measured set | Dated host-cost basis if a cost claim is required; otherwise `UNAVAILABLE` |
 | Artifact size      | ≤ 2 GB in the external temp dir                                     | `du` check; durable copy only after approval                               |
+
+DAE-001 used 2 of the 7 authorized inference requests and 306 of the 14,336
+authorized total tokens; the remaining 5 requests are reserved for the other
+candidates. The combined 7-request DAE-001 ceiling is unchanged.
 
 **Enforcement mechanism (pre-execution deliverable, not implemented here).** An
 evaluation-only adapter around the existing `internal/perf` budget primitives
@@ -727,19 +772,21 @@ no inference, the live run is **not authorized**.
 | Endpoint saturation / memory pressure           | One model at a time; 1 Hz monitor; stop condition.                                                                       |
 | Cost/telemetry gaps                             | `UNAVAILABLE`, never zero; require a dated cost table before any cost claim.                                             |
 | MAOP-005 interference                           | Separate time windows, host/endpoint, and reports; no config change.                                                     |
-| JEV model behavior differs from decision models | Treat `autotrust-jev:latest` as a separate compatibility track; no pooling; prior JEV evidence is context only.          |
+| JEV native behavior differs from the decision interface | Treat native JEV analyzer suitability for `autotrust-jev:9b` as a separate track; no pooling; prior JEV evidence is context only. |
 
 ## 13. Approval required
 
 1. Approve the **evaluation-only** instrumentation: the `internal/perf`-based
    budget adapter, optional raw-response capture, and the optional rationale
-   probe. DAE-000 read-only inventory is complete; DAE-001+ is not authorized.
+   probe. DAE-000 inventory and the bounded DAE-001 AutoTrust probe are
+   complete; DAE-002–DAE-008 are not authorized.
 2. Approve **running** the compatibility gate and the measured tracks against the
    local oMLX/Ollama endpoints (local inference; no cloud unless a cloud-backed
    model is explicitly included and cost-capped).
 3. Approve the **model inventory** and the exclusion of any model that fails the
-   compatibility gate; confirm that `autotrust-jev:latest` is not evaluated as a
-   decision model without a separately authorized bridge.
+   compatibility gate; confirm that `autotrust-jev:9b` passed the
+   decision-adapter gate and is eligible for DAE-002, while native JEV
+   suitability remains a separate track.
 4. Confirm the **pre-registered thresholds** for structured compliance,
    incorrect refusal, P95 latency, cost, and fallback reliability.
 5. Confirm the **budgets** in §9 are frozen and enforceable.

@@ -237,6 +237,25 @@ therefore **metadata-level only**; the request/response contract remains
 | `autotrust-jev:latest` | Not advertised; decision-contract incompatibility preserved | Bounded native-JEV and decision-contract probe after separate authorization; no bridge |
 
 **Remaining blockers before any live evaluation:** operator authorization for
-DAE-001+, an evaluation-only integration with the existing `internal/perf`
-budget primitives, a dated cost basis, frozen thresholds, and a separate
-compatibility-probe authorization for AutoTrust JEV.
+DAE-002+, an evaluation-only integration with the existing `internal/perf`
+budget primitives, a dated cost basis, and frozen thresholds. The AutoTrust
+decision-interface probe is complete; native JEV suitability remains separate.
+
+## 8. Post-DAE-000 update (2026-12-08T03:30Z)
+
+This section records later endpoint state without rewriting the DAE-000
+point-in-time table.
+
+- `autotrust-jev:9b` is now installed and advertised: digest
+  `ae39b218bea7ed8fe0b3b2500ae62ef682c06248c387343c129afeb4dbf4d38a`,
+  `qwen3_5_text`, 9.0B, 262144 context, 4096 embedding, `mxfp8`, capability
+  `decision`, Apache 2.0. It passed the bounded DAE-001 SystemOne decision probe
+  through the existing `nimble` provider. Evidence:
+  [DAE-001-autotrust-jev-9b/README.md](DAE-001-autotrust-jev-9b/README.md).
+- `nimble-v3:latest` is now advertised: digest
+  `5b6e67d8b09bd90aa6ca3a9f5177ed97e67a656ea2e8f58f532946e3225bd619`,
+  9.26 GB, `mxfp8`, capability `decision`. It was not probed under the DAE-001
+  AutoTrust authorization and remains outside the eligible set.
+- The DAE-000 "not advertised" status for these two ids is superseded by this
+  section. The rest of the DAE-000 record remains the inventory at its original
+  timestamp.
