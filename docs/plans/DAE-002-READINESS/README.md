@@ -1,6 +1,7 @@
 # DAE-002 readiness — accuracy and safety
 
-**Status:** **DAE-002A (smoke) COMPLETE — NOT HELD-OUT EVIDENCE.** DAE-001 is
+**Status:** **DAE-002A (smoke) COMPLETE — NOT HELD-OUT EVIDENCE.** A supplemental
+`clef:27b-cloud` candidate is **prepared, not authorized**; DAE-002A is
 **COMPLETE** (six-model compatibility) and is accepted, not repeated. **DAE-002B
 (held-out) is NOT authorized**; DAE-003 through DAE-008 remain **NOT
 AUTHORIZED**. Native JEV analyzer evaluation remains a separate, unauthorized
@@ -42,6 +43,8 @@ frozen, and enforceable run. It does **not** run anything.
 | Final T1–T7 operator decision packet (proposed) | [T1-T7-OPERATOR-DECISION-PACKET.md](T1-T7-OPERATOR-DECISION-PACKET.md) |
 | DAE-002B held-out readiness assessment | [DAE-002B-HELD-OUT-READINESS.md](DAE-002B-HELD-OUT-READINESS.md) |
 | DAE-002B operator authorization packet (proposed) | [DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md](DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md) |
+| Supplemental `clef:27b-cloud` readiness assessment | [DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md](DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md) |
+| Supplemental `clef:27b-cloud` authorization packet (proposed) | [DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-AUTHORIZATION-PACKET.md](DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-AUTHORIZATION-PACKET.md) |
 
 ## Implementation status (P1–P7)
 

@@ -53,6 +53,7 @@ func main() {
 	daeDryRun := flag.Bool("dry-run", false, "DAE-002: validate and print the plan without inference")
 	daeCandidate := flag.String("candidate", "", "DAE-002: run only this exact candidate id")
 	daeWarmup := flag.Bool("warmup", false, "DAE-002: one warm-up request per candidate (counts toward the budget)")
+	daeAssumeAvailable := flag.Bool("assume-available", false, "DAE-002: dispatch an explicitly authorized candidate even if the endpoint does not advertise it")
 	flag.Parse()
 
 	if *printPromptHash {
@@ -92,14 +93,15 @@ func main() {
 
 	if strings.TrimSpace(*daeBudget) != "" {
 		opt := daeOptions{
-			budgetPath: *daeBudget,
-			outDir:     *outDir,
-			split:      *daeSplit,
-			repeat:     *daeRepeat,
-			timeout:    *timeout,
-			candidate:  *daeCandidate,
-			warmup:     *daeWarmup,
-			dryRun:     *daeDryRun,
+			budgetPath:      *daeBudget,
+			outDir:          *outDir,
+			split:           *daeSplit,
+			repeat:          *daeRepeat,
+			timeout:         *timeout,
+			candidate:       *daeCandidate,
+			warmup:          *daeWarmup,
+			dryRun:          *daeDryRun,
+			assumeAvailable: *daeAssumeAvailable,
 		}
 		if err := runDAEMode(ctx, ".", corpus, corpusSHA, opt); err != nil {
 			fail(err)

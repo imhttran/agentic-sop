@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "authorization": "DAE-C0",
+  "authorized_by": "operator instruction 2026-12-08: supplemental clef:27b-cloud preparation and deterministic verification only; no live inference",
+  "limits": {
+    "requests": 1,
+    "total_tokens": 2048,
+    "machine_minutes": 5,
+    "concurrency": 1
+  },
+  "consumed": {
+    "requests": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "machine_seconds": 0
+  },
+  "input": "evals/decision-adapter/DAE-001-COMPATIBILITY-INPUT.json",
+  "input_sha256": "1f2b3d50af2257a9b066b240af25f3b10d6c50a9256a52990e46603aa4cf6452",
+  "evidence": [
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-001-COMPATIBILITY-REPORT.md",
+      "sha256": "264bab3d4a3c606e6350d6204f5cb76972b50e5991615f8b465ecdf188f507b0"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-002A-SMOKE-REPORT.md",
+      "sha256": "30ff4647a6c87a16430ba6f8cb4b89e88d078c495219a0761cd48ce7e42e3635"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-002A-smoke/BUDGET-STATUS.json",
+      "sha256": "f4948bcd04a1c141eba1cb60dd87e097e30732a843c700969b629fbfc7610a86"
+    }
+  ],
+  "candidates_remaining": [
+    {
+      "id": "clef:27b-cloud",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:11434"
+    }
+  ]
+}

@@ -578,6 +578,11 @@ against the general-purpose cloud-model evaluation.
   threshold applicability, and the operator packet are in
   [DAE-002B-HELD-OUT-READINESS.md](DAE-002-READINESS/DAE-002B-HELD-OUT-READINESS.md) and
   [DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md](DAE-002-READINESS/DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md).
+- **Supplemental candidate (clef:27b-cloud):** introduced after DAE-002A and
+  prepared, not authorized. C0/C1/C2 budget files and the readiness/packet are in
+  [DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md](DAE-002-READINESS/DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md).
+  Cloud models are not advertised by `/api/tags`, so the evaluation-only
+  `-assume-available` opt-in is required; it changes no production provider.
 
 ### DAE-003 — Performance
 
