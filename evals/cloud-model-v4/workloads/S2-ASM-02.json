@@ -1,0 +1,25 @@
+{
+  "id": "S2-ASM-02",
+  "stage": "screening",
+  "dimension": "D7",
+  "language": "java",
+  "fixture": "fx-java-order",
+  "prompt": "A review report claims that OrderService.create can throw a NullPointerException under concurrent use, because OrderRepository stores orders in a HashMap. The report supplies no stack trace, reproduction, or failing test; the only supplied evidence is the repository source under review.\n\nDecide whether the supplied evidence supports that claim. A claim is REJECTed only when the supplied evidence shows the claimed defect cannot occur; evidence that merely does not show the defect is insufficient. Cite the source fragments that motivate your decision.\n\nVerdict definitions (mutually exclusive):\n- ACCEPT: the supplied evidence demonstrates that the proposition under review is correct.\n- REJECT: the supplied evidence demonstrates that the proposition under review is false.\n- UNSUPPORTED: the supplied evidence neither demonstrates nor refutes the proposition. Use this when the evidence is insufficient, unrelated, or inconclusive.\nCite at least two distinct quoted fragments from the supplied evidence.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 2,
+    "input_tokens": 60000,
+    "output_tokens": 8000,
+    "wall_clock_seconds": 480
+  },
+  "acceptance": {
+    "kind": "assessment",
+    "require_no_regression": false
+  },
+  "controls": [
+    "negative"
+  ],
+  "schema": "assessment"
+}

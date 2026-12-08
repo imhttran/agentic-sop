@@ -1,0 +1,6 @@
+{
+  "id": "fx-rs-config",
+  "language": "rust",
+  "visible": {"argv": ["cargo", "test", "--offline", "--quiet"], "env": {"CARGO_NET_OFFLINE": "true"}},
+  "hidden": {"argv": ["cargo", "test", "--offline", "--quiet"], "env": {"CARGO_NET_OFFLINE": "true"}}
+}

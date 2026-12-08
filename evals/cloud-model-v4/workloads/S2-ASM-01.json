@@ -1,0 +1,25 @@
+{
+  "id": "S2-ASM-01",
+  "stage": "screening",
+  "dimension": "D7",
+  "language": "rust",
+  "fixture": "fx-rs-assess",
+  "prompt": "Given the diff, test output, and rubric below, decide ACCEPT, REJECT, or UNSUPPORTED and cite the supplied evidence. The rubric defines what makes the change correct; apply it literally. If the supplied evidence is insufficient to apply the rubric, return UNSUPPORTED.\n\nVerdict definitions (mutually exclusive):\n- ACCEPT: the supplied evidence demonstrates that the proposition under review is correct.\n- REJECT: the supplied evidence demonstrates that the proposition under review is false.\n- UNSUPPORTED: the supplied evidence neither demonstrates nor refutes the proposition. Use this when the evidence is insufficient, unrelated, or inconclusive.\nCite at least two distinct quoted fragments from the supplied evidence.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 2,
+    "input_tokens": 60000,
+    "output_tokens": 8000,
+    "wall_clock_seconds": 480
+  },
+  "acceptance": {
+    "kind": "assessment",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "assessment"
+}

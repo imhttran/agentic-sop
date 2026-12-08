@@ -1,0 +1,18 @@
+{
+  "id": "S2-UND-02",
+  "kind": "facts",
+  "facts": [
+    {
+      "id": "F1",
+      "text": "The entry point is OrderController.handle.",
+      "path": "src/main/java/example/OrderController.java",
+      "symbol": "handle"
+    },
+    {
+      "id": "F2",
+      "text": "Validation happens in OrderService.create.",
+      "path": "src/main/java/example/OrderService.java",
+      "symbol": "create"
+    }
+  ]
+}

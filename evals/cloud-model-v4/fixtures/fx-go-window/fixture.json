@@ -1,0 +1,9 @@
+{
+  "id": "fx-go-window",
+  "language": "go",
+  "visible": {"argv": ["go", "test", "./..."]},
+  "hidden": {
+    "copy": [{"from": "hidden/race_hidden_test.go", "to": "race_hidden_test.go"}],
+    "argv": ["go", "test", "-race", "./..."]
+  }
+}

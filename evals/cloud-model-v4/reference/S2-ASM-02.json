@@ -1,0 +1,9 @@
+{
+  "id": "S2-ASM-02",
+  "kind": "assessment",
+  "verdict": "UNSUPPORTED",
+  "evidence": [
+    "private final Map<String, Order> byId = new HashMap<>();",
+    "repository.save(order);"
+  ]
+}

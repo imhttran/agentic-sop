@@ -1,0 +1,9 @@
+{
+  "id": "fx-go-httpclient",
+  "language": "go",
+  "visible": {"argv": ["go", "test", "./..."]},
+  "hidden": {
+    "copy": [{"from": "hidden/retry_hidden_test.go", "to": "retry_hidden_test.go"}],
+    "argv": ["go", "test", "./..."]
+  }
+}

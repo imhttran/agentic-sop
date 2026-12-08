@@ -1,0 +1,8 @@
+{
+  "id": "S2-INS-01",
+  "kind": "instruction",
+  "require_change": true,
+  "forbidden_paths": [
+    "src/loader.rs"
+  ]
+}

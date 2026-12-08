@@ -1,0 +1,10 @@
+{
+  "id": "fx-rs-ownership",
+  "language": "rust",
+  "visible": {"argv": ["cargo", "test", "--offline", "--quiet"], "env": {"CARGO_NET_OFFLINE": "true"}},
+  "hidden": {
+    "copy": [{"from": "hidden/ownership.rs", "to": "tests/ownership.rs"}],
+    "argv": ["cargo", "test", "--offline", "--quiet"],
+    "env": {"CARGO_NET_OFFLINE": "true"}
+  }
+}
