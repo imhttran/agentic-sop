@@ -324,7 +324,7 @@ func TestInstallerKnowsEverySkill(t *testing.T) {
 			t.Errorf("the installer catalog does not know the %q skill", c.Name)
 		}
 	}
-	if script := read(t, installerScript); !strings.Contains(script, "skill-catalog.txt") {
+	if script := read(t, "../../scripts/install/install-skills.sh"); !strings.Contains(script, "skill-catalog.txt") {
 		t.Error("install-skills.sh does not read the installer catalog")
 	}
 }

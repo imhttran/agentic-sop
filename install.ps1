@@ -74,7 +74,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('none', 'zed', 'claude', 'all')][string]$Skills = 'none',
-    [ValidateSet('core', 'full')][string]$SkillProfile,
+    [string]$SkillProfile,
     [switch]$Rag,
     [string[]]$With = @(),
     [ValidateSet('none', 'claude')][string]$Plugin = 'none',
@@ -771,6 +771,11 @@ if ($All) {
 }
 if (($UninstallSkills -ne 'none') -and (($Skills -ne 'none') -or $All -or $SkillProfile -or $Rag -or $With.Count -gt 0)) {
     [Console]::Error.WriteLine('install: -UninstallSkills cannot be combined with -Skills, -All, -SkillProfile, -Rag, or -With')
+    Show-Usage
+    exit 2
+}
+if ($SkillProfile -and ($SkillProfile -notin @('core', 'full'))) {
+    [Console]::Error.WriteLine('install: -SkillProfile must be core or full')
     Show-Usage
     exit 2
 }

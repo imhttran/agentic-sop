@@ -68,7 +68,7 @@ func TestInstallersShareTheDistributionContract(t *testing.T) {
 	// The PowerShell installer's documented parameters, with the values they accept.
 	for _, param := range []string{
 		"[ValidateSet('none', 'zed', 'claude', 'all')][string]$Skills = 'none'",
-		"[ValidateSet('core', 'full')][string]$SkillProfile",
+		"[string]$SkillProfile",
 		"[switch]$Rag",
 		"[string[]]$With = @()",
 		"[ValidateSet('none', 'claude')][string]$Plugin = 'none'",
