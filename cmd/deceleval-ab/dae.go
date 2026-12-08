@@ -154,7 +154,7 @@ func planDAE(auth *dae.Authorization, corpus *deceleval.ABCorpus, corpusSHA stri
 	plan := daePlan{
 		Authorization:     auth.ID,
 		CorpusSHA256:      corpusSHA,
-		PromptSHA256:      deceleval.ABPromptSHA256(),
+		PromptSHA256:      daeContractSHA256(opt.contract),
 		Candidates:        candidates,
 		RemainingRequests: auth.RemainingRequests(),
 		RemainingTokens:   auth.RemainingTokens(),
@@ -277,7 +277,7 @@ func executeDAE(ctx context.Context, auth *dae.Authorization, corpus *deceleval.
 		// tokens under the budget.
 		if opt.warmup {
 			if cases := corpus.Split(splits[0]); len(cases) > 0 {
-				warm := dae.RunProbe(ctx, budget, provider, deceleval.BuildABRequest(cases[0]), c, opt.timeout)
+				warm := dae.RunProbe(ctx, budget, provider, build(cases[0]), c, opt.timeout)
 				if warm.ErrorCategory == "budget" {
 					runErr = errDAEBudget
 					status.Candidates = append(status.Candidates, cs)
@@ -316,7 +316,7 @@ func executeDAE(ctx context.Context, auth *dae.Authorization, corpus *deceleval.
 	meta := map[string]any{
 		"authorization":    auth.ID,
 		"corpus_sha256":    corpusSHA,
-		"prompt_sha256":    deceleval.ABPromptSHA256(),
+		"prompt_sha256":    daeContractSHA256(opt.contract),
 		"retry":            false,
 		"fallback":         false,
 		"concurrency":      1,
@@ -631,6 +631,7 @@ func executeDAEResume(ctx context.Context, auth *dae.Authorization, corpus *dece
 	}
 	var runErr error
 	attempted := 0
+	build := daeRequestBuilder(opt.contract)
 	for _, c := range candidates {
 		items := byCand[c.ID]
 		cs := daeCandidateStatus{Candidate: c, Splits: []string{split}}
@@ -655,7 +656,7 @@ func executeDAEResume(ctx context.Context, auth *dae.Authorization, corpus *dece
 		}
 		cs.Available = true
 		for _, it := range items {
-			res := dae.RunProbe(ctx, budget, provider, deceleval.BuildABRequest(it.Case), c, opt.timeout)
+			res := dae.RunProbe(ctx, budget, provider, build(it.Case), c, opt.timeout)
 			attempt := daeAttemptFromProbe(c, it.Case, split, it.Repetition, res)
 			if err := enc.Encode(attempt); err != nil {
 				runErr = err
@@ -683,17 +684,19 @@ func executeDAEResume(ctx context.Context, auth *dae.Authorization, corpus *dece
 	status.BudgetError = errors.Is(runErr, errDAEBudget)
 	status.Completed = runErr == nil && !statusHasUnavailable(status) && attempted == len(missing)
 	meta := map[string]any{
-		"authorization": auth.ID,
-		"corpus_sha256": corpusSHA,
-		"prompt_sha256": deceleval.ABPromptSHA256(),
-		"retry":         false,
-		"fallback":      false,
-		"concurrency":   1,
-		"split":         split,
-		"repeat":        opt.repeat,
-		"resume":        true,
-		"planned":       len(missing),
-		"attempted":     attempted,
+		"authorization":    auth.ID,
+		"corpus_sha256":    corpusSHA,
+		"prompt_sha256":    daeContractSHA256(opt.contract),
+		"retry":            false,
+		"fallback":         false,
+		"concurrency":      1,
+		"split":            split,
+		"repeat":           opt.repeat,
+		"resume":           true,
+		"planned":          len(missing),
+		"attempted":        attempted,
+		"contract_version": daeContractVersion(opt.contract),
+		"contract_sha256":  daeContractSHA256(opt.contract),
 	}
 	if err := writeJSON(filepath.Join(opt.outDir, "RUN-META.json"), meta); err != nil {
 		return status, err

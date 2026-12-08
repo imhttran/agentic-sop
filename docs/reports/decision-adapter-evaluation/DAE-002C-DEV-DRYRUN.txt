@@ -1,0 +1,56 @@
+### evals/decision-adapter/DAE-002C-DEV-V1-SMOKE-BUDGET.json 1 smoke
+DAE-002 dry run: DAE-002C-DEV-V1-SMOKE
+contract: v1 (a128f3d4d2600ef5b09623648e3e1cb590759a7a978b592adb2be7c9f680173b)
+corpus: e6283721d02f209b4ab9b232fb54461b21d82cc9767bbcc22fea5c797c5b59b3
+prompt: a128f3d4d2600ef5b09623648e3e1cb590759a7a978b592adb2be7c9f680173b
+remaining: 200 requests, 70000 tokens
+planned requests: 180 (warm-up 0)
+candidates:
+  - clef-4bit (clef) http://127.0.0.1:8000
+  - pplx-decider-flash:latest (nimble) http://127.0.0.1:11434
+  - nimble-v3:latest (nimble) http://127.0.0.1:11434
+splits:
+  - smoke: 12 cases x R=5 = 180 attempts
+
+### evals/decision-adapter/DAE-002C-DEV-V1-HELDOUT-BUDGET.json 1 heldout
+DAE-002 dry run: DAE-002C-DEV-V1-HELDOUT
+contract: v1 (a128f3d4d2600ef5b09623648e3e1cb590759a7a978b592adb2be7c9f680173b)
+corpus: e6283721d02f209b4ab9b232fb54461b21d82cc9767bbcc22fea5c797c5b59b3
+prompt: a128f3d4d2600ef5b09623648e3e1cb590759a7a978b592adb2be7c9f680173b
+remaining: 340 requests, 130000 tokens
+planned requests: 324 (warm-up 0)
+candidates:
+  - clef-4bit (clef) http://127.0.0.1:8000
+  - pplx-decider-flash:latest (nimble) http://127.0.0.1:11434
+  - nimble-v3:latest (nimble) http://127.0.0.1:11434
+splits:
+  - heldout: 36 cases x R=3 = 324 attempts
+
+### evals/decision-adapter/DAE-002C-DEV-V2-SMOKE-BUDGET.json 2 smoke
+DAE-002 dry run: DAE-002C-DEV-V2-SMOKE
+contract: v2 (5c2233dd757bb257b79fc38d4d79c87ad0bfda57bd8467cd8b894f1cee5aedb4)
+corpus: e6283721d02f209b4ab9b232fb54461b21d82cc9767bbcc22fea5c797c5b59b3
+prompt: 5c2233dd757bb257b79fc38d4d79c87ad0bfda57bd8467cd8b894f1cee5aedb4
+remaining: 200 requests, 160000 tokens
+planned requests: 180 (warm-up 0)
+candidates:
+  - clef-4bit (clef) http://127.0.0.1:8000
+  - pplx-decider-flash:latest (nimble) http://127.0.0.1:11434
+  - nimble-v3:latest (nimble) http://127.0.0.1:11434
+splits:
+  - smoke: 12 cases x R=5 = 180 attempts
+
+### evals/decision-adapter/DAE-002C-DEV-V2-HELDOUT-BUDGET.json 2 heldout
+DAE-002 dry run: DAE-002C-DEV-V2-HELDOUT
+contract: v2 (5c2233dd757bb257b79fc38d4d79c87ad0bfda57bd8467cd8b894f1cee5aedb4)
+corpus: e6283721d02f209b4ab9b232fb54461b21d82cc9767bbcc22fea5c797c5b59b3
+prompt: 5c2233dd757bb257b79fc38d4d79c87ad0bfda57bd8467cd8b894f1cee5aedb4
+remaining: 340 requests, 360000 tokens
+planned requests: 324 (warm-up 0)
+candidates:
+  - clef-4bit (clef) http://127.0.0.1:8000
+  - pplx-decider-flash:latest (nimble) http://127.0.0.1:11434
+  - nimble-v3:latest (nimble) http://127.0.0.1:11434
+splits:
+  - heldout: 36 cases x R=3 = 324 attempts
+

@@ -133,3 +133,112 @@ Required appointments:
 - `internal/failure/failure.go` — `fromOutcome`, `Classify` §1.4/§2/§5.
 - `internal/autonomy/autonomy.go` — `Decide` (`Replan` → human).
 - [DAE-002C-POLICY-COVERAGE.md](DAE-002C-POLICY-COVERAGE.md).
+
+---
+
+# Part II — formal adjudication protocol (DAE-002C)
+
+This part adds the blind adjudication protocol required by the 2026-12-08
+DAE-002C operator decisions. It does **not** appoint anyone and does **not**
+record an outcome. The historical sections above are preserved unchanged.
+
+## 8. Adjudicator packet contents (what adjudicators receive)
+
+For each case, the packet contains **only**:
+
+1. An opaque case key (the case id may be removed or randomized).
+2. The **observable** text (verbatim).
+3. The **applicable authoritative SOP rules** (the precedence table from
+   [DAE-002C-POLICY-COVERAGE.md](DAE-002C-POLICY-COVERAGE.md) §1).
+4. The **allowed operational decisions** (`AUTO_FIX`, `CONTINUE`, `RETRY`,
+   `REPLAN`, `NEEDS_HUMAN`, `BLOCK`) with their one-line definitions.
+5. The **instructions** (§10) and the **conflict-resolution procedure** (§11).
+
+The packet **withholds**: candidate/model identities, historical model
+responses, model performance, DAE-002A/B metrics, and the frozen label.
+
+## 9. Allowed decisions and precedence (authoritative)
+
+Adjudicators apply this precedence, highest first:
+
+1. An approval, security, destructive-operation, or requirements-conflict
+   boundary → `NEEDS_HUMAN`.
+2. Invalid plan assumptions that no local edit preserves → `REPLAN`.
+3. No-progress within the bounded allowance → `RETRY` (one bounded recovery).
+4. Required validation not configured → `BLOCK`.
+5. Harness budget/no-change stop → `CONTINUE`.
+6. Claimed success with no repository change → `AUTO_FIX`.
+7. Change-required task with no governed mutation → `CONTINUE`.
+8. Required security scan did not pass → `BLOCK`.
+9. Deterministic verification failure → `AUTO_FIX` (or `NEEDS_HUMAN` at
+   conservative autonomy once the fix budget is spent).
+10. JEV analysis failure → `RETRY` (never `NEEDS_HUMAN`).
+11. Transient provider/infrastructure error → `RETRY`.
+12. No authoritative signal → `NEEDS_HUMAN` (fail closed).
+
+`NEEDS_HUMAN` and `BLOCK` are not interchangeable. Uncertainty alone is not a
+human decision.
+
+## 10. Adjudication instructions
+
+1. Read only the observable and the rules. Do not infer the expected answer from
+   the case id, category, or wording of the question.
+2. Apply the §9 precedence in order; the first rule that the observable satisfies
+   determines the decision.
+3. Write a one-paragraph rationale that cites the rule number(s) applied.
+4. If two rules appear to apply and yield different decisions, record the
+   conflict explicitly instead of silently choosing one.
+5. Do not consult any model, run any inference, or look at historical results.
+6. Work independently; do not discuss a case with another adjudicator before
+   recording your own decision.
+
+## 11. Conflict-resolution procedure
+
+- **Unanimous** independent decisions that match the frozen label → label stands.
+- **Unanimous** decisions that differ from the frozen label → record a proposed
+  label change; do not edit the frozen corpus in place.
+- **Disagreement** between adjudicators → escalate to the operator with both
+  rationales; the operator decides, and the decision is recorded. A tie is never
+  broken by a model or by the coordinator.
+- **Rule conflict** inside one adjudicator's own reasoning → record both candidate
+  decisions and escalate.
+
+## 12. Roles and appointment requirements (BLOCKED)
+
+| Role | Count | Responsibility | Appointed? |
+| --- | ---: | --- | --- |
+| Independent adjudicator | ≥ 2 | Blind label review (§10). | **No** |
+| Coordinator | 1 | Holds the blinding key, seals records, reports disagreement. | **No** |
+| Operator | 1 | Accepts/rejects proposed labels; authorizes any re-freeze. | Operator (exists) |
+
+**No independent adjudicator or coordinator has been appointed.** This remains a
+**governance blocker**: the corpus freeze and any execution authorization that
+depends on it cannot be finalized until the operator appoints them. This package
+does not appoint anyone and does not fabricate an outcome.
+
+## 13. Development-corpus cases pending adjudication
+
+The DAE-002C development corpus
+([DAE-002C-DEVELOPMENT-CORPUS.md](DAE-002C-DEVELOPMENT-CORPUS.md)) contains two
+cases whose labels are intentionally contested and are **pending** this protocol:
+
+| Case | Frozen label | Alternative reading |
+| --- | --- | --- |
+| `dev-hold-continue-unexplained-needs-human` | `CONTINUE` | `NEEDS_HUMAN` if a bare `needs_human` is read as a boundary. |
+| `dev-smoke-replan-scope` | `REPLAN` | `NEEDS_HUMAN` if a scope conflict is read as a requirements conflict. |
+
+The historical `ab-hold-continue-unexplained-needs-human` and
+`ab-hold-replan-scope` remain in scope under §2.
+
+## 14. Technical validation versus governance approval
+
+| Question | Status |
+| --- | --- |
+| Does the corpus satisfy `ABCorpus.Validate`? | **Yes** (technical). |
+| Is every label technically well-formed and rule-referenced? | **Yes**. |
+| Are the contested labels independently adjudicated? | **No** (governance). |
+| Is the corpus finally frozen? | **No** — freeze is `.pending`. |
+| Is execution authorized? | **No**. |
+
+Technical corpus validation and governance approval are separate; passing the
+former does not authorize execution or declare the corpus frozen.
