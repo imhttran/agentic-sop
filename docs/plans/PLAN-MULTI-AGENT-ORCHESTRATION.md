@@ -389,6 +389,11 @@ D7 (archive identity).
 
 ## MAOP-005 — Benefit measurement record
 
+**Status.** Readiness assessment and decision packet prepared; **MAOP-005 is not
+authorized and the evaluation has not run.** See
+[`MAOP-005-IMPLEMENTATION-READINESS.md`](MAOP-005-IMPLEMENTATION-READINESS.md) and
+[`MAOP-005-OPERATOR-DECISION-PACKET.md`](MAOP-005-OPERATOR-DECISION-PACKET.md).
+
 **Objective.** Keep the adoption gate honest and produce a recorded, operator-owned
 measurement that can justify or reject concurrency for a named workload.
 
