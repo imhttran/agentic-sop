@@ -1,9 +1,11 @@
 # Cloud model evaluation — Stage 2B corrected screening report
 
-Status: **Stage 2B complete. The corpus remediation is validated: D1 improved from
-5/12 to 11/12 accepted and D7 from 0/12 to 10/12. No candidate passes every
-mandatory gate, so the disposition is NO FINALIST.** Stage 3 remains
-unauthorized and is not recommended.
+Status: **CAMPAIGN CLOSED 2026-12-08 — NO FINALIST; production baseline retained;
+Stage 3 cancelled.** Stage 2B validated the corpus remediation (D1 5/12 → 11/12,
+D7 0/12 → 10/12) but no candidate passes every mandatory gate. The final operator
+disposition and accounting are in
+[AUTHORIZATION-PACKET.md §20](../plans/CLOUD-MODEL-EVALUATION/AUTHORIZATION-PACKET.md).
+No further Cloud Model Evaluation work is proposed.
 
 - Criteria: [ADVANCEMENT-CRITERIA.md](../plans/CLOUD-MODEL-EVALUATION/ADVANCEMENT-CRITERIA.md) (v1, frozen)
 - Corpus: `evals/cloud-model-v4` @ `bf2033e583cd079ff4affc02c65f9650ec8b608594eebefcf6c06450822b2510`
@@ -177,3 +179,83 @@ relative leader. Recommendation:
    propose lowering any threshold.
 3. Stage 3 remains unauthorized; the 108-execution / $17.09 campaign is not
    proposed.
+
+## 10. Final closure
+
+Final operator decision (2026-12-08):
+
+| Item | Status |
+| --- | --- |
+| Evaluation | **COMPLETE** |
+| Qualification | **NO FINALIST** |
+| Production | **RETAIN EXISTING BASELINE** |
+| Stage 3 (held-out) | **CANCELLED / NOT AUTHORIZED** |
+| Uniform Stage 1 D1 rerun | NOT EXECUTED — declined by the operator |
+| Additional corrective campaigns | NOT AUTHORIZED |
+| Methodology changes | DEFERRED TO A SEPARATE FUTURE EVALUATION |
+
+No Stage 3 task was executed, and none is marked complete.
+
+### 10.1 Final accounting
+
+| Field | Value |
+| --- | --- |
+| Execution attempts | 135 (Stage 1: 27; Stage 2: 84; Stage 2B: 24) |
+| Provider requests | 696 |
+| Token upper bound | 2,242,264 |
+| Estimated cost | $1.1936 |
+| Wall clock | 29m 57s |
+| Live executions | 108 (Stage 2 + Stage 2B) |
+| Security / lifecycle violations | 0 observed |
+| Resource ceilings exceeded | none |
+
+Stage 1 values are conservative upper bounds; Stage 2 and Stage 2B are measured.
+The per-stage and cumulative figures are in
+[`final-ledger.json`](evidence/cloud-model-stage2b/final-ledger.json).
+
+### 10.2 Candidate findings (no production authority)
+
+| Candidate | Disposition for future work |
+| --- | --- |
+| `inkling-2-small:cloud` | **preferred future challenger** (highest capability, 11/14) |
+| `nemotron-3-super:cloud` | **secondary future challenger** (11/14, lowest cost per accepted) |
+| `deepseek-v4.1-flash:cloud` | retain the existing baseline role |
+| `gpt-oss:120b-cloud` | provider/tool compatibility investigation candidate (empty first turns) |
+| `glm-5.3-flash:cloud` | no promotion |
+| `deepseek-v4-pro:cloud` | no promotion |
+
+These are observations from the frozen corpus, not production recommendations.
+No model assignment changed.
+
+### 10.3 Lessons (future recommendations only)
+
+1. Independently qualify corpus workloads **before** freezing: two of the four
+   Stage 2 defects were detectible from the model-visible input alone.
+2. Use **at least 10 independent instruction-adherence workloads** in future
+   evaluations; with two, an 80% threshold is effectively 100%.
+3. Preserve the **80% instruction threshold** unless separately justified before a
+   new campaign; do not lower it after seeing results.
+4. Distinguish **provider compatibility failures** (empty turns, tool-protocol
+   mismatch) from model reasoning failures when reading gate outcomes.
+5. Consider a **structured assessment rationale** alongside citations; a
+   verdict-only schema cannot express why evidence is insufficient, and two Stage 2B
+   failures were citation-resolution failures with the correct verdict.
+6. Reuse the **qualified Lane A harness** (`lanea-validation-v3`): deterministic
+   validation, typed failure classification, usage provenance, conservative
+   bounds, and change-set filtering are now established.
+7. Keep **conservative budget reservation and usage recovery**: pre-dispatch
+   reservations, upper-bound accounting for unknown usage, and additive
+   corrections preserved every ceiling and every historical artifact.
+8. **Freeze the methodology before observing candidate results.** The two corpus
+   defects were found only because execution was compared against a predeclared
+   rubric, not because the rubric was relaxed afterwards.
+
+### 10.4 Observed results versus guarantees
+
+Every number here is an **observation from one frozen synthetic corpus, one
+execution per cell, and one host**. Two workloads per dimension mean one workload is
+50 percentage points of that dimension's rate. Nothing in this report establishes
+that a candidate is generally superior, and the NO FINALIST outcome is a statement
+about the gates applied to this corpus, not a claim that every candidate is
+unsuitable for every SOP responsibility. Stage 3 was designed to provide the
+comparative evidence that this campaign never reached.

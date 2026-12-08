@@ -1,8 +1,32 @@
 # PLAN — Unified SOP cloud model capability and cost evaluation
 
-Status: **planning only, not authorized for live execution.** This plan authorizes
-read-only infrastructure assessment. It does not authorize a model request, a model
-default change, a routing change, or a production integration.
+Status: **CLOSED — campaign complete 2026-12-08. Qualification: NO FINALIST;
+production baseline retained; Stage 3 cancelled.** Three stages ran under separate
+operator authorizations and are reported in
+[CLOUD-MODEL-EVALUATION-STAGE2B.md](../reports/CLOUD-MODEL-EVALUATION-STAGE2B.md); the
+final disposition and accounting are in
+[CLOUD-MODEL-EVALUATION/AUTHORIZATION-PACKET.md](CLOUD-MODEL-EVALUATION/AUTHORIZATION-PACKET.md) §20.
+No further Cloud Model Evaluation work is proposed.
+
+## Campaign outcome (2026-12-08)
+
+| Stage | Executions | Accepted | Outcome |
+| --- | --- | --- | --- |
+| Stage 1 smoke + remediation | 27 attempts | 0 of 7 D1, 5 of 7 D3, 2 of 7 D5 | complete; D1 not comparable |
+| Stage 2 screening | 84 | 37 | complete; corpus defects found (D1 scope, D7 verdicts) |
+| Stage 2B corrected screening | 24 | 21 | complete; remediation validated (D1 11/12, D7 10/12) |
+| Stage 3 held-out | — | — | **CANCELLED / NOT AUTHORIZED** |
+
+Final disposition: **NO FINALIST.** No candidate passed every frozen hard gate;
+the remaining blockers are instruction adherence (five candidates) and structured
+output/tool success (`gpt-oss`). Cumulative campaign: 135 attempts, 696 requests,
+2,242,264 token upper bound, $1.1936, 29m 57s, zero security or lifecycle
+violations across 108 live executions. No production model, routing, `.env`,
+schema, decision-adapter, JEV, MAOP-005, or orchestration setting changed.
+
+The predeclared criteria, budgets, and rubrics below are preserved as the frozen
+record; their status lines describe the moment they were written and are
+superseded by this closure.
 
 - Owner: operator (evaluation sponsor)
 - Repository base: `origin/main` at plan authoring time (`d65c6c07`)

@@ -661,3 +661,102 @@ Qualification: [STAGE2B-CORPUS-QUALIFICATION.md](STAGE2B-CORPUS-QUALIFICATION.md
 Evidence: `docs/reports/evidence/cloud-model-stage2b/`.
 
 Stage 3 remains unauthorized.
+
+## 20. Final closure (2026-12-08)
+
+Status: **CAMPAIGN CLOSED. Evaluation COMPLETE. Qualification NO FINALIST.
+Production RETAIN EXISTING BASELINE. Stage 3 CANCELLED / NOT AUTHORIZED.**
+
+This is the final operator decision for the current campaign. No further operator
+decision is required within the closure scope.
+
+### 20.1 Stage outcomes
+
+| Stage | Executions | Accepted | Outcome |
+| --- | --- | --- | --- |
+| Stage 1 (smoke + remediation) | 27 attempts | 0/7 D1, 5/7 D3, 2/7 D5 | complete; D1 not comparable across harness revisions |
+| Stage 2 (screening) | 84 | 37 | complete; found the D1 scope and D7 verdict corpus defects |
+| Stage 2B (corrected screening) | 24 | 21 | complete; remediation validated (D1 11/12, D7 10/12) |
+
+### 20.2 Corpus defects and verified remediation
+
+- **D1 edit scope unstated**: four functionally correct implementations failed only
+  because the prompt did not state that tests were out of scope. Revision 4 states
+  the scope; enforcement and the functional checks are unchanged.
+- **D7 verdict semantics undefined** and the `S2-ASM-01` rubric satisfiable by a
+  defective diff: both prompts now define ACCEPT/REJECT/UNSUPPORTED, the rubric
+  requires a passing test output, and `S2-ASM-02` claims a concurrency-induced NPE
+  that the source neither demonstrates nor refutes.
+- **Contradictory assessment output requirement**: made evidence-neutral in
+  `lanea-validation-v3`.
+- Remediation verified: D1 5/12 → 11/12, D7 0/12 → 10/12, total accepted 37/84 →
+  53/84, with D2–D6 byte-identical and unchanged. Revisions 1–4 remain byte for
+  byte; the qualification is in
+  [STAGE2B-CORPUS-QUALIFICATION.md](STAGE2B-CORPUS-QUALIFICATION.md).
+
+### 20.3 Final candidate scores and hard-gate failures
+
+| Candidate | Accepted | Capability | Blocking gate |
+| --- | --- | --- | --- |
+| `inkling-2-small:cloud` | 11/14 | 0.8000 | instruction adherence 50% |
+| `nemotron-3-super:cloud` | 11/14 | 0.7750 | instruction adherence 50% |
+| `deepseek-v4.1-flash:cloud` | 9/14 | 0.6750 | instruction adherence 0% |
+| `gpt-oss:120b-cloud` | 8/14 | 0.6500 | structured output 83%, tool success 0% |
+| `glm-5.3-flash:cloud` | 8/14 | 0.6250 | instruction adherence 0% |
+| `deepseek-v4-pro:cloud` | 6/14 | 0.4500 | instruction adherence 0% |
+
+**NO FINALIST.** No candidate passed every frozen hard gate.
+
+### 20.4 Final accounting
+
+| Field | Value |
+| --- | --- |
+| Execution attempts | 135 |
+| Provider requests | 696 |
+| Token upper bound | 2,242,264 |
+| Estimated cost | $1.1936 |
+| Wall clock | 29m 57s |
+| Live executions | 108 |
+| Security / lifecycle violations | 0 observed |
+| Resource ceilings exceeded | none |
+
+Stage 1 consumption remains conservative upper-bound accounting; Stage 2 and
+Stage 2B are measured. No historical failure was deleted or rewritten, and no
+correction was added or removed at closure.
+
+### 20.5 Candidate dispositions (no production authority)
+
+- `inkling-2-small:cloud` — preferred future challenger.
+- `nemotron-3-super:cloud` — secondary future challenger.
+- `deepseek-v4.1-flash:cloud` — retain the existing baseline role.
+- `gpt-oss:120b-cloud` — provider/tool compatibility investigation candidate.
+- `glm-5.3-flash:cloud` — no promotion.
+- `deepseek-v4-pro:cloud` — no promotion.
+
+### 20.6 Campaign tasks
+
+| Item | Disposition |
+| --- | --- |
+| Stage 1 smoke, remediation, and closure | COMPLETE |
+| Stage 2 screening | COMPLETE |
+| Stage 2B corrected screening | COMPLETE |
+| Uniform Stage 1 D1 rerun | NOT EXECUTED — declined by the operator |
+| Stage 3 held-out | CANCELLED / NOT AUTHORIZED |
+| Additional corrective campaigns | NOT AUTHORIZED |
+| Methodology changes | DEFERRED TO A SEPARATE FUTURE EVALUATION |
+
+No Stage 3 task is marked complete. No campaign execution is active and no
+campaign approval is pending.
+
+### 20.7 Observed results versus guarantees
+
+All figures are observations from one frozen synthetic corpus, one execution per
+cell, and one sequential host run. Two workloads per dimension make one workload
+50 percentage points of that dimension's rate. This campaign establishes that no
+candidate cleared the predeclared gates **on this corpus**; it does not establish
+general superiority or general unsuitability, and it makes no production
+recommendation.
+
+Closure report and lessons:
+[CLOUD-MODEL-EVALUATION-STAGE2B.md](../../reports/CLOUD-MODEL-EVALUATION-STAGE2B.md)
+§10. No further Cloud Model Evaluation work is proposed.
