@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "authorization": "DAE-001",
+  "authorized_by": "operator instruction 2026-12-08",
+  "limits": {
+    "requests": 7,
+    "total_tokens": 14336,
+    "machine_minutes": 30,
+    "concurrency": 1
+  },
+  "consumed": {
+    "requests": 2,
+    "input_tokens": 306,
+    "output_tokens": 0,
+    "machine_seconds": 1.6
+  },
+  "input": "evals/decision-adapter/DAE-001-COMPATIBILITY-INPUT.json",
+  "input_sha256": "1f2b3d50af2257a9b066b240af25f3b10d6c50a9256a52990e46603aa4cf6452",
+  "evidence": [
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-001-autotrust-jev-9b/README.md",
+      "sha256": "39fbfb5d143c127fbc49d0e9689a07f3556a6ad5e9a0c619627f54f62abf5520"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-001-autotrust-jev-9b/probe-nimble.meta.json",
+      "sha256": "5f43ae595af00066865222dbc799662ef3ab98b2ee72cc0392a43c1ccc974b9e"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-001-autotrust-jev-9b/probe-raw-systemone.meta.json",
+      "sha256": "6a0955dd71b0728e9d956675654df292b3ddfcd9eae1c7b799bd356015cf622d"
+    }
+  ],
+  "candidates_remaining": [
+    {
+      "id": "clef-4bit",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:8000"
+    },
+    {
+      "id": "clef-flash-4bit",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:8000"
+    },
+    {
+      "id": "pplx-decider-flash:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "nimble:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "nimble-v3:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    }
+  ]
+}

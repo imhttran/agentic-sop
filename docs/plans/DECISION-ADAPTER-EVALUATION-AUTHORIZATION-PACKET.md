@@ -190,23 +190,24 @@ candidates. The combined DAE-001 ceiling is unchanged.
 **Per-model and per-stage sub-caps are required.** Use the stage table in the
 recommendations §4.
 
-**Enforcement mechanism.** An evaluation-only adapter around the existing
-`internal/perf` budget primitives (`SOP_AGENT_MAX_REQUESTS`,
+**Enforcement mechanism (implemented in `internal/deceleval/dae`).** An
+evaluation-only adapter around the existing `internal/perf` budget primitives (`SOP_AGENT_MAX_REQUESTS`,
 `SOP_AGENT_MAX_TOTAL_TOKENS`, `perf.CheckRequestBudget`,
 `perf.CheckTokenBudget`) that:
 
 - creates a stage-scoped `perf.Usage` collector and sets the stage caps;
 - calls the existing checks before each decision call;
 - records reported usage with `perf.AddUsageWithReport`;
-- enforces the wall-clock deadline and samples memory at 1 Hz;
+- enforces the machine-time cap; memory is observed externally;
 - writes `BUDGET-STATUS.json`;
 - has a documented kill switch and no automatic resume;
 - never deletes or rewrites existing evidence.
 
 It introduces no second budget counter, env var, or package. The MAOP-005 CP1
 remediation (`internal/perf`, commits `20530171`/`0fd98dce`) is the dependency.
-The adapter must pass a dry run with no inference before the live run. It is not
-a production adapter and changes no default.
+The adapter has passed a dry run with no inference. It is not a production
+adapter and changes no default. Design and test detail:
+[DAE-001-BUDGET-INTEGRATION.md](DAE-001-BUDGET-INTEGRATION.md).
 
 ## 8. Stop conditions
 
