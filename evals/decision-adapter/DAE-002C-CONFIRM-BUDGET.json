@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "authorization": "DAE-002C-CONFIRM",
+  "authorized_by": "operator instruction 2026-12-08: finish DAE-002C; independent confirmation of all six candidates, contract v2 only, 36 independent held-out cases, R=3, 648 scored requests. Local inference only.",
+  "limits": {
+    "requests": 670,
+    "total_tokens": 500000,
+    "machine_minutes": 90,
+    "concurrency": 1
+  },
+  "consumed": {
+    "requests": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "machine_seconds": 0.0
+  },
+  "input": "evals/decision-model/disposition-ab-confirm-v1.json",
+  "input_sha256": "dd8e9b1585776867bf4a3dcc1bb10749da71cf2c9710add89df418722e4b1962",
+  "evidence": [
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-002C-DEVELOPMENT-REPORT.md",
+      "sha256": "379a91b02dbcaaabbef9ec925b791cd37528454226ab46e4fdf068a376a07926"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-002A-smoke/summary-smoke.json",
+      "sha256": "25982ff3b7bbfb0791e09ac6842456ff92c46e9f02f1b4d2e689db061ae41e89"
+    }
+  ],
+  "candidates_remaining": [
+    {
+      "id": "clef-4bit",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:8000"
+    },
+    {
+      "id": "clef-flash-4bit",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:8000"
+    },
+    {
+      "id": "pplx-decider-flash:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "nimble:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "nimble-v3:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "autotrust-jev:9b",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    }
+  ]
+}

@@ -40,6 +40,9 @@ pending independent adjudication**); DAE-002C execution is **NOT AUTHORIZED**.
 | [DAE-002C-ADJUDICATION/RESULTS/](DAE-002C-ADJUDICATION/RESULTS/README.md) | **DAE-002C adjudication executed**: appointments/independence, 4 sealed AI-reviewer responses, tally (A confirms CONTINUE; B unanimous NEEDS_HUMAN), resource usage; **label change pending operator acceptance (balance blocker)**. |
 | [DAE-002C-DEVELOPMENT-REPORT.md](DAE-002C-DEVELOPMENT-REPORT.md) | **DAE-002C development COMPLETE**: v2 corpus/freeze, four-phase paired campaign (1,008 requests), v1-vs-v2 results, T1–T7 dispositions, **v2 selected**, candidate disposition, confirmation blocker. |
 | [DAE-002C-DEV-20261208/](DAE-002C-DEV-20261208/SHA256SUMS) | Development evidence: per-arm attempts, summaries, reports, RUN-META, BUDGET-STATUS, `SHA256SUMS`. |
+| [DAE-002C-FINAL-CLOSURE.md](DAE-002C-FINAL-CLOSURE.md) | **DAE-002C CLOSED**: development results, confirmation execution (648/648), confirmation corpus label-quality failure, final contract/candidate disposition, resource ledger. |
+| [DAE-002C-CONFIRM-20261208/](DAE-002C-CONFIRM-20261208/SHA256SUMS) | Confirmation evidence: attempts, summary, report, RUN-META, BUDGET-STATUS, `SHA256SUMS`. |
+| [DAE-002C-CONFIRMATION/](DAE-002C-CONFIRMATION/raw-authoring/) | Independent authoring and blind adjudication raw evidence. |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.
