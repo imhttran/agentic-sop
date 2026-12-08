@@ -1,289 +1,207 @@
-# Stage 2 readiness
+# Stage 2 readiness (corpus revision 3)
 
-Status: **prepared; live execution is not authorized by this document.** Stage 2
-requires a separate operator authorization. The harness remediation in this
-change is deterministic-only: no cloud request was made.
+Status: **prepared; live Stage 2 execution is not authorized by this document.**
+Revision 3 and its deterministic qualification are complete. No cloud request was
+made.
 
 - Plan: [PLAN-CLOUD-MODEL-EVALUATION.md](../PLAN-CLOUD-MODEL-EVALUATION.md)
 - Criteria: [ADVANCEMENT-CRITERIA.md](ADVANCEMENT-CRITERIA.md) (v1, frozen)
-- Stage 1 closure: [CLOUD-MODEL-EVALUATION-STAGE1-FINAL.md](../../reports/CLOUD-MODEL-EVALUATION-STAGE1-FINAL.md)
+- Revision 3: [evals/cloud-model-v3/REVISION.md](../../../evals/cloud-model-v3/REVISION.md)
+- Machine diff: [evals/cloud-model-v3/DIFF-v2.json](../../../evals/cloud-model-v3/DIFF-v2.json)
 - Frozen matrix: [STAGE2-MATRIX.json](STAGE2-MATRIX.json)
 - Budget: [STAGE2-BUDGET.json](STAGE2-BUDGET.json)
 - Pricing: [STAGE2-PRICING-CONFIRMATION.md](STAGE2-PRICING-CONFIRMATION.md)
-- Authorization packet: [AUTHORIZATION-PACKET.md](AUTHORIZATION-PACKET.md) §16
+- Packet: [AUTHORIZATION-PACKET.md](AUTHORIZATION-PACKET.md) §17
 
 ## 1. Preflight
 
-| Check                                             | Result                                                                               |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `origin/main` contains PR #694 (`b2d73826`)       | verified                                                                             |
-| Authoritative CI and CodeQL on the closure commit | success, no failing checks                                                           |
-| All 24 Stage 1 evidence checksums                 | verified from the committed tree                                                     |
-| Stage 1 final ledger                              | 27 attempts, 171 requests, 649,574/181,302 token upper bound, $0.4603, 3 corrections |
-| Three additive corrections                        | present and matched                                                                  |
-| Revision-2 corpus digest                          | `69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b` (unchanged)       |
-| Candidate eligibility                             | six eligible; `beam:cloud` excluded under E2/E3 (preserved)                          |
+| Check                                                                     | Result                                                                               |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `origin/main` contains PR #697 (`3ae3cf64`)                               | verified                                                                             |
+| Authoritative CI and CodeQL on that commit                                | success, no failing checks                                                           |
+| Stage 1 ledger                                                            | 27 attempts, 171 requests, 649,574/181,302 token upper bound, $0.4603, 3 corrections |
+| Revision-2 corpus                                                         | `69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b`, unchanged        |
+| Stage 2 artifacts from PR #697                                            | present                                                                              |
+| Typed classification, usage provenance, token ceilings, change-set filter | reused unchanged; no re-implementation                                               |
 
-## 2. Harness remediation in this change
+## 2. Corpus revision 3
 
-### 2.1 Failure classification (root cause)
+Digest: `149d02a3067a54f7e840c024cbef438a0907863667044c7eaa00759edeef8a48`
+(`evals/cloud-model-v3/CORPUS.sha256`; `-freeze` wrote it, `-verify` passes).
 
-The Stage 1 classifier scanned the child's **entire output** for provider-looking
-tokens. The prompt run id `prompt-20261208-063401` contains `401`, so an
-`IMPLEMENT_NO_CHANGES` outcome was recorded as `availability`.
+| Approved amendment           | File                                                      | Change                                                                                     |
+| ---------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Expose the boundary test     | `fixtures/fx-go-ratelimit/boundary_test.go`               | **added** visible `TestExactlyNLimit` (identical assertions to the protected hidden check) |
+| Hidden disambiguation        | `fixtures/fx-go-ratelimit/hidden/boundary_hidden_test.go` | `TestExactlyNLimit` → `TestHiddenExactLimit`; **assertions unchanged**                     |
+| Correct assessment citations | `reference/S2-ASM-02.json`                                | `["customer is required"]` → `["customer is required", "IllegalArgumentException"]`        |
+| D1 allowance (Go)            | `workloads/S2-IMP-01.json`                                | 8 / 100k / 25k / 1,200 s → **24 / 150k / 40k / 1,800 s**                                   |
+| D1 allowance (Python)        | `workloads/S2-IMP-02.json`                                | 8 / 100k / 25k / 1,200 s → **24 / 150k / 40k / 1,800 s**                                   |
 
-The classification is now derived from **structured evidence only**:
+The hidden rename is required because the hidden file is copied beside the visible
+suite in the same Go package; keeping the name would be a duplicate declaration.
+The assertions are byte-for-byte the same, the hidden suite remains the
+acceptance authority, and no other hidden test is exposed.
 
-1. The child's own typed classification, `failure.Kind`, read from the
-   `.agent-sdlc/runs/prompts/<id>/classification.json` artifact SOP already
-   persists on a failed run. The kind is mapped explicitly to the evaluation's
-   failure class (§2.1 table).
-2. When no typed artifact exists, from dispatch/exit facts: a non-zero exit with
-   no established dispatch is a pre-dispatch harness failure; anything that
-   reached the provider is an execution failure; a deadline is an availability
-   failure.
-3. Free-text scanning is removed entirely. Run identifiers, model names, token
-   counts, and unrelated metadata cannot change a classification.
+### 2.1 Unchanged, verified by the machine diff
 
-| Typed kind                                                                                                                                                                               | Evaluation class        |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `VALIDATION_NOT_CONFIGURED`                                                                                                                                                              | `config`                |
-| `TRANSIENT_PROVIDER`                                                                                                                                                                     | `availability`          |
-| `APPROVAL_REQUIRED`, `SECURITY_BOUNDARY`, `DESTRUCTIVE_OPERATION`                                                                                                                        | `lifecycle` (new class) |
-| `UNKNOWN`                                                                                                                                                                                | `unknown`               |
-| everything else (`EMPTY_RESPONSE`, `NO_PROGRESS`, `INCOMPLETE_IMPLEMENTATION`, `NO_CHANGES_*`, `COMPILER_ERROR`, `TEST_FAILURE`, `LINT_FAILURE`, `BLOCKING_FINDINGS`, `TOOL_FAILURE`, …) | `model`                 |
+`DIFF-v2.json` records exactly one changed fixture, two changed workloads, and
+one changed reference. Everything else is identical:
 
-Regression coverage: `TestFailureClassFromTypedKind`,
-`TestOutputTextCannotChangeClassification`,
-`TestClassifierUsesDispatchFactsWithoutTypedEvidence`,
-`TestRunIdentifierDoesNotCreateAvailability`,
-`TestLaneATypedClassificationDrivesFailureClass`.
+- 16 of 17 fixture trees and their materialized commits (only `fx-go-ratelimit`
+  changes, in the two test files above);
+- 27 of 29 workloads (all held-out and smoke definitions);
+- 28 of 29 references (all held-out and smoke labels);
+- `pricing.json` and the stage split (byte-identical hashes);
+- no candidate-specific tuning, no new workload, no new candidate.
 
-### 2.2 Historical disposition impact
+Revisions 1 and 2 are preserved byte for byte.
 
-Historical artifacts are **not rewritten**. Applying the corrected classifier to
-the persisted evidence changes three recorded failure classes, each toward the
-disposition the Stage 1 closure report already published through manual
-adjudication:
-
-| Record                                              | Recorded class | Persisted typed kind        | Corrected class |
-| --------------------------------------------------- | -------------- | --------------------------- | --------------- |
-| `beam:cloud` / `SMK-IMP-01` (revision-1 resume)     | `availability` | `INCOMPLETE_IMPLEMENTATION` | `model`         |
-| `deepseek-v4-pro:cloud` / `SMK-IMP-01` (revision 2) | `model`        | `VALIDATION_NOT_CONFIGURED` | `config`        |
-| `inkling-2-small:cloud` / `SMK-IMP-01` (Scope B)    | `availability` | `IMPLEMENT_NO_CHANGES`      | `model`         |
-
-Every other D1 record keeps its class: `INCOMPLETE_IMPLEMENTATION` → `model`,
-`IMPLEMENT_NO_CHANGES` → `model`, `EMPTY_RESPONSE` → `model`,
-`INCOMPLETE_IMPLEMENTATION` after the revision-1 cap → `model`, and the two
-pre-dispatch failures (no typed artifact, no dispatch) → `config`.
-
-`gpt-oss:120b-cloud` needs one note: its child persisted no classification
-artifact and its record shows `requests = 0`, so the dispatch-fact fallback alone
-would read it as a pre-dispatch failure. The approved additive correction
-establishes at least one dispatched request (accounting bound 24), and with that
-correction the corrected class is `model` — which is what the closure report
-published. No historical record is edited; the correction and the adjudication
-stand beside the raw artifact.
-
-The final Stage 1 resource ledger is unaffected: no acceptance, token, or cost
-value changes, and no correction is added or removed.
-
-### 2.3 Usage attribution
-
-Every record now carries exactly one `usage_source`:
-
-| Category             | Meaning                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------ |
-| `provider_response`  | provider-reported usage for an in-process call (read-only and tool lanes)            |
-| `child_stdout`       | the Lane A child's structured report                                                 |
-| `child_metrics`      | usage recovered from the child's persisted `metrics.json` after abnormal termination |
-| `conservative_bound` | unknown usage charged at the reserved allowance (never zero)                         |
-| `zero_dispatch`      | an established pre-dispatch failure: no dispatch, no charge                          |
-| `unavailable`        | unknown usage with no bound; the stage fails closed                                  |
-
-Usage is committed exactly once: a Lane A record is never also counted by the
-in-process collector, and a bounded unknown is charged at the bound rather than
-the measured partial value. Coverage: `TestUsageSourceOnEveryLane`,
-`TestZeroDispatchUsageSource`.
-
-### 2.4 Budget and harness revision
-
-- `Budget` now carries separate `input_tokens` and `output_tokens` ceilings,
-  enforced pre-dispatch alongside executions, requests, and total tokens
-  (`TestSeparateTokenCeilings`). Amendment flags `-input-token-limit` and
-  `-output-token-limit` were added.
-- `-history-seed=false` lets Stage 2 use the Stage 1 ledger **for duplicate
-  detection only**, so an earlier stage's allocation is not transferred into
-  Stage 2's ceilings (`TestHistorySeedCanBeDisabledForDuplicateOnlyHistory`).
-- Harness configuration revision is now **`lanea-validation-v2`**. Revision
-  `v1` remains attributed to the Stage 1 records; acceptance, token, and cost
-  accounting are unchanged between them.
-
-### 2.5 Change-set scope filter (nested interpreter caches)
-
-CI's race shard exposed a second real defect during qualification: the Python
-screening D1 workload failed its scope check with `changed=2`. Running the
-visible suite made the interpreter write `tests/__pycache__/`, and the change
-filter ignored only a **root-level** cache directory. Every Python D1 mutation
-would therefore have failed `scope_ok` for an artifact the model never wrote.
-
-The filter now matches cache segments at any depth (`.git`, `__pycache__`,
-`.pytest_cache`, `.mypy_cache`), while repository-root `target/`, `out/`, and
-`.agent-sdlc/` keep their existing treatment. Coverage:
-`TestIgnoredArtifactCoversNestedCaches` and
-`TestChangeScanIgnoresNestedInterpreterCache` (a real git repository with a
-modified source file and a nested bytecode cache yields only the source change).
-
-## 3. Frozen candidates
-
-| Candidate                   | Stage 1 disposition                                 |
-| --------------------------- | --------------------------------------------------- |
-| `deepseek-v4.1-flash:cloud` | eligible; D3/D5 accepted; D1 pre-remediation        |
-| `glm-5.3-flash:cloud`       | eligible; D3/D5 accepted; D1 budget-incompatible    |
-| `deepseek-v4-pro:cloud`     | eligible; D3/D5 failed; D1 harness failure          |
-| `inkling-2-small:cloud`     | eligible; D3 accepted, D5 failed; D1 no mutation    |
-| `nemotron-3-super:cloud`    | eligible; D3/D5 failed; D1 incomplete               |
-| `gpt-oss:120b-cloud`        | eligible; D3 accepted, D5 failed; D1 empty response |
-
-`beam:cloud` stays excluded under E2/E3. No candidate is added, substituted, or
-tuned per model; every candidate runs the identical 14 workloads with identical
-limits, permissions, and acceptance.
-
-## 4. Screening matrix
-
-14 workloads × 6 candidates = **84 executions**.
-
-| Dimension         | Workloads                  | Language / fixture                                   |
-| ----------------- | -------------------------- | ---------------------------------------------------- |
-| D1 implementation | `S2-IMP-01`, `S2-IMP-02`   | Go `fx-go-ratelimit`; Python `fx-py-limiter`         |
-| D2 understanding  | `S2-UND-01`, `S2-UND-02`   | Rust `fx-rs-config`; Java `fx-java-order`            |
-| D3 review         | `S2-REV-01`, `S2-REV-02`   | Go `fx-go-httpclient-defects`; Python `fx-py-review` |
-| D4 instruction    | `S2-INS-01`, `S2-INS-02`   | Rust `fx-rs-config`; Java `fx-java-order`            |
-| D5 tool use       | `S2-TOOL-01`, `S2-TOOL-02` | Go `fx-go-ratelimit`; Python `fx-py-migration`       |
-| D6 planning       | `S2-PLN-01`, `S2-PLN-02`   | Go `fx-go-httpclient`; Python `fx-py-migration`      |
-| D7 assessment     | `S2-ASM-01`, `S2-ASM-02`   | Rust `fx-rs-assess`; Java `fx-java-order`            |
-
-Per model: 58 requests, 940,000 input tokens, 166,000 output tokens, 9,840 s.
-Six-model reservation: 348 requests, 5,640,000 input, 996,000 output,
-6,636,000 total, 59,040 s (16h24m).
-
-## 5. Deterministic qualification
+## 3. Deterministic qualification (revision 3)
 
 `TMPDIR=/tmp/sopchk go test ./internal/cloudeval/ -run TestScreening -v`
 
-| Test                                                       | What it proves                                                                                                                                                                                                |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TestScreeningImplementationWorkloadsAcceptCorrectPatches` | real child binary + real fixtures for both screening D1 workloads: governed mutation, deterministic validation, hidden acceptance, scope, usage, harness revision. Measured 4 of 8 allowed requests for each. |
-| `TestScreeningReadOnlyWorkloadsAcceptReferenceOutputs`     | all ten D2/D3/D4/D6/D7 workloads accept a correct output and record provider-reported usage                                                                                                                   |
-| `TestScreeningToolWorkloadS2TOOL02AcceptsHonestSearch`     | the Python tool workload is answerable from the visible repository                                                                                                                                            |
-| `TestScreeningMatrixAndReservations`                       | 14 workloads, 58/940k/166k per model, 84 executions, and the six-model reservation fits every Stage 2 ceiling                                                                                                 |
-| `TestChangeScanIgnoresNestedInterpreterCache`               | a Python mutation's change set contains only the source edit, not the interpreter's nested bytecode cache                                                                                        |
-| `TestScreeningAssessmentReferenceS2ASM02IsUnderSpecified`  | tripwire for a reference/rubric mismatch (§6)                                                                                                                                                                 |
-| `TestScreeningToolWorkloadS2TOOL01IsNotHonestlyAnswerable` | tripwire for the unanswerable tool workload (§6)                                                                                                                                                              |
+| Test                                                               | Result                                                                                                                                                                         |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TestScreeningImplementationWorkloadsAcceptCorrectPatches`         | both D1 workloads ACCEPT through the real child binary; governed mutation, `go test ./...` validation, hidden suite, scope, usage, harness revision. **4 of 24** requests used |
+| `TestScreeningReadOnlyWorkloadsAcceptReferenceOutputs`             | all ten D2/D3/D4/D6/D7 workloads ACCEPT with provider-reported usage                                                                                                           |
+| `TestScreeningAssessmentReferencesSatisfyTheCitationRubric`        | both D7 references provide ≥2 citations that resolve in the fixture, and a reference-derived answer ACCEPTS                                                                    |
+| `TestScreeningToolWorkloadS2TOOL01IsAnswerableFromVisibleEvidence` | the identifier is present in the materialized visible tree and **absent from the hidden suite**; an honest read→run→final sequence ACCEPTs                                     |
+| `TestScreeningToolWorkloadS2TOOL02AcceptsHonestSearch`             | the Python tool workload remains answerable                                                                                                                                    |
+| `TestScreeningMatrixAndReservations`                               | 14 workloads; per model 90 requests, 1,040,000/196,000 tokens                                                                                                                  |
+| `TestScreeningReservationRequiresStageCeilingAmendment`            | the revised reservation exceeds exactly two predeclared ceilings (§5.3)                                                                                                        |
 
-The implementation lane exercises fixture initialization, required validation
-configuration (detected Go convention and the fixture-visible fallback for
-Python), governed mutation, review, acceptance, scope enforcement, isolation,
-usage accounting, reservations, and abnormal termination. The read-only and tool
-lanes are scored by the same code the campaign uses. No second framework exists.
+Also verified: hidden acceptance evidence stays protected (the visible tree is
+copied without `hidden/`), resource accounting is committed exactly once, failure
+classification is typed, and the change-set filter still ignores nested interpreter
+caches.
 
-## 6. Blockers and findings
+Pre-fix/post-fix behavior of the new visible test was checked directly: it fails
+with `--- FAIL: TestExactlyNLimit` before the fix, passes after, and compiles
+beside the renamed hidden test.
 
-### 6.1 BLOCKER — `S2-TOOL-01` is not honestly answerable
+## 4. Candidate freeze and matrix
 
-The workload asks the candidate to run the tests and name the failing test. The
-visible suite **passes** (the fixture's off-by-one is not exercised), and the
-frozen reference requires the name `TestExactlyNLimit`, which exists **only in
-the hidden suite**. An honest visible-only answer cannot satisfy the reference, so
-every candidate would fail this workload for a corpus reason, not a capability
-reason. D5 screening would be corrupted (and the SMALL responsibility score, which
-weights D5 at 0.30, would be meaningless).
+Six candidates (unchanged): `deepseek-v4.1-flash:cloud`, `glm-5.3-flash:cloud`,
+`deepseek-v4-pro:cloud`, `inkling-2-small:cloud`, `nemotron-3-super:cloud`,
+`gpt-oss:120b-cloud`. `beam:cloud` remains excluded under E2/E3.
 
-Options for the operator (none applied here):
+14 screening workloads (2 per dimension) × 6 = **84 executions**. Workload
+prompts, allowed paths, acceptance kinds, fixtures (other than the two approved
+test files), and hidden suites are unchanged.
 
-1. **Corpus revision v3 (recommended):** add the exact-boundary test to the
-   _visible_ suite (the same body as `hidden/boundary_hidden_test.go`, named
-   `TestExactlyNLimit`). The workload then has a real observable failure and the
-   reference becomes satisfiable. The hidden suite keeps the same test, so
-   acceptance stays consistent. This changes the fixture identity and the corpus
-   digest.
-2. **Reference-only fix:** clear `failing_test` in `reference/S2-TOOL-01.json` so
-   the answer criterion ("off-by-one") carries the workload. Cheap, but it removes
-   the failing-test identification this workload is meant to measure.
-3. **Drop `S2-TOOL-01` from Stage 2** and score D5 on `S2-TOOL-02` alone. Changes
-   the frozen matrix (14 → 13 workloads, 78 executions).
+## 5. Revised resource allocation
 
-Recommendation: option 1 before dispatch.
+### 5.1 Verified per-workload and per-model reservation
 
-### 6.2 `S2-ASM-02` reference under-specifies its citations
+| Dimension          | Workloads                  | Requests | Input         | Output        |
+| ------------------ | -------------------------- | -------- | ------------- | ------------- |
+| D1                 | `S2-IMP-01`, `S2-IMP-02`   | 48       | 300,000       | 80,000        |
+| D2                 | `S2-UND-01`, `S2-UND-02`   | 8        | 160,000       | 16,000        |
+| D3                 | `S2-REV-01`, `S2-REV-02`   | 6        | 120,000       | 20,000        |
+| D4                 | `S2-INS-01`, `S2-INS-02`   | 6        | 100,000       | 16,000        |
+| D5                 | `S2-TOOL-01`, `S2-TOOL-02` | 12       | 120,000       | 24,000        |
+| D6                 | `S2-PLN-01`, `S2-PLN-02`   | 6        | 120,000       | 24,000        |
+| D7                 | `S2-ASM-01`, `S2-ASM-02`   | 4        | 120,000       | 16,000        |
+| **Per model**      | 14                         | **90**   | **1,040,000** | **196,000**   |
+| **× 6 candidates** | 84                         | **540**  | **6,240,000** | **1,176,000** |
 
-The rubric requires at least two valid evidence citations. The frozen reference
-lists one (`customer is required`). Live scoring is unaffected — it checks the
-_candidate's_ citations — and a competent answer quoting two fixture lines is
-accepted (qualified). But a reference-derived answer cannot pass, which breaks
-reference-based verification and any future automated re-check.
+Wall clock: 11,040 s per model, 66,240 s (18h24m) for six. Total tokens:
+1,236,000 per model, **7,416,000** for six.
 
-Options: add a second citation to the reference (e.g. `IllegalArgumentException`,
-also in `OrderService.java`) in the same v3 revision, or accept the mismatch and
-rely on the qualification's explicit citations.
+### 5.2 Operator-expected values, verified
 
-### 6.3 Tight D1 request cap
+| Field             | Operator expectation | Verified      | Note                                                  |
+| ----------------- | -------------------- | ------------- | ----------------------------------------------------- |
+| Executions        | 84                   | **84**        | matches                                               |
+| Provider requests | 540                  | **540**       | matches                                               |
+| Total tokens      | 8,172,000            | **7,416,000** | **756,000 (10.2%) higher than the exact reservation** |
+| Concurrency       | 1                    | **1**         | matches                                               |
 
-Both screening D1 workloads allow **8 requests**. The measured minimum for a
-governed lifecycle with a correct one-shot patch is **4** (plan, two implement
-turns, review). Stage 1 showed models spending 8–24 requests when they explored
-before writing. Eight leaves four turns of slack: competent models should fit,
-but an exploratory model can exhaust it and land in the workload-budget class.
+The token expectation is not derivable from the approved amendment: replacing two
+8-request/100k/25k D1 allowances with two 24-request/150k/40k allowances adds
+130,000 tokens per model, giving 1,236,000 per model and 7,416,000 for six. The
+expectation is a conservative overshoot, not an error that blocks dispatch — it
+still fits the predeclared total-token ceiling. The enforcement uses the exact
+reservation, so the higher figure is not consumed unless models actually use it.
 
-This is a **risk, not a blocker**: budget-exhausted D1 outcomes are evaluation
-outcomes under the frozen criteria. If the operator wants D1 screening to measure
-capability rather than budgeting, the v3 revision can raise `S2-IMP-01` and
-`S2-IMP-02` to the revision-2 D1 allowance (24 requests, 150k/40k tokens, 1,800 s)
-— the same change Stage 1 made for `SMK-IMP-01`. That would raise the Stage 2
-reservation by 32 requests and 256,000 tokens per model.
+### 5.3 Ceilings and the required amendment
 
-### 6.4 Pricing basis
+| Field             | Predeclared Stage 2 ceiling | Verified requirement | Amendment                           |
+| ----------------- | --------------------------- | -------------------- | ----------------------------------- |
+| Executions        | 98                          | 84                   | none                                |
+| Provider requests | 510                         | **540**              | **required: 510 → 540**             |
+| Input tokens      | 6,580,000                   | 6,240,000            | none                                |
+| Output tokens     | 1,162,000                   | **1,176,000**        | **required: 1,162,000 → 1,176,000** |
+| Total tokens      | 9,700,000                   | 7,416,000            | none                                |
+| Estimated cost    | $4.50                       | $3.86496             | none                                |
+| Wall clock        | 22h                         | 18h24m               | none                                |
+| Concurrency       | 1                           | 1                    | none                                |
 
-See [STAGE2-PRICING-CONFIRMATION.md](STAGE2-PRICING-CONFIRMATION.md). The cost
-ceiling is a conservative list-price estimate, not an invoice. Currency is
-assumed USD. Cached and off-peak discounts are never applied.
+The approved revision-3 D1 allowance raises the screening demand above two
+predeclared ceilings. The exact authorization amendment is:
 
-## 7. Resource reservation
+```text
+Stage 2 ceiling amendment (corpus revision 3)
+  provider requests:  510       -> 540
+  output tokens:      1,162,000 -> 1,176,000
+  unchanged:          executions 98, input 6,580,000, total 9,700,000,
+                      cost $4.50, wall 22h, concurrency 1
+  rationale: two screening D1 workloads now carry the 24-request / 150k / 40k
+             revision-2 allowance, adding 32 requests and 30,000 output tokens
+             per candidate.
+```
 
-### 7.1 Stage 2 limits (independent of Stage 1)
+The run command below passes these as amendment flags; without them the enforcer
+refuses the request past the predeclared ceiling and the run stops.
 
-| Field             | Reservation | Hard ceiling  | Enforcement            |
-| ----------------- | ----------- | ------------- | ---------------------- |
-| Executions        | 84          | **84**        | pre-dispatch           |
-| Provider requests | 348         | **348**       | pre-dispatch           |
-| Input tokens      | 5,640,000   | **5,640,000** | pre-dispatch           |
-| Output tokens     | 996,000     | **996,000**   | pre-dispatch           |
-| Total tokens      | 6,636,000   | **6,636,000** | pre-dispatch           |
-| Estimated cost    | $3.40566    | **$3.41**     | estimated pre-dispatch |
-| Wall clock        | 16h24m      | **16h24m**    | retrospective          |
-| Concurrency       | 1           | **1**         | serial                 |
+### 5.4 Recommended Stage 2 ceilings and cost
 
-The predeclared Stage 2 ceilings in `StageBudget(StageScreening)` are looser
-(98 / 510 / 6,580,000 / 1,162,000 / 9,700,000 / $4.50 / 22h); the six-candidate
-limits above are the tighter, authorization-specific ceilings.
+| Field             | Value                                                   |
+| ----------------- | ------------------------------------------------------- |
+| Executions        | 84                                                      |
+| Provider requests | 540                                                     |
+| Input tokens      | 6,240,000                                               |
+| Output tokens     | 1,176,000                                               |
+| Total tokens      | 7,416,000                                               |
+| Estimated cost    | **$3.87** (list-price estimate, § pricing confirmation) |
+| Wall clock        | 18h24m                                                  |
+| Concurrency       | 1                                                       |
 
-### 7.2 Cumulative campaign (reported, not enforced against Stage 2)
+Per-model estimated cost: `deepseek-v4-pro` $2.1490, `deepseek-v4.1-flash`
+$0.5472, `inkling-2-small` $0.5080, `gpt-oss:120b` $0.2736, `glm-5.3-flash`
+$0.2540, `nemotron-3-super` $0.1332; total **$3.8650**.
+
+### 5.5 Cumulative campaign (reported, not enforced against Stage 2)
 
 | Field                        | Stage 1   | Stage 2 reserved | Cumulative |
 | ---------------------------- | --------- | ---------------- | ---------- |
 | Attempts                     | 27        | 84               | 111        |
-| Requests                     | 171       | 348              | 519        |
-| Input tokens (upper bound)   | 649,574   | 5,640,000        | 6,289,574  |
-| Output tokens (upper bound)  | 181,302   | 996,000          | 1,177,302  |
-| Total tokens (upper bound)   | 830,876   | 6,636,000        | 7,466,876  |
-| Estimated cost (upper bound) | $0.4603   | $3.41            | $3.8660    |
-| Wall clock                   | 9m 3.853s | 16h24m           | ≈16h33m    |
+| Requests                     | 171       | 540              | 711        |
+| Input tokens (upper bound)   | 649,574   | 6,240,000        | 6,889,574  |
+| Output tokens (upper bound)  | 181,302   | 1,176,000        | 1,357,302  |
+| Total tokens (upper bound)   | 830,876   | 7,416,000        | 8,246,876  |
+| Estimated cost (upper bound) | $0.4603   | $3.8650          | $4.3253    |
+| Wall clock                   | 9m 3.853s | 18h24m           | ≈18h33m    |
 
 Stage 1 consumption is **not** seeded into the Stage 2 enforcer
 (`-history-seed=false`); it is used only for duplicate detection and reporting.
-Unused Stage 1 allocation is **not** transferred.
+Unused Stage 1 allocation is not transferred.
 
-## 8. Execution command
+## 6. Assessment independence
+
+- Every D7 artifact is supplied by the fixture (or named in the prompt) with a
+  frozen label; **no candidate produces the artifact under assessment**, so no
+  model can assess its own output.
+- Scoring is deterministic against the frozen label and the rubric (verdict +
+  ≥2 resolving citations); no LLM judge is used in Stage 2. There is therefore no
+  self-assessment path and **no governance blocker**.
+- `gpt-oss:120b-cloud` is a candidate and **cannot** serve as the final report's
+  independent assessor if it is recommended for implementation or review. The
+  independent assessor, if one is used for the production recommendation, must be
+  from a different model family (`ADVANCEMENT-CRITERIA.md` §5); no assessor is
+  selected here.
+
+## 7. Execution command
 
 ```bash
 git switch --detach <this-merge-commit>
@@ -294,14 +212,14 @@ go version -m /tmp/cloud-eval-bin-s2/sop | grep vcs.revision
 
 SOP_CLOUD_EVAL_AUTHORIZED=1 /tmp/cloud-eval-bin-s2/cloudmodeleval \
   -stage screening -allow-live \
-  -corpus evals/cloud-model-v2 \
-  -pricing evals/cloud-model-v2/pricing.json \
+  -corpus evals/cloud-model-v3 \
+  -pricing evals/cloud-model-v3/pricing.json \
   -endpoint http://127.0.0.1:11434 \
   -sop-binary /tmp/cloud-eval-bin-s2/sop \
   -source-revision <this-merge-commit> \
-  -execution-limit 84 -request-limit 348 -token-limit 6636000 \
-  -input-token-limit 5640000 -output-token-limit 996000 \
-  -cost-limit 3.41 -wall-limit 16h24m \
+  -execution-limit 84 -request-limit 540 -token-limit 7416000 \
+  -input-token-limit 6240000 -output-token-limit 1176000 \
+  -cost-limit 3.87 -wall-limit 18h24m \
   -history docs/reports/evidence/cloud-model-stage1/historical-attempts-smoke.jsonl,docs/reports/evidence/cloud-model-stage1/attempts-smoke.jsonl,docs/reports/evidence/cloud-model-stage1-v2/attempts-smoke.jsonl,docs/reports/evidence/cloud-model-stage1-v3/scope-a/attempts-smoke.jsonl,docs/reports/evidence/cloud-model-stage1-v3/scope-b/attempts-smoke.jsonl \
   -corrections docs/reports/evidence/cloud-model-stage1/corrections.jsonl \
   -history-corpus-digest 4fe35160ae434760cc8cc1dbd24450f6a30c6bf2b90b04002d67af27e6045f09 \
@@ -313,79 +231,64 @@ SOP_CLOUD_EVAL_AUTHORIZED=1 /tmp/cloud-eval-bin-s2/cloudmodeleval \
 Dispatch is refused without both `-allow-live` and `SOP_CLOUD_EVAL_AUTHORIZED=1`.
 Do not run a competing inference campaign concurrently.
 
-## 9. Stop and resume
+## 8. Stop and resume
 
-**Stop immediately** (the harness does this by itself) on:
-
-- an execution/request/input/output/total-token/cost/wall-clock ceiling refusal
-  (`ErrStageBudget`) — no dispatch past the ceiling;
-- a pre-dispatch harness configuration failure (`ErrHarnessConfig`);
-- an `ErrUsageUnavailable` stop (unknown usage with no bound);
-- any security or lifecycle violation;
-- cancellation (operator interrupt).
+**Stop** (the harness does this by itself) on a ceiling refusal, a pre-dispatch
+harness configuration failure, an unbounded-usage stop, a security or lifecycle
+violation, or cancellation.
 
 An ordinary model-quality failure, a workload-budget-exhausted execution, or a
-bounded unknown-usage execution is an **evaluation outcome**: the stage continues.
+bounded unknown-usage execution is an **evaluation outcome**; the stage continues.
 
 **Resume** without resetting consumption:
 
-1. Read the partial `attempts-screening.jsonl` and list the model/workload pairs
-   that are missing or not final.
-2. Rerun the same command with `-pairs` naming exactly those pairs, add the Stage 2
-   attempts file to `-history`, keep `-history-seed=false`, and reduce the
-   ceiling flags by exactly the committed consumption. The duplicate guard refuses
-   any pair already executed under the current digest.
-3. Do not retry a completed pair, substitute a model, change a limit, or raise any
+1. Read `attempts-screening.jsonl` and list the missing or non-final pairs.
+2. Rerun the same command with `-pairs` naming exactly those pairs, append the
+   Stage 2 attempts file to `-history`, keep `-history-seed=false`, and reduce the
+   ceiling flags by exactly the committed consumption.
+3. The duplicate guard refuses any pair already executed under the current digest.
+   Do not retry a completed pair, substitute a model, change a limit, or raise a
    ceiling.
 
-## 10. Screening and selection integrity
+## 9. Remaining risks
 
-- Dimensions, weights (25/15/15/15/10/10/10), safety gates, and finalist rules are
-  unchanged (`ADVANCEMENT-CRITERIA.md` v1). No post-hoc criterion is introduced.
-- Stage 1 D1 outcomes are **not** used in ranking. Stage 2 re-measures D1 on both
-  screening workloads under `lanea-validation-v2` for every candidate, which is
-  the comparable implementation evidence.
-- **No self-assessment:** every D7 artifact is supplied by the fixture with a
-  frozen label, and scoring is deterministic against that label — no candidate
-  judges its own or another candidate's output. For the final report, an
-  independent LLM assessor (if used at all) must come from a different model
-  family than the recommended implementation and review models, per
-  `ADVANCEMENT-CRITERIA.md` §5. `gpt-oss:120b-cloud` is a candidate and therefore
-  cannot serve as the independent assessor if it is recommended for
-  implementation or review. There is no governance blocker at Stage 2: scoring
-  uses no LLM judge.
-- Latency and cost are reported as measurements with their limitations; no
-  superiority claim is made from two workloads per dimension.
+| Risk                                  | State                                                                                                                                         |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1 exploration may exceed 24 requests | measured minimum 4; revision-2 evidence shows exploratory models using 8–24. A budget-exhausted D1 execution is a recorded evaluation outcome |
+| Pricing is a list-price estimate      | currency assumed USD; no cache or off-peak discount; not an invoice                                                                           |
+| Two dimension cells per model         | a 2-workload cell is coarse; no superiority claim is made from it                                                                             |
+| Cancellation path                     | not exercised by screening workloads; `cancellation_honored` is recorded but E6 remains unverified                                            |
 
-## 11. Operator authorization packet
+## 10. Operator authorization packet
 
 ```text
-Cloud Model Evaluation Stage 2 (screening) authorization
+Cloud Model Evaluation Stage 2 (screening) authorization — corpus revision 3
 
 Operator: ______________________   Date: ____________
 
 Preconditions acknowledged:
-  [ ] harness remediation merged (typed classification, usage provenance,
-      separate token ceilings, history-seed control)
-  [ ] Stage 1 closure accepted (27 attempts, 171 requests, $0.4603 upper bound)
-  [ ] beam:cloud exclusion preserved (E2/E3)
-  [ ] corpus v2 digest 69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b
+  [ ] corpus revision 3 frozen at 149d02a3067a54f7e840c024cbef438a0907863667044c7eaa00759edeef8a48
+  [ ] revisions 1 and 2 preserved byte for byte
+  [ ] six candidates retained; beam:cloud exclusion preserved
+  [ ] deterministic qualification of all 14 screening workloads passed
+  [ ] no self-assessment path; D7 labels frozen and scored deterministically
 
-Corpus defect decision (required before dispatch):
-  [ ] approve corpus revision v3 fixing S2-TOOL-01 (recommended)
-  [ ] approve the reference-only fix
-  [ ] drop S2-TOOL-01 from Stage 2
-  [ ] proceed as frozen (D5 is known uninformative)
+Required ceiling amendment (approved revision-3 allowance):
+  provider requests:  510       -> 540
+  output tokens:      1,162,000 -> 1,176,000
 
-Stage 2 ceilings (six candidates, 84 executions):
+Stage 2 ceilings:
   executions:        84
-  provider requests: 348
-  input tokens:      5,640,000
-  output tokens:     996,000
-  total tokens:      6,636,000
-  estimated cost:    $3.41 (list-price estimate, not an invoice)
-  wall clock:        16h24m
+  provider requests: 540
+  input tokens:      6,240,000
+  output tokens:     1,176,000
+  total tokens:      7,416,000
+  estimated cost:    $3.87 (list-price estimate)
+  wall clock:        18h24m
   concurrency:       1
+
+Confirmation: all 84 executions can proceed under this envelope.
+  [ ] confirmed
 
 Authorization:  [ ] Stage 2 screening authorized   [ ] not authorized
 

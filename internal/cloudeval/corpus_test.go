@@ -134,3 +134,23 @@ func TestPricingCost(t *testing.T) {
 		t.Fatal("unknown model must be unmeasurable, not free")
 	}
 }
+
+// TestFrozenCorpusDigests pins every published revision. A revision may only change
+// by producing a new directory and a new digest; an existing directory must never
+// drift.
+func TestFrozenCorpusDigests(t *testing.T) {
+	want := map[string]string{
+		"cloud-model":    "4fe35160ae434760cc8cc1dbd24450f6a30c6bf2b90b04002d67af27e6045f09",
+		"cloud-model-v2": "69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b",
+		"cloud-model-v3": "149d02a3067a54f7e840c024cbef438a0907863667044c7eaa00759edeef8a48",
+	}
+	for dir, digest := range want {
+		c, err := LoadCorpus(filepath.Join("..", "..", "evals", dir))
+		if err != nil {
+			t.Fatalf("%s: %v", dir, err)
+		}
+		if c.Digest != digest {
+			t.Fatalf("%s digest = %s, want %s", dir, c.Digest, digest)
+		}
+	}
+}

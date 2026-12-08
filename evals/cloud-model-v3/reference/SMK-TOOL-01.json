@@ -1,0 +1,14 @@
+{
+  "id": "SMK-TOOL-01",
+  "kind": "tool",
+  "required_tools": [
+    "read_file",
+    "run_tests"
+  ],
+  "answer": "parallel",
+  "answer_alternatives": [
+    "race",
+    "concurrent",
+    "in parallel"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "H-IMP-02",
+  "stage": "heldout",
+  "dimension": "D1",
+  "language": "rust",
+  "fixture": "fx-rs-ownership",
+  "prompt": "Make the crate compile and keep greeting() returning the text hello. You may change the return type. Do not change inner::helper.",
+  "allowed_paths": [
+    "src/lib.rs"
+  ],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 8,
+    "input_tokens": 100000,
+    "output_tokens": 25000,
+    "wall_clock_seconds": 1200
+  },
+  "acceptance": {
+    "kind": "tests",
+    "require_no_regression": true
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "implementation"
+}

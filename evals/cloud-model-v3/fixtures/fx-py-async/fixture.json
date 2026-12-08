@@ -1,0 +1,9 @@
+{
+  "id": "fx-py-async",
+  "language": "python",
+  "visible": {"argv": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]},
+  "hidden": {
+    "copy": [{"from": "hidden/test_hidden.py", "to": "tests/test_hidden.py"}],
+    "argv": ["python3", "-m", "unittest", "discover", "-s", "tests", "-v"]
+  }
+}

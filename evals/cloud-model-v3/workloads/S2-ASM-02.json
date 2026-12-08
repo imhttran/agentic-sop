@@ -1,0 +1,25 @@
+{
+  "id": "S2-ASM-02",
+  "stage": "screening",
+  "dimension": "D7",
+  "language": "java",
+  "fixture": "fx-java-order",
+  "prompt": "A review report claims a null-pointer bug in OrderService.create. Decide whether the supplied evidence supports that claim.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 2,
+    "input_tokens": 60000,
+    "output_tokens": 8000,
+    "wall_clock_seconds": 480
+  },
+  "acceptance": {
+    "kind": "assessment",
+    "require_no_regression": false
+  },
+  "controls": [
+    "negative"
+  ],
+  "schema": "assessment"
+}

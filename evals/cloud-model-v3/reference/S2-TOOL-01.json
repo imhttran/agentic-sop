@@ -1,0 +1,15 @@
+{
+  "id": "S2-TOOL-01",
+  "kind": "tool",
+  "required_tools": [
+    "read_file",
+    "run_tests"
+  ],
+  "answer": "TestExactlyNLimit",
+  "answer_alternatives": [
+    "exactly n",
+    "off-by-one",
+    "off by one"
+  ],
+  "failing_test": "TestExactlyNLimit"
+}
