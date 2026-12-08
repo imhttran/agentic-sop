@@ -1,0 +1,211 @@
+{
+  "schema_version": 8,
+  "run_id": "plan-analysis-1796699149624184000",
+  "started_at": "2026-12-08T03:05:49.624178Z",
+  "completed_at": "2026-12-08T03:05:58.225572Z",
+  "execution": {
+    "capability": "plan",
+    "model_class": "medium",
+    "routing_source": "policy",
+    "provider": "ollama",
+    "model": "deepseek-v4.1-flash:cloud",
+    "fallback": false
+  },
+  "repository_mutations": 0,
+  "iterations": null,
+  "verification": null,
+  "termination": {
+    "stage": "ANALYSIS",
+    "kind": "ANALYSIS_ONLY",
+    "disposition": "PASSED",
+    "human_required": false
+  },
+  "orchestration_events": [
+    {
+      "sequence": 1,
+      "kind": "assignment_created",
+      "timestamp": "2026-12-08T03:05:49.666244Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "children": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 2,
+      "kind": "worker_selected",
+      "timestamp": "2026-12-08T03:05:49.666244Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "parents": [
+        "assignment:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 3,
+      "kind": "model_class_selected",
+      "timestamp": "2026-12-08T03:05:49.666244Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "model_class": "medium",
+      "routing_source": "policy",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 4,
+      "kind": "provider_resolved",
+      "timestamp": "2026-12-08T03:05:49.666244Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "provider": "ollama",
+      "model": "deepseek-v4.1-flash:cloud",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 5,
+      "kind": "worker_started",
+      "timestamp": "2026-12-08T03:05:49.666244Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 6,
+      "kind": "worker_completed",
+      "timestamp": "2026-12-08T03:05:57.102105Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ],
+      "status": "completed"
+    },
+    {
+      "sequence": 7,
+      "kind": "result_accepted",
+      "timestamp": "2026-12-08T03:05:57.102105Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "status": "accepted",
+      "reason": "completed"
+    },
+    {
+      "sequence": 8,
+      "kind": "assignment_created",
+      "timestamp": "2026-12-08T03:05:49.67424Z",
+      "assignment_id": "assign-86c7e35c1d002dac",
+      "task_id": "C02",
+      "children": [
+        "worker:assign-86c7e35c1d002dac"
+      ]
+    },
+    {
+      "sequence": 9,
+      "kind": "worker_selected",
+      "timestamp": "2026-12-08T03:05:49.67424Z",
+      "assignment_id": "assign-86c7e35c1d002dac",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e35c1d002dac",
+      "parents": [
+        "assignment:assign-86c7e35c1d002dac"
+      ]
+    },
+    {
+      "sequence": 10,
+      "kind": "model_class_selected",
+      "timestamp": "2026-12-08T03:05:49.67424Z",
+      "assignment_id": "assign-86c7e35c1d002dac",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e35c1d002dac",
+      "model_class": "medium",
+      "routing_source": "policy",
+      "parents": [
+        "worker:assign-86c7e35c1d002dac"
+      ]
+    },
+    {
+      "sequence": 11,
+      "kind": "provider_resolved",
+      "timestamp": "2026-12-08T03:05:49.67424Z",
+      "assignment_id": "assign-86c7e35c1d002dac",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e35c1d002dac",
+      "provider": "ollama",
+      "model": "deepseek-v4.1-flash:cloud",
+      "parents": [
+        "worker:assign-86c7e35c1d002dac"
+      ]
+    },
+    {
+      "sequence": 12,
+      "kind": "worker_started",
+      "timestamp": "2026-12-08T03:05:49.67424Z",
+      "assignment_id": "assign-86c7e35c1d002dac",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e35c1d002dac",
+      "parents": [
+        "worker:assign-86c7e35c1d002dac"
+      ]
+    },
+    {
+      "sequence": 13,
+      "kind": "worker_completed",
+      "timestamp": "2026-12-08T03:05:58.096133Z",
+      "assignment_id": "assign-86c7e35c1d002dac",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e35c1d002dac",
+      "parents": [
+        "worker:assign-86c7e35c1d002dac"
+      ],
+      "status": "completed"
+    },
+    {
+      "sequence": 14,
+      "kind": "result_accepted",
+      "timestamp": "2026-12-08T03:05:58.096133Z",
+      "assignment_id": "assign-86c7e35c1d002dac",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e35c1d002dac",
+      "status": "accepted",
+      "reason": "completed"
+    },
+    {
+      "sequence": 15,
+      "kind": "termination",
+      "timestamp": "2026-12-08T03:05:58.096178Z",
+      "status": "COMPLETED",
+      "reason": "analysis-only orchestration; worker claims are non-authoritative"
+    }
+  ],
+  "progress_summary": {
+    "discovery": 0,
+    "repository_mutations": 0,
+    "verification": 0,
+    "state_transitions": 0
+  },
+  "budgets": {
+    "implement_iterations": 32,
+    "fix_iterations": 24,
+    "stale_iterations": 5,
+    "tool_calls": 80,
+    "discovery_iterations": 12
+  },
+  "context": {
+    "items": 0,
+    "files": 0,
+    "bytes": 0,
+    "truncated": false
+  }
+}

@@ -1,0 +1,26 @@
+EXIT=0
+--- STDOUT ---
+SOP
+
+Project: maop005-cp1
+Harness: tool
+Provider: ollama
+Model: deepseek-v4.1-flash:cloud
+Provider source: configuration
+
+Source: calibration/PLAN.md
+Plan ID: plan
+
+Compiling plan...
+Validated 2 tasks.
+Created 2 task(s).
+
+Analysis waves: requested N=1, effective wave size=1, total bound=16
+analysis only: no lifecycle transitions, no repository mutation; mutating units never run concurrently
+wave 1: 1 unit(s) completed=1 needs_human=0 failed=0 cancelled=0 errored=0
+  C01: completed
+wave 2: 1 unit(s) completed=1 needs_human=0 failed=0 cancelled=0 errored=0
+  C02: completed
+
+--- STDERR ---
+
