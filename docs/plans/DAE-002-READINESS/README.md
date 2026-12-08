@@ -15,12 +15,13 @@ Stage 0, MAOP-005 state, database schema, or orchestration default was changed.
 
 | Check | Result |
 | --- | --- |
-| `origin/main` refreshed | head `c47a762c1079a6e7ac3367f9a2a2edbedbcceeec` |
-| PR #680 containment | `git merge-base --is-ancestor c47a762c origin/main` → contained |
-| Post-merge CI on `main` | CI `success`, CodeQL `success` at `c47a762c` |
+| `origin/main` refreshed | head `10aa767d` (PR #688 merge) |
+| PR #688 containment | `git merge-base --is-ancestor 10aa767d origin/main` → contained |
+| Post-merge CI on `main` | CI `success`, CodeQL `success` at `10aa767d` |
 | DAE-001 evidence present | [`DAE-001-COMPATIBILITY-REPORT.md`](../../reports/decision-adapter-evaluation/DAE-001-COMPATIBILITY-REPORT.md) and [`DAE-001-completion/`](../../reports/decision-adapter-evaluation/DAE-001-completion/README.md) |
 | Frozen compatibility input present | `evals/decision-adapter/DAE-001-COMPATIBILITY-INPUT.json` (`1f2b3d50…`) |
 | DAE-001 budget state | closed at **7/7 requests**, 1,660 tokens, 20.25 s, N=1 |
+| DAE-002A evidence | [DAE-002A-SMOKE-REPORT.md](../../reports/decision-adapter-evaluation/DAE-002A-SMOKE-REPORT.md); evidence `SHA256SUMS` verify |
 | Worktrees / user files / lifecycle evidence | preserved; none modified |
 
 ## What this readiness package is
@@ -39,6 +40,8 @@ frozen, and enforceable run. It does **not** run anything.
 | Remaining implementation prerequisites and minimum corrections | [REMAINING-PREREQUISITES.md](REMAINING-PREREQUISITES.md) |
 | Exact operator authorization requirements | [OPERATOR-AUTHORIZATION-REQUIREMENTS.md](OPERATOR-AUTHORIZATION-REQUIREMENTS.md) |
 | Final T1–T7 operator decision packet (proposed) | [T1-T7-OPERATOR-DECISION-PACKET.md](T1-T7-OPERATOR-DECISION-PACKET.md) |
+| DAE-002B held-out readiness assessment | [DAE-002B-HELD-OUT-READINESS.md](DAE-002B-HELD-OUT-READINESS.md) |
+| DAE-002B operator authorization packet (proposed) | [DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md](DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md) |
 
 ## Implementation status (P1–P7)
 
@@ -46,7 +49,7 @@ The P1–P7 runner prerequisites are **implemented and deterministically verifie
 (evaluation-only; no live run). Disposition, verification evidence, the exact
 DAE-002A command, resource allocation, and remaining blockers are in
 [DAE-002-RUNNER-PREREQUISITES.md](../../reports/decision-adapter-evaluation/DAE-002-RUNNER-PREREQUISITES.md).
-DAE-002A and DAE-002B live execution remain **NOT AUTHORIZED**.
+DAE-002A is complete; **DAE-002B live execution remains NOT AUTHORIZED**.
 
 ## Eligible candidate set (from the merged DAE-001 report)
 

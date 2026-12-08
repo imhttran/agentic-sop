@@ -15,6 +15,7 @@ fallback, or recommendation result exists yet.
 | [DAE-002-RUNNER-PREREQUISITES.md](DAE-002-RUNNER-PREREQUISITES.md) | **P1–P7 implemented, deterministically verified; no live run**: provider selection, repeats+consistency, budget wiring, DAE-002A budget, aggregation, `UNAVAILABLE` handling, smoke→held-out gate, exact 2A command, blockers. |
 | [DAE-002A-SMOKE-REPORT.md](DAE-002A-SMOKE-REPORT.md) | **DAE-002A smoke COMPLETE (not held-out)**: per-model accuracy, safety, refusals, compliance, consistency, calibration, latency caveats, threshold dispositions, uncertainty, and DAE-002B eligibility recommendation. |
 | [DAE-002A-smoke/README.md](DAE-002A-smoke/README.md) | DAE-002A evidence index: 360 attempts, summaries, budget status, run metadata, preflight snapshot, `SHA256SUMS`. |
+| [DAE-002B readiness](../../plans/DAE-002-READINESS/DAE-002B-HELD-OUT-READINESS.md) | **Prepared, not authorized**: held-out config, 670/250k/60min phase budget, cumulative ledger, threshold applicability, exact command, execution prerequisite. |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.

@@ -574,6 +574,10 @@ against the general-purpose cloud-model evaluation.
   [DAE-002A-SMOKE-REPORT.md](../reports/decision-adapter-evaluation/DAE-002A-SMOKE-REPORT.md).
   Smoke findings are not held-out evidence; DAE-002B and DAE-003–DAE-008 remain
   unauthorized.
+- **Readiness (DAE-002B, held-out):** prepared, not authorized. Budget, ledger,
+  threshold applicability, and the operator packet are in
+  [DAE-002B-HELD-OUT-READINESS.md](DAE-002-READINESS/DAE-002B-HELD-OUT-READINESS.md) and
+  [DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md](DAE-002-READINESS/DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md).
 
 ### DAE-003 — Performance
 
