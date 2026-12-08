@@ -426,21 +426,40 @@ jobs:
 
           # The agent integrations go into a scratch home, never the runner's own profile.
           $env:USERPROFILE = $home_dir
-          .\install.ps1 -Skills claude -Plugin claude
-          $skills = Get-ChildItem (Join-Path $home_dir '.claude\skills') -Directory
-          # Expect exactly the canonical skills/ tree that install.ps1 installs from, so
-          # adding or removing a skill never requires editing this smoke test.
-          $expected = Get-ChildItem (Join-Path $PWD 'skills') -Directory |
-            Where-Object { Test-Path (Join-Path $_.FullName 'SKILL.md') } |
-            Select-Object -ExpandProperty Name | Sort-Object
-          $installed = $skills.Name | Sort-Object
-          if (($installed -join ',') -ne ($expected -join ',')) {
-            throw "installed skills mismatch: expected [$($expected -join ', ')], got [$($installed -join ', ')]"
+          $core = @()
+          $all = @()
+          foreach ($line in (Get-Content (Join-Path $PWD 'scripts\install\skill-catalog.txt'))) {
+            if ($line -match '^\s*#' -or $line -match '^\s*$') { continue }
+            $parts = $line -split '\s+', 2
+            if ($parts.Count -ne 2) { continue }
+            $all += $parts[1]
+            if ($parts[0] -eq 'core') { $core += $parts[1] }
           }
-          foreach ($skill in $skills) {
+          $core = $core | Sort-Object
+          $all = $all | Sort-Object
+
+          .\install.ps1 -Skills claude -Plugin claude
+          $installed = (Get-ChildItem (Join-Path $home_dir '.claude\skills') -Directory).Name | Sort-Object
+          if (($installed -join ',') -ne ($core -join ',')) {
+            throw "default install mismatch: expected [$($core -join ', ')], got [$($installed -join ', ')]"
+          }
+
+          # --full is the explicit escape hatch; -SkillProfile core is the explicit migration back.
+          .\install.ps1 -Skills claude -SkillProfile full
+          $installed = (Get-ChildItem (Join-Path $home_dir '.claude\skills') -Directory).Name | Sort-Object
+          if (($installed -join ',') -ne ($all -join ',')) {
+            throw "full install mismatch: expected [$($all -join ', ')], got [$($installed -join ', ')]"
+          }
+          .\install.ps1 -Skills claude -SkillProfile core
+          $installed = (Get-ChildItem (Join-Path $home_dir '.claude\skills') -Directory).Name | Sort-Object
+          if (($installed -join ',') -ne ($core -join ',')) {
+            throw "core migration mismatch: expected [$($core -join ', ')], got [$($installed -join ', ')]"
+          }
+
+          foreach ($skill in (Get-ChildItem (Join-Path $home_dir '.claude\skills') -Directory)) {
             if (-not (Test-Path (Join-Path $skill.FullName '.sop-managed'))) { throw "no ownership marker in $($skill.Name)" }
           }
-          Write-Host "installed: $($skills.Name -join ', ')"
+          Write-Host "installed: $($installed -join ', ')"
       - name: installer smoke (PowerShell 7)
         shell: pwsh
         run: |
