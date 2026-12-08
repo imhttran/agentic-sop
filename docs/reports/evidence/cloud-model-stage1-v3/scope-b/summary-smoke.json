@@ -1,0 +1,67 @@
+{
+  "stage": "smoke",
+  "corpus_sha256": "69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b",
+  "harness_config_revision": "lanea-validation-v1",
+  "generated_utc": "2026-12-08T06:34:37.739164Z",
+  "budget": {
+    "executions": 27,
+    "requests": 275,
+    "tokens": 2200000,
+    "cost_usd": 1.1,
+    "wall_clock": 19800000000000
+  },
+  "models": [
+    {
+      "model": "inkling-2-small:cloud",
+      "stage": "smoke",
+      "attempted": 1,
+      "accepted": 0,
+      "failed": 0,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 24693,
+      "output_tokens": 5267,
+      "requests": 8,
+      "cost_usd": 0.0126749,
+      "cost_per_workload": 0.0126749,
+      "cost_per_success": null,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "nemotron-3-super:cloud",
+      "stage": "smoke",
+      "attempted": 1,
+      "accepted": 0,
+      "failed": 0,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 4270,
+      "output_tokens": 1249,
+      "requests": 2,
+      "cost_usd": 0.00081345,
+      "cost_per_workload": 0.00081345,
+      "cost_per_success": null,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    }
+  ]
+}
