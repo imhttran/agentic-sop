@@ -45,6 +45,8 @@ frozen, and enforceable run. It does **not** run anything.
 | DAE-002B operator authorization packet (proposed) | [DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md](DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md) |
 | Supplemental `clef:27b-cloud` readiness assessment | [DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md](DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md) |
 | Supplemental `clef:27b-cloud` authorization packet (proposed) | [DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-AUTHORIZATION-PACKET.md](DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-AUTHORIZATION-PACKET.md) |
+| DAE-002B recovery readiness + resume | [DAE-002B-RECOVERY-READINESS.md](DAE-002B-RECOVERY-READINESS.md) |
+| DAE-002B recovery operator authorization packet (proposed) | [DAE-002B-RECOVERY-OPERATOR-AUTHORIZATION-PACKET.md](DAE-002B-RECOVERY-OPERATOR-AUTHORIZATION-PACKET.md) |
 
 ## Implementation status (P1–P7)
 
