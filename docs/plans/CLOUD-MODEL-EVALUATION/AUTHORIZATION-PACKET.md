@@ -266,3 +266,73 @@ Historical corrections: [corrections.jsonl](../../reports/evidence/cloud-model-s
 The original attempts and artifacts are preserved; corrections are additive.
 
 Stage 2 and Stage 3 remain unauthorized.
+
+## 14. Stage 1 Lane A remediation (2026-12-08)
+
+Status: **remediation implemented and deterministically qualified; remaining
+six executions require operator authorization.**
+
+Remediation record:
+[STAGE1-LANEA-REMEDIATION.md](STAGE1-LANEA-REMEDIATION.md).
+
+| Field | Value |
+| --- | --- |
+| Corpus | `evals/cloud-model-v2` @ `69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b` (unchanged) |
+| Harness configuration revision | `lanea-validation-v1` |
+| Corrected cumulative attempts | 21 (unchanged; no consumption reset) |
+| Corrected cumulative requests | 154 (conservative accounting) |
+| Corrected cumulative tokens | 616,087 in + 170,424 out upper bound |
+| Corrected cumulative cost | $0.4438 upper bound |
+| Corrected cumulative wall clock | 7m 46.637s |
+| Historical corrections | 3 (`corrections.jsonl`) |
+| D1 state | excluded from comparative scoring; pre-remediation harness |
+
+### 14.1 Requested authorization (Scope A — remaining D3/D5)
+
+Four executions: `nemotron-3-super:cloud` and `gpt-oss:120b-cloud` on
+`SMK-REV-01` and `SMK-TOOL-01`. Independent of Lane A qualification.
+
+### 14.2 Requested authorization (Scope B — remaining D1)
+
+Two executions: `inkling-2-small:cloud` and `nemotron-3-super:cloud` on
+`SMK-IMP-01` under the unchanged revision-2 limits (24 requests, 150,000 input
+tokens, 40,000 output tokens, 1,800 s). Requires the deterministic Lane A
+qualification recorded in §5 of the remediation document, which is complete.
+
+### 14.3 Unchanged ceilings (no expansion requested)
+
+Six execution attempts, 275 cumulative provider requests, 2,200,000 cumulative
+tokens, $1.10 cumulative estimated cost, 5h 30m cumulative wall clock,
+concurrency N=1. Scope A + Scope B reserve 6 attempts, 66 requests, 664,000
+tokens, $0.1575, 1h 44m, which fits inside every ceiling.
+
+A uniform D1 rerun across all seven candidates is **not** requested and is not
+covered: it would need 28 attempts and $1.1282, exceeding both the attempt and
+the cost ceilings.
+
+```text
+Stage 1 Lane A remediation — resume authorization
+
+Operator: ______________________   Date: ____________
+
+Scope A (remaining D3/D5):  [ ] authorized   [ ] not authorized
+Scope B (remaining D1):     [ ] authorized   [ ] not authorized
+
+Cumulative ceilings (unchanged):
+  execution attempts: 27
+  provider requests:  275
+  total tokens:       2,200,000
+  estimated cost:     $1.10
+  wall clock:         5h 30m
+  concurrency:        N=1
+
+Harness configuration revision: lanea-validation-v1
+Corpus (unchanged):             69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b
+Historical consumption:         not reset; see corrected-ledger.json
+
+Uniform D1 rerun:  [ ] authorized at new ceilings   [ ] not requested
+
+Signature: ______________________
+```
+
+Stage 2 and Stage 3 remain unauthorized.

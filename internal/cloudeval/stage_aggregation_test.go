@@ -16,6 +16,13 @@ func oneWorkloadCorpus(t *testing.T, id string) *Corpus {
 	return &clone
 }
 
+// laneAValidationCorpus is the corpus a Lane A test needs: the harness derives the
+// deterministic validation policy from the frozen fixture descriptor.
+func laneAValidationCorpus(t *testing.T) *Corpus {
+	t.Helper()
+	return testCorpus(t)
+}
+
 func requireGit(t *testing.T) {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
@@ -38,8 +45,8 @@ func TestFailedConfigAttemptAppearsInAggregate(t *testing.T) {
 	r.Exec = mockExec{visible: 0, hidden: 0, marker: "retry_hidden_test.go"}
 
 	metrics, records, err := r.RunStage(context.Background(), StageSmoke)
-	if !errors.Is(err, ErrUsageUnavailable) {
-		t.Fatalf("error = %v, want ErrUsageUnavailable", err)
+	if !errors.Is(err, ErrHarnessConfig) {
+		t.Fatalf("error = %v, want ErrHarnessConfig", err)
 	}
 	if metrics.Attempted != 1 || metrics.Errored != 1 {
 		t.Fatalf("metrics = %+v, want attempted=1 errored=1", metrics)
@@ -57,16 +64,19 @@ func TestFailedConfigAttemptAppearsInAggregate(t *testing.T) {
 	if rec.Requests != 0 || rec.InputTokens != 0 || rec.OutputTokens != 0 {
 		t.Fatalf("usage = %+v, want zero for an established zero-dispatch failure", rec)
 	}
+	if rec.RequestUpperBound != 0 || rec.InputTokenUpperBound != 0 || rec.OutputTokenUpperBound != 0 {
+		t.Fatalf("bounds = %+v, want none for an established zero-dispatch failure", rec)
+	}
 	if rec.CostUSD == nil || *rec.CostUSD != 0 || rec.CostBasis != "zero_dispatch" {
 		t.Fatalf("cost = %v basis=%q, want $0 basis=zero_dispatch", rec.CostUSD, rec.CostBasis)
 	}
 	_, committed, _ := r.Enforcer.Snapshot()
-	if committed.Executions != 1 {
-		t.Fatalf("committed executions = %d, want 1", committed.Executions)
+	if committed.Executions != 1 || committed.Requests != 0 {
+		t.Fatalf("committed = %+v, want one attempt and no requests", committed)
 	}
 }
 
-func TestMissingUsageWithDispatchIsNotZero(t *testing.T) {
+func TestMissingUsageWithDispatchIsBoundedNotZero(t *testing.T) {
 	requireGit(t)
 	c := oneWorkloadCorpus(t, "SMK-IMP-01")
 	r := newTestRunner(t, c, scriptedGen{model: "gpt-oss:120b-cloud", fn: canned("{}")}, stageBudget(t, StageSmoke))
@@ -79,8 +89,8 @@ func TestMissingUsageWithDispatchIsNotZero(t *testing.T) {
 	r.Exec = mockExec{visible: 0, hidden: 0, marker: "retry_hidden_test.go"}
 
 	_, records, err := r.RunStage(context.Background(), StageSmoke)
-	if !errors.Is(err, ErrUsageUnavailable) {
-		t.Fatalf("error = %v, want ErrUsageUnavailable", err)
+	if err != nil {
+		t.Fatalf("error = %v, want a bounded unknown to be committed, not a stop", err)
 	}
 	if len(records) != 1 {
 		t.Fatalf("records = %d, want 1", len(records))
@@ -110,6 +120,20 @@ func TestMissingUsageWithDispatchIsNotZero(t *testing.T) {
 	}
 	if rec.CostUpperBoundUSD <= 0 {
 		t.Fatalf("cost upper bound = %f, want a positive bound", rec.CostUpperBoundUSD)
+	}
+	if rec.RequestUpperBound != w.Limits.Requests {
+		t.Fatalf("request upper bound = %d, want the reserved allowance %d", rec.RequestUpperBound, w.Limits.Requests)
+	}
+	if rec.Requests != 2 {
+		t.Fatalf("known dispatch = %d, want 2 preserved as evidence", rec.Requests)
+	}
+	_, committed, _ := r.Enforcer.Snapshot()
+	want := Budget{Executions: 1, Requests: w.Limits.Requests, Tokens: w.Limits.InputTokens + w.Limits.OutputTokens, CostUSD: rec.CostUpperBoundUSD}
+	if committed.Requests != want.Requests || committed.Tokens != want.Tokens {
+		t.Fatalf("committed = %+v, want the conservative bound %+v", committed, want)
+	}
+	if committed.CostUSD <= 0 {
+		t.Fatalf("committed cost = %f, want a positive conservative cost", committed.CostUSD)
 	}
 }
 

@@ -25,6 +25,9 @@ type Correction struct {
 	// DispatchedRequests is the authoritative request count. A pre-dispatch
 	// failure has zero; any known dispatch must be non-zero.
 	DispatchedRequests int `json:"dispatched_requests"`
+	// KnownDispatchedAtLeast records an observed dispatch whose exact count is
+	// unavailable. It is evidence only and can never exceed DispatchedRequests.
+	KnownDispatchedAtLeast int `json:"known_dispatched_at_least,omitempty"`
 	// InputTokens/OutputTokens are set only when the exact values are known.
 	InputTokens  *int `json:"input_tokens,omitempty"`
 	OutputTokens *int `json:"output_tokens,omitempty"`
@@ -92,6 +95,9 @@ func Reconcile(records []Record, corrections []Correction) (Ledger, error) {
 		}
 		if c.DispatchedRequests < 0 {
 			return Ledger{}, fmt.Errorf("reconcile: negative dispatched requests for %s/%s", c.Model, c.WorkloadID)
+		}
+		if c.KnownDispatchedAtLeast < 0 || c.KnownDispatchedAtLeast > c.DispatchedRequests {
+			return Ledger{}, fmt.Errorf("reconcile: %s/%s known dispatch %d exceeds the accounting bound %d", c.Model, c.WorkloadID, c.KnownDispatchedAtLeast, c.DispatchedRequests)
 		}
 		if c.ZeroDispatch && c.DispatchedRequests != 0 {
 			return Ledger{}, fmt.Errorf("reconcile: %s/%s is zero-dispatch with %d dispatched requests", c.Model, c.WorkloadID, c.DispatchedRequests)
@@ -165,7 +171,13 @@ func applyCorrection(l *Ledger, c Correction) {
 }
 
 func applyRecord(l *Ledger, rec Record) {
-	l.Requests += rec.Requests
+	requests := rec.Requests
+	if !rec.UsageReported && rec.RequestUpperBound > requests {
+		// Unknown usage is charged at its conservative request bound, not at the
+		// dispatch that happened to be visible. A known dispatch is never lowered.
+		requests = rec.RequestUpperBound
+	}
+	l.Requests += requests
 	if rec.UsageReported {
 		l.KnownInputTokens += rec.InputTokens
 		l.KnownOutputTokens += rec.OutputTokens

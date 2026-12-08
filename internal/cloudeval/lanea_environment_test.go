@@ -53,8 +53,8 @@ func TestExecLifecyclePinsClassEnvironment(t *testing.T) {
 	t.Setenv("SOP_MODEL_MEDIUM_LOCALITY", "local")
 	t.Setenv("SOP_MODEL_MEDIUM_NAME", "inherited-model")
 
-	w := Workload{Prompt: "x", Limits: Limits{Requests: 8, InputTokens: 100000, OutputTokens: 25000}}
-	res, err := ExecLifecycle{SOPBinary: bin, Endpoint: "http://127.0.0.1:11434", Model: "beam:cloud"}.Run(
+	w := Workload{Prompt: "x", Fixture: "fx-go-httpclient", Limits: Limits{Requests: 8, InputTokens: 100000, OutputTokens: 25000}}
+	res, err := ExecLifecycle{SOPBinary: bin, Endpoint: "http://127.0.0.1:11434", Model: "beam:cloud", Corpus: laneAValidationCorpus(t)}.Run(
 		context.Background(), w, work, scriptedGen{model: "beam:cloud", fn: canned("{}")})
 	if err != nil {
 		t.Fatal(err)
@@ -74,8 +74,8 @@ func TestExecLifecycleUsesPinnedChild(t *testing.T) {
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\nprintf PINNED\\n\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	res, err := ExecLifecycle{SOPBinary: bin, Model: "beam:cloud"}.Run(
-		context.Background(), Workload{Prompt: "x"}, work, scriptedGen{model: "beam:cloud", fn: canned("{}")})
+	res, err := ExecLifecycle{SOPBinary: bin, Model: "beam:cloud", Corpus: laneAValidationCorpus(t)}.Run(
+		context.Background(), Workload{Prompt: "x", Fixture: "fx-go-httpclient"}, work, scriptedGen{model: "beam:cloud", fn: canned("{}")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,8 +94,8 @@ func TestExecLifecyclePreservesChildExitAndOutput(t *testing.T) {
 	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	res, err := ExecLifecycle{SOPBinary: bin, Model: "beam:cloud"}.Run(
-		context.Background(), Workload{Prompt: "x"}, work, scriptedGen{model: "beam:cloud", fn: canned("{}")})
+	res, err := ExecLifecycle{SOPBinary: bin, Model: "beam:cloud", Corpus: laneAValidationCorpus(t)}.Run(
+		context.Background(), Workload{Prompt: "x", Fixture: "fx-go-httpclient"}, work, scriptedGen{model: "beam:cloud", fn: canned("{}")})
 	if err == nil {
 		t.Fatal("want an error for a non-zero child exit")
 	}

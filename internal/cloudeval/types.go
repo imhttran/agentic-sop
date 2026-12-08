@@ -343,11 +343,21 @@ type Record struct {
 	// child process report rather than the in-process collector, so the parent perf
 	// accounting never overwrites or double-counts it.
 	UsageFromChild bool `json:"-"`
+	// CorpusDigest attributes the record to the frozen corpus revision.
+	CorpusDigest string `json:"corpus_sha256,omitempty"`
+	// HarnessConfigRevision attributes the record to the Lane A harness configuration
+	// (validation policy and child environment), so results from different harness
+	// configurations are never silently combined.
+	HarnessConfigRevision string `json:"harness_config_revision,omitempty"`
+	// ValidationSource records how the required validation policy was established
+	// for a Lane A mutation.
+	ValidationSource string `json:"validation_source,omitempty"`
+	// UsageSource names where the usage account came from (stdout or the child's
+	// persisted metrics.json). Empty means no usage evidence was recovered.
+	UsageSource string `json:"usage_source,omitempty"`
 	// FailureClass distinguishes a pre-dispatch configuration failure from a
 	// provider availability failure, a model execution failure, an acceptance
 	// failure, or success. It is set only from measured evidence.
-	// CorpusDigest attributes the record to the frozen corpus revision.
-	CorpusDigest string `json:"corpus_sha256,omitempty"`
 	FailureClass string `json:"failure_class,omitempty"`
 	// ZeroDispatch is true only when the harness established that no provider
 	// request was dispatched (a pre-dispatch configuration failure). An absent
@@ -361,12 +371,17 @@ type Record struct {
 	InputTokenUpperBound  int     `json:"input_token_upper_bound,omitempty"`
 	OutputTokenUpperBound int     `json:"output_token_upper_bound,omitempty"`
 	CostUpperBoundUSD     float64 `json:"cost_upper_bound_usd,omitempty"`
-	RequestsRefused       int     `json:"requests_refused"`
-	Retries               int     `json:"retries"`
-	FallbackActivated     bool    `json:"fallback_activated"`
-	ToolCallsAttempted    int     `json:"tool_calls_attempted"`
-	ToolCallsOK           int     `json:"tool_calls_ok"`
-	ToolLoopIterations    int     `json:"tool_loop_iterations"`
+	// RequestUpperBound is the conservative request charge for an execution whose
+	// usage is unavailable: the reserved request allowance, never below the known
+	// dispatch. It is accounting evidence, distinct from Requests (the dispatch the
+	// child established).
+	RequestUpperBound  int  `json:"request_upper_bound,omitempty"`
+	RequestsRefused    int  `json:"requests_refused"`
+	Retries            int  `json:"retries"`
+	FallbackActivated  bool `json:"fallback_activated"`
+	ToolCallsAttempted int  `json:"tool_calls_attempted"`
+	ToolCallsOK        int  `json:"tool_calls_ok"`
+	ToolLoopIterations int  `json:"tool_loop_iterations"`
 
 	StructuredOutputValid bool `json:"structured_output_valid"`
 	InputTokens           int  `json:"input_tokens"`

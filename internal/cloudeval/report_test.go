@@ -32,7 +32,7 @@ func TestReportWritesPareto(t *testing.T) {
 		t.Fatalf("C dominated by %v, want B", dominated["C"])
 	}
 	dir := t.TempDir()
-	if err := WriteStageReport(dir, StageSmoke, "abc123", ProgramBudget(), metrics, nil); err != nil {
+	if err := WriteStageReport(dir, StageSmoke, "abc123", LaneAConfigRevision, ProgramBudget(), metrics, nil); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"summary-smoke.json", "run-smoke.json", "REPORT-smoke.md"} {
@@ -49,6 +49,13 @@ func TestReportWritesPareto(t *testing.T) {
 	}
 	if !strings.Contains(string(md), "No recommendation is made here") {
 		t.Fatal("stage report must not make a final recommendation")
+	}
+	run, err := os.ReadFile(filepath.Join(dir, "run-smoke.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(run), "harness_config_revision") || !strings.Contains(string(run), LaneAConfigRevision) {
+		t.Fatalf("run evidence does not attribute the harness configuration:\n%s", run)
 	}
 }
 

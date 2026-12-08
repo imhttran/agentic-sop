@@ -12,23 +12,27 @@ import (
 
 // StageReport is the durable summary of one stage.
 type StageReport struct {
-	Stage        Stage     `json:"stage"`
-	CorpusSHA256 string    `json:"corpus_sha256"`
-	GeneratedUTC time.Time `json:"generated_utc"`
-	Budget       Budget    `json:"budget"`
-	Models       []Metrics `json:"models"`
+	Stage        Stage  `json:"stage"`
+	CorpusSHA256 string `json:"corpus_sha256"`
+	// HarnessConfigRevision attributes the stage to the Lane A harness
+	// configuration it ran under, so two stages are never compared without it.
+	HarnessConfigRevision string    `json:"harness_config_revision"`
+	GeneratedUTC          time.Time `json:"generated_utc"`
+	Budget                Budget    `json:"budget"`
+	Models                []Metrics `json:"models"`
 }
 
 // WriteStageReport writes summary-<stage>.json, run-<stage>.json, and
 // REPORT-<stage>.md into dir.
-func WriteStageReport(dir string, stage Stage, corpusSHA string, budget Budget, metrics []Metrics, records []Record) error {
+func WriteStageReport(dir string, stage Stage, corpusSHA, harnessConfig string, budget Budget, metrics []Metrics, records []Record) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	sort.Slice(metrics, func(i, j int) bool { return metrics[i].Model < metrics[j].Model })
 	report := StageReport{
-		Stage: stage, CorpusSHA256: corpusSHA, GeneratedUTC: time.Now().UTC(),
-		Budget: budget, Models: metrics,
+		Stage: stage, CorpusSHA256: corpusSHA, HarnessConfigRevision: harnessConfig,
+		GeneratedUTC: time.Now().UTC(),
+		Budget:       budget, Models: metrics,
 	}
 	raw, err := json.MarshalIndent(report, "", "  ")
 	if err != nil {
@@ -38,8 +42,9 @@ func WriteStageReport(dir string, stage Stage, corpusSHA string, budget Budget, 
 		return err
 	}
 	run := map[string]interface{}{
-		"stage": stage, "corpus_sha256": corpusSHA, "generated_utc": report.GeneratedUTC,
-		"budget": budget,
+		"stage": stage, "corpus_sha256": corpusSHA, "harness_config_revision": harnessConfig,
+		"generated_utc": report.GeneratedUTC,
+		"budget":        budget,
 		"enforcement": map[string]string{
 			"executions": string(Enforcement("executions")),
 			"requests":   string(Enforcement("requests")),

@@ -21,11 +21,17 @@ import (
 var ErrStageBudget = errors.New("stage budget exhausted")
 
 // ErrUsageUnavailable is returned when a Lane A child process finished without a
-// usable usage report. The child runs in a separate process whose tokens never
-// reach the in-process collector, so a missing or malformed report means the
-// stage cannot account for the execution; the stage stops rather than settling the
-// consumption as zero.
+// usable usage report AND without any conservative bound to account for it. The
+// child runs in a separate process whose tokens never reach the in-process
+// collector, so unbounded unknown consumption means the stage cannot account for
+// the execution; the stage stops rather than settling it as zero.
 var ErrUsageUnavailable = errors.New("child usage unavailable")
+
+// ErrHarnessConfig is returned when a Lane A execution fails before dispatch
+// because the harness could not establish a precondition (for example a
+// deterministic validation policy). It is a harness fault, not a model result,
+// and it stops the stage so the campaign is not spent on a misconfigured harness.
+var ErrHarnessConfig = errors.New("lane A harness configuration failure")
 
 // Generator is the narrow provider seam. agent.Agent satisfies it.
 type Generator interface {
@@ -65,6 +71,14 @@ type LifecycleResult struct {
 	// the run fails before reporting usage.
 	ChildExit   int
 	ChildOutput string
+	// UsageSource names where the usage account came from ("stdout" or the
+	// child's persisted "metrics.json"). Empty means no usage evidence was found,
+	// which is the only state in which a zero-dispatch classification is allowed.
+	UsageSource string
+	// ValidationSource records how the required validation policy was established
+	// ("detected go project convention", "fixture visible check", or
+	// "existing configuration").
+	ValidationSource string
 }
 
 // Lifecycle is the mutating seam. The real implementation delegates to SOP; the
@@ -163,12 +177,15 @@ func envPairs(env map[string]string) []string {
 }
 
 // ExecLifecycle delegates a mutating workload to the governed SOP CLI. It is the
-// real Lane A adapter; it is not exercised by the deterministic tests, which use
-// MockLifecycle.
+// real Lane A adapter; the deterministic tests drive it with a scripted child.
 type ExecLifecycle struct {
 	SOPBinary string
 	Endpoint  string
 	Model     string
+	// Corpus supplies the frozen fixture descriptor the deterministic validation
+	// policy is derived from. It is never used to choose a command from model
+	// output.
+	Corpus *Corpus
 }
 
 // Run executes `sop prompt --capability implement` in workdir.
@@ -177,7 +194,28 @@ func (l ExecLifecycle) Run(ctx context.Context, w Workload, workdir string, gen 
 	if binary == "" {
 		binary = "sop"
 	}
-	taskPath := filepath.Join(workdir, "TASK.md")
+	// A governed implementation needs deterministic validation configured before it
+	// can pass, and the evaluated model must never decide that policy. Supply it
+	// from the frozen fixture before the child starts; fail closed before dispatch
+	// when no deterministic policy can be established.
+	fixture, ok := Fixture{}, false
+	if l.Corpus != nil {
+		fixture, ok = l.Corpus.Fixtures[w.Fixture]
+	}
+	if !ok {
+		return LifecycleResult{ChildExit: -1}, fmt.Errorf("lane A config: unknown fixture %q", w.Fixture)
+	}
+	validationSource, err := ensureValidationConfig(workdir, fixture)
+	if err != nil {
+		return LifecycleResult{ChildExit: -1}, err
+	}
+	// The task text is harness input, not a model change: it is written under the
+	// harness-owned state directory so it never appears as a repository change in
+	// the acceptance scope check. `sop prompt --file` confines it to the project.
+	taskPath := filepath.Join(workdir, ".agent-sdlc", "eval-task.md")
+	if err := os.MkdirAll(filepath.Dir(taskPath), 0o755); err != nil {
+		return LifecycleResult{}, err
+	}
 	if err := os.WriteFile(taskPath, []byte(w.Prompt+"\n"), 0o644); err != nil {
 		return LifecycleResult{}, err
 	}
@@ -220,12 +258,16 @@ func (l ExecLifecycle) Run(ctx context.Context, w Workload, workdir string, gen 
 	// so parsing the combined streams would fail on a normal run. Parse even on
 	// failure/cancellation so partial usage is preserved.
 	var doc struct {
-		Tokens  *map[string]perf.Tokens `json:"tokens"`
-		Changed []string                `json:"changed_files"`
-		Output  string                  `json:"output"`
+		WorkItemID string                  `json:"work_item_id"`
+		Tokens     *map[string]perf.Tokens `json:"tokens"`
+		Changed    []string                `json:"changed_files"`
+		Output     string                  `json:"output"`
 	}
 	_ = json.Unmarshal([]byte(child.Stdout), &doc)
-	res := LifecycleResult{Output: doc.Output, ChangedFiles: doc.Changed, ChildExit: child.Exit, ChildOutput: truncate(child.Output, 4000)}
+	res := LifecycleResult{
+		Output: doc.Output, ChangedFiles: doc.Changed, ChildExit: child.Exit,
+		ChildOutput: truncate(child.Output, 4000), ValidationSource: validationSource,
+	}
 	if res.Output == "" {
 		// Fall back to the combined streams (stdout+stderr) for diagnostics.
 		res.Output = child.Output
@@ -240,6 +282,23 @@ func (l ExecLifecycle) Run(ctx context.Context, w Workload, workdir string, gen 
 		// Usage is "reported" only when every call reported; any unreported call
 		// leaves unknown consumption the stage cannot account for.
 		res.UsageReported = res.UnreportedCalls == 0
+		res.UsageSource = usageSourceStdout
+	} else if totals, source, found, err := recoverChildUsage(workdir, doc.WorkItemID); err != nil {
+		// Unreadable run evidence is a harness failure, not a model-quality result.
+		res.UsageSource = source
+		return res, fmt.Errorf("lane A usage: %w", err)
+	} else {
+		res.UsageSource = source
+		if found {
+			// The child terminated abnormally before printing its document, but its run
+			// metrics still establish the dispatch and the reported usage. Use them so a
+			// known request is never classified as zero dispatch.
+			res.Requests = int(totals.Calls)
+			res.InputTokens = int(totals.Input)
+			res.OutputTokens = int(totals.Output)
+			res.UnreportedCalls = int(totals.UnreportedCalls)
+			res.UsageReported = totals.UnreportedCalls == 0
+		}
 	}
 	if runErr != nil || child.Exit != 0 {
 		return res, fmt.Errorf("lifecycle: exit %d: %s", child.Exit, truncate(child.Output, 2000))
@@ -260,6 +319,18 @@ type Runner struct {
 	StageUsage  *perf.Usage
 	Proxy       ProxyReader
 	WorkloadIDs []string
+	// HarnessConfigRevision labels the harness configuration these records ran under. It
+	// defaults to LaneAConfigRevision; it exists so a result produced after a
+	// harness change is never silently ranked against one produced before it.
+	HarnessConfigRevision string
+}
+
+// harnessRevision returns the configured harness revision or the current one.
+func (r *Runner) harnessRevision() string {
+	if strings.TrimSpace(r.HarnessConfigRevision) != "" {
+		return r.HarnessConfigRevision
+	}
+	return LaneAConfigRevision
 }
 
 // ProxyReader exposes provider request records when a recording proxy is used.
@@ -297,7 +368,7 @@ func (r *Runner) RunStage(ctx context.Context, stage Stage) (Metrics, []Record, 
 		// aggregate and the historical ledger cannot silently drop it.
 		records = append(records, rec)
 		if err != nil {
-			if errors.Is(err, ErrStageBudget) || errors.Is(err, ErrUsageUnavailable) {
+			if errors.Is(err, ErrStageBudget) || errors.Is(err, ErrUsageUnavailable) || errors.Is(err, ErrHarnessConfig) {
 				return aggregate(stage, r.Gen.Model(), records), records, err
 			}
 			continue
@@ -375,7 +446,7 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 		Language: w.Language, ModelRequested: r.Gen.Model(), ModelSent: r.Gen.Model(),
 		Provider: "ollama", StartUTC: start.UTC(),
 		CancellationHonored: true, CostBasis: "uncached_list_price",
-		CorpusDigest: r.Corpus.Digest,
+		CorpusDigest: r.Corpus.Digest, HarnessConfigRevision: r.harnessRevision(),
 	}
 	var score Score
 	switch w.Dimension {
@@ -432,19 +503,51 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 		rec.InputTokenUpperBound = wc.Limits.InputTokens
 		rec.OutputTokenUpperBound = wc.Limits.OutputTokens
 		rec.CostUpperBoundUSD = est.CostUSD
+		// Unknown usage is charged at the workload's reserved request allowance. The
+		// pre-dispatch reservation already proved that allowance fits the stage
+		// envelope, so the conservative charge can never exceed the authorized
+		// ceiling. A known dispatch is kept as evidence and is never lowered.
+		rec.RequestUpperBound = wc.Limits.Requests
+		if rec.RequestUpperBound < rec.Requests {
+			rec.RequestUpperBound = rec.Requests
+		}
 	}
 	rec.FailureClass = string(classifyFailure(rec, err))
 	if rec.FailureClass == string(FailureConfig) && rec.Requests == 0 && !rec.UsageReported {
+		// Zero dispatch is claimed only when the child left no dispatch evidence at
+		// all. Any recovered call count keeps the record out of this branch, so a
+		// known request can never be reclassified as zero dispatch.
 		rec.ZeroDispatch = true
+		rec.InputTokenUpperBound = 0
+		rec.OutputTokenUpperBound = 0
+		rec.CostUpperBoundUSD = 0
+		rec.RequestUpperBound = 0
 		zero := 0.0
 		rec.CostUSD = &zero
 		rec.CostBasis = "zero_dispatch"
 	}
+	// Commit the conservative account for an execution whose exact usage is
+	// unavailable: known dispatch plus any residual request allowance, the token
+	// upper bounds, and the cost upper bound. Unknown consumption is therefore
+	// never settled as zero, and the committed total can never exceed the reserved
+	// allocation.
+	accountedRequests := rec.Requests
+	accountedTokens := rec.InputTokens + rec.OutputTokens
+	accountedCost := dollar(rec.CostUSD)
+	if !rec.UsageReported {
+		accountedRequests = rec.RequestUpperBound
+		if rec.InputTokenUpperBound > 0 || rec.OutputTokenUpperBound > 0 {
+			accountedTokens = rec.InputTokenUpperBound + rec.OutputTokenUpperBound
+		}
+		if rec.CostUpperBoundUSD > accountedCost {
+			accountedCost = rec.CostUpperBoundUSD
+		}
+	}
 	actual := Budget{
 		Executions: 1,
-		Requests:   rec.Requests,
-		Tokens:     rec.InputTokens + rec.OutputTokens,
-		CostUSD:    dollar(rec.CostUSD),
+		Requests:   accountedRequests,
+		Tokens:     accountedTokens,
+		CostUSD:    accountedCost,
 		WallClock:  wall,
 	}
 	reservation.Settle(actual)
@@ -453,8 +556,16 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 			return rec, err
 		}
 	}
-	if usageUnavailable {
-		return rec, fmt.Errorf("%w: lane A execution finished without a usable usage report; cumulative stage enforcement cannot be established", ErrUsageUnavailable)
+	// Fail closed when budget compliance cannot be established at all: no
+	// conservative bound exists for the unknown consumption. A bounded unknown is
+	// committed above and the stage continues. A pre-dispatch harness configuration
+	// failure stops the stage because it would invalidate every remaining Lane A
+	// execution in the campaign.
+	if rec.ZeroDispatch {
+		return rec, fmt.Errorf("%w: %s", ErrHarnessConfig, rec.AcceptanceReason)
+	}
+	if usageUnavailable && rec.InputTokenUpperBound <= 0 && rec.OutputTokenUpperBound <= 0 {
+		return rec, fmt.Errorf("%w: lane A execution finished without a usable usage report and no conservative bound exists; cumulative stage enforcement cannot be established", ErrUsageUnavailable)
 	}
 	return rec, nil
 }
@@ -639,6 +750,8 @@ func (r *Runner) applyLifecycleUsage(rec *Record, lr LifecycleResult) {
 	rec.UnreportedCalls = lr.UnreportedCalls
 	rec.ChildExit = lr.ChildExit
 	rec.ChildOutput = lr.ChildOutput
+	rec.UsageSource = lr.UsageSource
+	rec.ValidationSource = lr.ValidationSource
 	rec.CachedInputTokens = nil
 	rec.MissingMeasurements = append(rec.MissingMeasurements, "cached_input_tokens")
 	if !lr.UsageReported {
@@ -703,7 +816,11 @@ func classifyFailure(rec Record, err error) FailureClass {
 	if rec.Dimension == DimensionImplementation && !rec.UsageReported {
 		text := strings.ToLower(rec.ChildOutput + " " + rec.AcceptanceReason)
 		if rec.Requests == 0 && rec.ChildExit != 0 {
-			if containsAny(text, []string{"prompt:", "cannot resolve", "locality", "unknown flag", "usage:", "config", "invalid"}) {
+			if containsAny(text, []string{
+				"prompt:", "cannot resolve", "locality", "unknown flag", "usage:", "config", "invalid",
+				// A child that cannot start at all is a harness fault, not a model result.
+				"no such file", "permission denied", "cannot run", "executable file not found",
+			}) {
 				return FailureConfig
 			}
 			if containsAny(text, []string{"connection refused", "no such host", "model not found", "401", "403", "429", "unavailable", "timed out", "timeout"}) {
