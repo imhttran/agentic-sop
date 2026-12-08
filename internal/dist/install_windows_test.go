@@ -151,7 +151,7 @@ func TestWindowsInstallerHelp(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s -Help: %v\n%s", shell, err, out)
 		}
-		for _, want := range []string{"-Skills", "-Plugin", "-All", "-BinDir", "-DryRun", "-UninstallSkills", "-Force", "-Help"} {
+		for _, want := range []string{"-Skills", "-SkillProfile", "-Rag", "-With", "-Plugin", "-All", "-BinDir", "-DryRun", "-UninstallSkills", "-Force", "-Help"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("%s: -Help does not document %s:\n%s", filepath.Base(shell), want, out)
 			}
@@ -267,8 +267,8 @@ func TestWindowsInstallerCopiesSkillsAndPreservesForeign(t *testing.T) {
 	home := scratchHome(t)
 	claudeRoot := filepath.Join(home, ".claude", "skills")
 
-	// A foreign skill at a SOP name, and an unrelated skill.
-	foreign := filepath.Join(claudeRoot, "sop-review")
+	// A foreign skill at a core SOP name, and an unrelated skill.
+	foreign := filepath.Join(claudeRoot, "sop-implement")
 	if err := os.MkdirAll(foreign, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -301,9 +301,16 @@ func TestWindowsInstallerCopiesSkillsAndPreservesForeign(t *testing.T) {
 		}
 	}
 
-	// Every other command is installed, has its SKILL.md, and carries the marker.
+	// Every other core command is installed, has its SKILL.md, and carries the marker;
+	// the full-install aliases and optional groups are not part of a fresh install.
 	for _, c := range skill.Commands {
-		if c.Name == "sop-review" {
+		if c.Name == "sop-implement" {
+			continue
+		}
+		if c.Tier != skill.TierCore {
+			if _, err := os.Stat(filepath.Join(claudeRoot, c.Name)); err == nil {
+				t.Errorf("%s: non-core skill was installed by default", c.Name)
+			}
 			continue
 		}
 		dir := filepath.Join(claudeRoot, c.Name)
@@ -324,11 +331,11 @@ func TestWindowsInstallerCopiesSkillsAndPreservesForeign(t *testing.T) {
 	}
 
 	// The installed copy is a copy, not a link, and matches the canonical file.
-	canonical, err := os.ReadFile(filepath.Join(repoRoot(t), "skills", "sop-plan", "SKILL.md"))
+	canonical, err := os.ReadFile(filepath.Join(repoRoot(t), "skills", "sop", "SKILL.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	installed, err := os.ReadFile(filepath.Join(claudeRoot, "sop-plan", "SKILL.md"))
+	installed, err := os.ReadFile(filepath.Join(claudeRoot, "sop", "SKILL.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -347,7 +354,7 @@ func TestWindowsInstallerRefreshesSOPOwnedSkills(t *testing.T) {
 	}
 	bin := filepath.Join(home, "bin")
 	env := installEnv(t, home, "", nil)
-	installed := filepath.Join(home, ".claude", "skills", "sop-plan", "SKILL.md")
+	installed := filepath.Join(home, ".claude", "skills", "sop", "SKILL.md")
 
 	if out, err := runInstallPS(t, shell, env, "-BinDir", bin, "-Skills", "claude"); err != nil {
 		t.Fatalf("install: %v\n%s", err, out)
@@ -369,7 +376,7 @@ func TestWindowsInstallerRefreshesSOPOwnedSkills(t *testing.T) {
 	if out, err := runInstallPS(t, shell, env, "-BinDir", bin, "-Skills", "claude"); err != nil {
 		t.Fatalf("re-install after a change: %v\n%s", err, out)
 	}
-	canonical, err := os.ReadFile(filepath.Join(repoRoot(t), "skills", "sop-plan", "SKILL.md"))
+	canonical, err := os.ReadFile(filepath.Join(repoRoot(t), "skills", "sop", "SKILL.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -391,6 +398,77 @@ func TestWindowsInstallerRefreshesSOPOwnedSkills(t *testing.T) {
 	}
 }
 
+// TestWindowsInstallerFullRagAndCoreMigration proves the tier flags work on Windows:
+// -SkillProfile full installs everything, a plain re-install preserves it, and
+// -SkillProfile core is the explicit migration to the smaller set.
+func TestWindowsInstallerFullRagAndCoreMigration(t *testing.T) {
+	shell := powershells(t)[0]
+	home := scratchHome(t)
+	claudeRoot := filepath.Join(home, ".claude", "skills")
+	if err := os.MkdirAll(filepath.Join(home, ".claude"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(home, "bin")
+	env := installEnv(t, home, "", nil)
+
+	if out, err := runInstallPS(t, shell, env, "-BinDir", bin, "-Skills", "claude", "-SkillProfile", "full"); err != nil {
+		t.Fatalf("full install: %v\n%s", err, out)
+	}
+	for _, c := range skill.Commands {
+		if _, err := os.Stat(filepath.Join(claudeRoot, c.Name, ".sop-managed")); err != nil {
+			t.Errorf("%s: not installed by -SkillProfile full: %v", c.Name, err)
+		}
+	}
+
+	// A plain re-install preserves the full selection.
+	out, err := runInstallPS(t, shell, env, "-BinDir", bin, "-Skills", "claude")
+	if err != nil {
+		t.Fatalf("upgrade: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "ok: ") {
+		t.Errorf("a plain upgrade should report the copies as current:\n%s", out)
+	}
+
+	// -SkillProfile core is the explicit switch.
+	if out, err := runInstallPS(t, shell, env, "-BinDir", bin, "-Skills", "claude", "-SkillProfile", "core"); err != nil {
+		t.Fatalf("core install: %v\n%s", err, out)
+	}
+	for _, c := range skill.Commands {
+		path := filepath.Join(claudeRoot, c.Name)
+		if c.Tier == skill.TierCore {
+			if _, err := os.Stat(filepath.Join(path, ".sop-managed")); err != nil {
+				t.Errorf("%s: missing from the core install: %v", c.Name, err)
+			}
+			continue
+		}
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("%s: -SkillProfile core should have removed it", c.Name)
+		}
+	}
+}
+
+// TestWindowsInstallerOptionalGroups proves -Rag and -With add to a fresh core install.
+func TestWindowsInstallerOptionalGroups(t *testing.T) {
+	shell := powershells(t)[0]
+	home := scratchHome(t)
+	claudeRoot := filepath.Join(home, ".claude", "skills")
+
+	out, err := runInstallPS(t, shell, installEnv(t, home, "", nil), "-BinDir", filepath.Join(home, "bin"), "-Skills", "claude", "-Rag", "-With", "decision-ab")
+	if err != nil {
+		t.Fatalf("optional install: %v\n%s", err, out)
+	}
+	for _, name := range append(append(skill.CoreNames(), skill.RAGNames()...), "decision-ab") {
+		if _, err := os.Stat(filepath.Join(claudeRoot, name, ".sop-managed")); err != nil {
+			t.Errorf("%s: not installed: %v", name, err)
+		}
+	}
+	for _, name := range append(skill.AliasNames(), "mcp-live-validation", "sop-browser-test", "sop-security-scan") {
+		if _, err := os.Stat(filepath.Join(claudeRoot, name)); err == nil {
+			t.Errorf("%s: should not be installed", name)
+		}
+	}
+}
+
 // TestWindowsInstallerUninstallRemovesOnlySOPOwned proves uninstall removes what SOP
 // installed and nothing else, even at a SOP name.
 func TestWindowsInstallerUninstallRemovesOnlySOPOwned(t *testing.T) {
@@ -398,7 +476,7 @@ func TestWindowsInstallerUninstallRemovesOnlySOPOwned(t *testing.T) {
 	home := scratchHome(t)
 	claudeRoot := filepath.Join(home, ".claude", "skills")
 
-	// A foreign skill at a SOP name, which uninstall must leave alone.
+	// A foreign skill at a non-core SOP name, which uninstall must leave alone.
 	foreign := filepath.Join(claudeRoot, "sop-test")
 	if err := os.MkdirAll(foreign, 0o755); err != nil {
 		t.Fatal(err)
@@ -412,7 +490,7 @@ func TestWindowsInstallerUninstallRemovesOnlySOPOwned(t *testing.T) {
 	if out, err := runInstallPS(t, shell, installEnv(t, home, "", nil), "-BinDir", bin, "-Skills", "claude"); err != nil {
 		t.Fatalf("install: %v\n%s", err, out)
 	}
-	installed := filepath.Join(claudeRoot, "sop-review")
+	installed := filepath.Join(claudeRoot, "sop-implement")
 	if _, err := os.Stat(filepath.Join(installed, ".sop-managed")); err != nil {
 		t.Fatalf("the SOP skill was not installed: %v", err)
 	}

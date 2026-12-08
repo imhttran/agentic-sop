@@ -249,6 +249,31 @@ func TestZedSkillCapabilityMapping(t *testing.T) {
 	}
 }
 
+// TestCoreInstructionsDoNotDependOnFullOnlyAliases proves the default install's skills
+// never direct the operator to a full-install-only alias without saying so. The canonical
+// /sop entry point documents the whole surface by design; every other core skill must
+// route a read-only request through /sop and name the capability, not assume an alias is
+// present.
+func TestCoreInstructionsDoNotDependOnFullOnlyAliases(t *testing.T) {
+	for _, c := range Commands {
+		if c.Tier != TierCore || c.Name == "sop" {
+			continue
+		}
+		body := read(t, filepath.Join(skillsRoot, c.Name, "SKILL.md"))
+		for _, paragraph := range strings.Split(body, "\n\n") {
+			mentions := false
+			for _, alias := range AliasNames() {
+				if strings.Contains(paragraph, "/"+alias) {
+					mentions = true
+				}
+			}
+			if mentions && !strings.Contains(paragraph, "full install") {
+				t.Errorf("%s: names a full-install-only alias without stating that requirement", c.Name)
+			}
+		}
+	}
+}
+
 // TestSOPEntryPointListsAliases proves the /sop entry point tells the agent about
 // every alias, so a general request can be routed to the right one.
 func TestSOPEntryPointListsAliases(t *testing.T) {
@@ -288,15 +313,19 @@ func TestImplementCommandDelegatesToGovernedPrompt(t *testing.T) {
 	}
 }
 
-// TestInstallerKnowsEverySkill proves the installer's skill list matches the shipped
-// surface: a shell list and the Go catalog drifting apart would install a partial UI.
-// The shared installer owns the list; the per-agent wrappers forward to it.
+// TestInstallerKnowsEverySkill proves the installer catalog matches the shipped
+// surface: a catalog and the Go command surface drifting apart would install a partial
+// UI. The shared installer reads the catalog; TestCatalogMatchesTheCommandSurface
+// checks the other direction.
 func TestInstallerKnowsEverySkill(t *testing.T) {
-	body := read(t, "../../scripts/install/install-skills.sh")
+	body := read(t, "../../scripts/install/skill-catalog.txt")
 	for _, c := range Commands {
 		if !strings.Contains(body, c.Name) {
-			t.Errorf("scripts/install/install-skills.sh does not know the %q skill", c.Name)
+			t.Errorf("the installer catalog does not know the %q skill", c.Name)
 		}
+	}
+	if script := read(t, installerScript); !strings.Contains(script, "skill-catalog.txt") {
+		t.Error("install-skills.sh does not read the installer catalog")
 	}
 }
 

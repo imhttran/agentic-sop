@@ -20,16 +20,19 @@ selection, validation, the lifecycle, and approval.
 
 ## Parameters
 
-| Parameter                            | Meaning                                                                 |
-| ------------------------------------ | ----------------------------------------------------------------------- |
-| `-Skills <none\|zed\|claude\|all>`    | Install the SOP skills for those agents (default: `none`).               |
-| `-Plugin <none\|claude>`             | Prepare the Claude Code plugin package (default: `none`).                |
-| `-All`                               | Same as `-Skills all -Plugin claude`.                                    |
-| `-BinDir <path>`                     | Where to install `sop.exe`.                                              |
-| `-UninstallSkills <none\|zed\|claude\|all>` | Remove the SOP-managed skills for those agents.                   |
-| `-Force`                             | Refresh SOP-owned skill copies even when they are already current.        |
-| `-DryRun`                            | Print what would happen and change nothing.                              |
-| `-Help`                              | Show the usage.                                                          |
+| Parameter                                   | Meaning                                                                                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-Skills <none\|zed\|claude\|all>`          | Install the SOP skills for those agents (default: `none`; a fresh install gets the core set).                                                        |
+| `-SkillProfile <core\|full>`                | `core` installs exactly the 11 core commands and switches an existing full install to core; `full` installs every shipped command including aliases. |
+| `-Rag`                                      | Add the four RAG skills to the selected set.                                                                                                         |
+| `-With <skill>`                             | Add one optional skill: `decision-ab`, `mcp-live-validation`, `sop-browser-test`, or `sop-security-scan`.                                            |
+| `-Plugin <none\|claude>`                    | Prepare the Claude Code plugin package (default: `none`).                                                                                            |
+| `-All`                                      | Same as `-Skills all -Plugin claude` (core skills unless `-SkillProfile full`).                                                                      |
+| `-BinDir <path>`                            | Where to install `sop.exe`.                                                                                                                          |
+| `-UninstallSkills <none\|zed\|claude\|all>` | Remove every SOP-managed skill for those agents.                                                                                                     |
+| `-Force`                                    | Refresh SOP-owned skill copies even when they are already current.                                                                                   |
+| `-DryRun`                                   | Print what would happen and change nothing.                                                                                                          |
+| `-Help`                                     | Show the usage.                                                                                                                                      |
 
 `Get-Help .\install.ps1 -Full` shows the same information from the script's own help.
 
@@ -82,10 +85,10 @@ Symlinks on Windows need Developer Mode or elevation, so `install.ps1` copies th
 canonical skill directories instead. The source of truth is unchanged:
 [`skills/`](../../skills) is still the only place a SOP command is defined.
 
-| Agent       | Root on Windows                  | What the agent documents     |
-| ----------- | -------------------------------- | ---------------------------- |
-| Zed         | `%USERPROFILE%\.agents\skills`   | `~/.agents/skills/` (global) |
-| Claude Code | `%USERPROFILE%\.claude\skills`   | `~/.claude/skills/` (personal) |
+| Agent       | Root on Windows                | What the agent documents       |
+| ----------- | ------------------------------ | ------------------------------ |
+| Zed         | `%USERPROFILE%\.agents\skills` | `~/.agents/skills/` (global)   |
+| Claude Code | `%USERPROFILE%\.claude\skills` | `~/.claude/skills/` (personal) |
 
 The paths are the documented roots with `~` resolved to `%USERPROFILE%`, which is what
 Zed and Claude Code mean by `~` on Windows.
@@ -93,6 +96,26 @@ Zed and Claude Code mean by `~` on Windows.
 `-Skills all` installs only an agent whose own directory exists (`.agents`, `.claude`),
 so it never creates configuration for an agent the machine does not have; name an agent
 explicitly to install it regardless.
+
+### Core, full, and optional sets
+
+A fresh install copies the **core** set (11 commands). `-SkillProfile full` copies all
+24 commands, including the single-capability aliases; `-Rag` adds the four RAG skills;
+`-With` adds one of `decision-ab`, `mcp-live-validation`, `sop-browser-test`, and
+`sop-security-scan`. The install sets are owned by
+[`scripts/install/skill-catalog.txt`](../../scripts/install/skill-catalog.txt) and are
+the same sets the POSIX installer uses.
+
+A plain re-install preserves the existing SOP-owned selection, so an upgrade never
+silently shrinks a full install. Switching to core is explicit:
+
+```powershell
+.\install.ps1 -Skills claude -SkillProfile core
+.\install.ps1 -Skills claude -SkillProfile full
+```
+
+The explicit switch removes only copies that carry the SOP marker; a foreign skill or
+junction at a SOP name is reported and left where it is.
 
 ### The ownership marker
 
@@ -123,7 +146,8 @@ where.
   ```
 
 A SOP-managed copy of a skill this version no longer ships is reported, never removed
-silently.
+silently. Copies of shipped skills outside the selected set are preserved on a plain
+re-install; `-SkillProfile core`/`full` reconciles them explicitly.
 
 ### Uninstalling
 
@@ -131,7 +155,8 @@ silently.
 .\install.ps1 -UninstallSkills zed      # or claude, or all
 ```
 
-Only directories that carry the marker are removed. A skill that merely *has* a SOP-like
+Only directories that carry the marker are removed, and every shipped skill is
+recognized (core, full aliases, RAG, and optional). A skill that merely *has* a SOP-like
 name is reported and left where it is, so a name is never enough to delete something.
 `-UninstallSkills` does not rebuild the CLI; it only removes what SOP installed.
 
@@ -200,15 +225,15 @@ For the on-machine checklist and its results log, see
 
 ## Troubleshooting
 
-| Symptom                                          | Cause and fix                                                                         |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `the Go toolchain ('go') is required`            | Install Go, then re-run `.\install.ps1`.                                               |
-| `could not replace ...\sop.exe`                  | A running `sop.exe` holds the file; close it and re-run.                               |
-| `sop` is not recognized                          | The bin directory is not on PATH; the installer printed the line to add.                |
-| A different `sop` runs                           | Another `sop` earlier on PATH; the installer named it — pass `-BinDir` for that folder. |
-| `an existing non-SOP skill uses this name`       | A skill of that name is not SOP's; move it aside yourself, then re-run.                 |
-| `no supported agent environment found`           | `-Skills all` found no agent directory; name one, or install that agent.                |
-| A command is missing from the `/` menu           | The skills are not installed: `.\install.ps1 -Skills zed` (or `claude`).                |
+| Symptom                                    | Cause and fix                                                                           |
+| ------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `the Go toolchain ('go') is required`      | Install Go, then re-run `.\install.ps1`.                                                |
+| `could not replace ...\sop.exe`            | A running `sop.exe` holds the file; close it and re-run.                                |
+| `sop` is not recognized                    | The bin directory is not on PATH; the installer printed the line to add.                |
+| A different `sop` runs                     | Another `sop` earlier on PATH; the installer named it — pass `-BinDir` for that folder. |
+| `an existing non-SOP skill uses this name` | A skill of that name is not SOP's; move it aside yourself, then re-run.                 |
+| `no supported agent environment found`     | `-Skills all` found no agent directory; name one, or install that agent.                |
+| A command is missing from the `/` menu     | The skills are not installed: `.\install.ps1 -Skills zed` (or `claude`).                |
 
 ## See also
 

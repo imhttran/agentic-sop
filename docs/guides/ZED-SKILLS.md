@@ -1,15 +1,17 @@
 # Using SOP from Zed
 
-This guide shows how to install the SOP skills so Zed's agent exposes the SOP
-commands `/sop`, `/sop-prompt`, `/sop-plan`, `/sop-review`, `/sop-diagnose`,
-`/sop-test`, `/sop-implement`, `/sop-end-to-end`, `/sop-historicalize`,
-`/sop-continue`, `/sop-browser-test`, `/sop-security-scan`, `/sop-publish`,
-`/sop-ci-fix`, `/sop-fix-conflicts`, `/codex-review-triage`, the RAG skills `/rag-schema`,
-`/rag-test`, and `/rag-ingest`, and the RAG-integration advisor `/sop-rag-integrate`,
-and how each one calls SOP.
+This guide shows how to install the SOP skills so Zed's agent exposes the commands.
+A fresh install gets the **core** set of 11 commands — `/sop`, `/sop-implement`,
+`/sop-end-to-end`, `/sop-continue`, `/sop-next-action`, `/sop-publish`,
+`/sop-historicalize`, `/sop-cleanup`, `/sop-ci-fix`, `/sop-fix-conflicts`, and
+`/codex-review-triage` — and how each one calls SOP. A `--full` install adds the
+single-capability aliases `/sop-prompt`, `/sop-plan`, `/sop-review`, `/sop-diagnose`,
+and `/sop-test`; `--rag` adds `/sop-rag-integrate`, `/rag-schema`, `/rag-test`, and
+`/rag-ingest`; `--with` installs `decision-ab`, `mcp-live-validation`,
+`sop-browser-test`, or `sop-security-scan` individually.
 
-The commands are **thin adapters**. Capability aliases call `sop prompt`;
-`/sop-end-to-end` delegates project execution to `sop run`; `/sop-continue`
+The commands are **thin adapters**. `/sop` and the full-install capability aliases call
+`sop prompt`; `/sop-end-to-end` delegates project execution to `sop run`; `/sop-continue`
 reconciles through `sop continue --check` and continues through `sop run`. SOP
 still owns routing, provider selection, validation, the lifecycle, and approval. The
 normative behavior is in
@@ -45,7 +47,7 @@ single source of truth. Install links them into a Zed skills root:
 ```bash
 git clone https://github.com/imhttran/agentic-sop.git
 cd agentic-sop
-./install.sh --skills zed   # the sop CLI + the SOP skills in ~/.agents/skills
+./install.sh --skills zed   # the sop CLI + the core SOP skills in ~/.agents/skills
 ```
 
 `./install.sh --skills zed` delegates to `scripts/install/install-skills.sh`, which links each
@@ -55,17 +57,28 @@ project you open in Zed. The skills stay live against your checkout: editing a
 [INSTALLATION.md](INSTALLATION.md) for the installer's options; `make
 install-skills-zed` runs the same thing.)
 
+Add the aliases or optional groups explicitly:
+
+```bash
+./install.sh --skills zed --full             # every shipped command (24)
+./install.sh --skills zed --rag              # core + the four RAG skills
+./install.sh --skills zed --with decision-ab # core + one optional skill
+./install.sh --skills zed --core             # switch an existing install to core
+```
+
 Use the script directly for more control:
 
 ```bash
 scripts/install/install-zed-skills.sh             # global (same as ./install.sh --skills zed)
+scripts/install/install-skills.sh zed --full      # every shipped command
 scripts/install/install-skills.sh zed --project   # project-local: ./.agents/skills
 scripts/install/install-skills.sh zed --project ~/work/api
 scripts/install/install-skills.sh zed --dry-run   # print what would change
 scripts/install/install-skills.sh zed --force     # replace a SOP-named symlink that points elsewhere
 ```
 
-Uninstall (also safe and idempotent):
+Uninstall (also safe and idempotent). It removes every SOP-owned entry, including
+skills from a `--full`, `--rag`, or `--with` install:
 
 ```bash
 scripts/install/install-skills.sh zed --uninstall
@@ -74,28 +87,35 @@ scripts/install/install-skills.sh zed --uninstall
 
 ## The commands
 
-| Command                | Capability               | Mutates?      | Use for                                                     |
-| ---------------------- | ------------------------ | ------------- | ----------------------------------------------------------- |
-| `/sop`                 | _general entry_          | no\*          | route a general request to the right capability             |
-| `/sop-prompt`          | _CLI default_            | no\*          | an ad-hoc request with no capability chosen                 |
-| `/sop-plan`            | `plan`                   | no            | plans, designs, approaches, comparisons                     |
-| `/sop-review`          | `review`                 | no            | code, architecture, security, design review                 |
-| `/sop-diagnose`        | `diagnose_failure`       | no            | build, test, lint, runtime, provider, CI failures           |
-| `/sop-test`            | `design_tests`           | no            | test plans, cases, acceptance coverage, edge cases          |
-| `/rag-schema`          | `plan`                   | no            | pgvector schema inspection and a safe dimension change      |
-| `/rag-test`            | `design_tests`           | no            | RAG unit/race/integration/end-to-end test matrix            |
-| `/rag-ingest`          | `plan`                   | no            | design a safe RAG ingestion pipeline                        |
-| `/sop-rag-integrate`   | `plan`                   | no            | assess a project's RAG suitability and plan its integration |
-| `/sop-implement`       | `implement`              | **yes**       | an explicit request to change the repository                |
-| `/sop-end-to-end`      | _project execution_      | **yes**       | execute/resume a plan with `sop run`                        |
-| `/sop-continue`        | _plan continuation_      | **yes**       | continue an active plan: reconcile first, then `sop run`    |
-| `/sop-browser-test`    | _browser suite_          | no            | run, audit, and maintain the project's Playwright tests     |
-| `/sop-security-scan`   | _security evidence_      | no            | report-only Go/Rust/mixed security scan and triage          |
-| `/sop-publish`         | _merge completion_       | **yes**       | complete an authorized merge/publish and clean up safely    |
-| `/sop-fix-conflicts`   | _merge conflicts_        | **yes**       | resolve an in-progress merge conflict when decidable        |
-| `/sop-ci-fix`          | _deterministic repair_   | no            | repair formatting drift and moved doc links                 |
-| `/codex-review-triage` | _Codex review triage_    | **working tree** | fix in-scope Codex findings or log them to the backlog    |
-| `/mcp-live-validation` | _MCP candidate workflow_ | **candidate** | prepare, deploy, and independently validate an MCP fix      |
+| Command                | Tier     | Capability               | Mutates?         | Use for                                                     |
+| ---------------------- | -------- | ------------------------ | ---------------- | ----------------------------------------------------------- |
+| `/sop`                 | core     | _general entry_          | no\*             | route a read-only request to the right capability           |
+| `/sop-implement`       | core     | `implement`              | **yes**          | an explicit request to change the repository                |
+| `/sop-end-to-end`      | core     | _project execution_      | **yes**          | execute/resume a plan with `sop run`                        |
+| `/sop-continue`        | core     | _plan continuation_      | **yes**          | continue an active plan: reconcile first, then `sop run`    |
+| `/sop-next-action`     | core     | _next safe action_       | **yes**          | report the next safe action (read-only by default)          |
+| `/sop-publish`         | core     | _merge completion_       | **yes**          | complete an authorized merge/publish and clean up safely    |
+| `/sop-historicalize`   | core     | _plan disposition_       | **yes**          | historicalize a completed or disposed plan                  |
+| `/sop-cleanup`         | core     | _worktree cleanup_       | no               | inspect and propose worktree cleanup                        |
+| `/sop-ci-fix`          | core     | _deterministic repair_   | no               | repair formatting drift and moved doc links                 |
+| `/sop-fix-conflicts`   | core     | _merge conflicts_        | **yes**          | resolve an in-progress merge conflict when decidable        |
+| `/codex-review-triage` | core     | _Codex review triage_    | **working tree** | fix in-scope Codex findings or log them to the backlog      |
+| `/sop-prompt`          | full     | _CLI default_            | no\*             | an ad-hoc request with no capability chosen                 |
+| `/sop-plan`            | full     | `plan`                   | no               | plans, designs, approaches, comparisons                     |
+| `/sop-review`          | full     | `review`                 | no               | code, architecture, security, design review                 |
+| `/sop-diagnose`        | full     | `diagnose_failure`       | no               | build, test, lint, runtime, provider, CI failures           |
+| `/sop-test`            | full     | `design_tests`           | no               | test plans, cases, acceptance coverage, edge cases          |
+| `/sop-rag-integrate`   | rag      | `plan`                   | no               | assess a project's RAG suitability and plan its integration |
+| `/rag-schema`          | rag      | `plan`                   | no               | pgvector schema inspection and a safe dimension change      |
+| `/rag-test`            | rag      | `design_tests`           | no               | RAG unit/race/integration/end-to-end test matrix            |
+| `/rag-ingest`          | rag      | `plan`                   | no               | design a safe RAG ingestion pipeline                        |
+| `/decision-ab`         | optional | _served-model benchmark_ | no               | compare served-model decision quality and latency           |
+| `/mcp-live-validation` | optional | _MCP candidate workflow_ | **candidate**    | prepare, deploy, and independently validate an MCP fix      |
+| `/sop-browser-test`    | optional | _browser suite_          | no               | run, audit, and maintain the project's Playwright tests     |
+| `/sop-security-scan`   | optional | _security evidence_      | no               | report-only Go/Rust/mixed security scan and triage          |
+
+A fresh install is the **core** tier. The **full** aliases, the **rag** group, and
+the **optional** commands are opt-in as described above.
 
 `/sop-fix-conflicts` resolves an in-progress merge only when both sides' intent can
 be kept mechanically. It verifies the merged result and completes the merge locally,
@@ -117,32 +137,38 @@ It writes a portable `validation-handoff.json`. See
 [MCP-LIVE-VALIDATION-PROVIDERS.md](MCP-LIVE-VALIDATION-PROVIDERS.md) for ChatGPT, Claude,
 and DeepSeek-compatible harness setup.
 
-\* `/sop` and `/sop-prompt` fix no capability, so the CLI's conservative read-only
-default (`plan`) applies to ad-hoc prompts. Explicit `/sop end-end` or
+\* `/sop` fixes no capability, so the CLI's conservative read-only default (`plan`)
+applies to ad-hoc prompts. In a core install, state the read-only capability the
+operator wants to `/sop`; do not upgrade it. Explicit `/sop end-end` or
 `/sop end-to-end` project-execution requests use `/sop-end-to-end` instead.
 
-The `rag-*` commands are RAG-domain skills: they fix the read-only `plan` or
+The `rag-*` commands are **rag**-tier skills: they fix the read-only `plan` or
 `design_tests` capability and add a pgvector/RAG checklist. They never mutate
 the repository; see [`RAG-SKILLS.md`](RAG-SKILLS.md). `/sop-rag-integrate` follows the
 same boundary: it fixes `plan`, advises on whether a project needs retrieval
 augmentation at all (including a NO-RAG outcome), and hands implementation to the
 governed `/sop-implement` lifecycle.
 
-Example, from Zed's agent message editor:
+Example, from Zed's agent message editor, in a core install:
 
 ```text
-/sop-review review internal/provider for architectural problems
+/sop review internal/provider for architectural problems
 
-/sop-diagnose explain why the latest provider validation test failed
+/sop diagnose why the latest provider validation test failed
 
-/sop-plan plan a cache layer for provider model discovery
+/sop plan a cache layer for provider model discovery
 
-/sop-test design regression tests for provider fallback prevention
+/sop design tests for provider fallback prevention
 
 /sop-implement add caching to provider model discovery
 
 /sop end-end docs/plans/PLAN-Example.md
 ```
+
+In a `--full` install the same requests can use the single-capability aliases
+`/sop-review`, `/sop-diagnose`, `/sop-plan`, and `/sop-test`. The alias and
+`/sop` routes select the same read-only capability; test design stays
+`design_tests` and is never treated as an implementation.
 
 `/sop-implement` handles ad-hoc mutation requests. It enters SOP's governed
 implementation lifecycle (plan → implement → deterministic validation → review →
@@ -217,8 +243,12 @@ this matters most for `/sop-implement`.
 
 - **No root.** Skills are per-user; the script warns if it is run as root.
 - **Only SOP-owned entries.** It links the SOP commands and never deletes or
-  overwrites an unrelated file or skill.
+  overwrites an unrelated file or skill. Reconciliation under `--core`/`--full`
+  removes only symlinks that point into this checkout's `skills/` tree; a foreign
+  symlink or a user-owned directory is left where it is.
 - **Idempotent.** Re-running reports `ok` for entries already linked.
+- **Upgrades preserve the existing set.** A plain re-install keeps an existing full,
+  RAG, or optional selection. Switching to the core set is explicit: `--core`.
 - **Conflicts are refused, not clobbered.** If a SOP name already exists as a real
   file or directory, the script skips it and tells you; `--force` replaces only a
   SOP-named _symlink_ that points somewhere else.

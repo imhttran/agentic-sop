@@ -128,9 +128,15 @@ operation, and current limitations are in the [Zed ACP guide](docs/guides/ACP-ZE
 ## Agent Skills and Optional Surfaces
 
 Install the `/sop*` agent commands with `./install.sh --skills zed`,
-`./install.sh --skills claude`, or `./install.sh --all`. SOP owns routing,
-validation, and approval for every command. Start with
-[the command examples](docs/guides/GETTING-STARTED.md#install-agent-commands),
+`./install.sh --skills claude`, or `./install.sh --all`. A fresh install gets the
+**core** set (11 commands: `/sop`, `/sop-implement`, the lifecycle companions, and
+`/codex-review-triage`). Add `--full` for every shipped command, including the
+single-capability aliases (`/sop-plan`, `/sop-review`, `/sop-diagnose`, `/sop-test`,
+`/sop-prompt`), `--rag` for the four RAG skills, or `--with <skill>` for one of
+`decision-ab`, `mcp-live-validation`, `sop-browser-test`, and `sop-security-scan`.
+An existing SOP-owned install is preserved on upgrade; `--core` switches it to the
+core set explicitly. SOP owns routing, validation, and approval for every command.
+Start with [the command examples](docs/guides/GETTING-STARTED.md#install-agent-commands),
 [installation](docs/guides/INSTALLATION.md), or
 [the Claude Code plugin guide](docs/guides/CLAUDE-PLUGIN.md); the RAG skills are in
 [docs/guides/RAG-SKILLS.md](docs/guides/RAG-SKILLS.md), the provider-neutral MCP

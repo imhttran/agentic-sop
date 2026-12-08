@@ -7,7 +7,7 @@
 .PHONY: fmt vet test test-fast test-planner-tunnel test-mcp-portability setup-planner build check check-fast check-plugin check-push check-push-fix install-hooks install install-all install-ollama-agent \
 	security-integration osv-db-fetch osv-db-verify \
 	ollama-agent-pin-preflight ollama-agent-invalid-test-mode plugin install-plugin \
-	install-skills install-skills-zed install-skills-claude \
+	install-skills install-skills-full install-skills-zed install-skills-claude \
 	uninstall-skills uninstall-skills-zed uninstall-skills-claude \
 	model-claude model-deepseek model-status \
 	controller-build controller-https controller-keychain-token
@@ -144,9 +144,13 @@ plugin:
 
 # The skill roots are installed by scripts/install/install-skills.sh, which owns that
 # logic; ./install.sh --skills <agent> delegates to it. Use the script directly for
-# --project/--uninstall/--force.
+# --full, --rag, --with, --core, --project, --uninstall, or --force. `install-skills`
+# installs the 11-command core set; `install-skills-full` installs all 24.
 install-skills:
 	./scripts/install/install-skills.sh all
+
+install-skills-full:
+	./scripts/install/install-skills.sh all --full
 
 install-skills-zed:
 	./scripts/install/install-skills.sh zed

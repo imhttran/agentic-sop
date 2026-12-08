@@ -1,0 +1,37 @@
+# The installation catalog for the shipped SOP agent skills.
+#
+# The tier is the first field and the skill folder name is the second. The order here
+# does not matter; both installers and the Go catalog in internal/skill sort by the
+# canonical command order. Tiers:
+#
+#   core      the default fresh install (11 commands)
+#   alias     full-install-only convenience aliases (5 commands)
+#   rag       the optional RAG group (4 commands)
+#   optional  individually installable commands (4 commands)
+#
+# internal/skill's TestCatalogMatchesTheCommandSurface fails if this file and the
+# command surface drift apart.
+core sop
+core sop-implement
+core sop-end-to-end
+core sop-continue
+core sop-next-action
+core sop-publish
+core sop-historicalize
+core sop-cleanup
+core sop-ci-fix
+core sop-fix-conflicts
+core codex-review-triage
+alias sop-prompt
+alias sop-plan
+alias sop-review
+alias sop-diagnose
+alias sop-test
+rag sop-rag-integrate
+rag rag-schema
+rag rag-ingest
+rag rag-test
+optional decision-ab
+optional mcp-live-validation
+optional sop-browser-test
+optional sop-security-scan

@@ -24,9 +24,13 @@ Two things are deliberately not this skill's work:
 
 - **Merge conflicts** belong to `/sop-fix-conflicts`, which owns the decidable-merge
   contract. Do not resolve a conflict here; hand off and stop.
-- **Everything else** — a failing test, a build error, a lint rule, a provider or
-  infrastructure failure — belongs to `/sop-diagnose` for diagnosis and
-  `/sop-implement` for a code change.
+- **A failing test** — test design is the read-only `design_tests` capability: use `/sop`
+  with that request (or `/sop-test` in a full install). It produces a test plan, never
+  an implementation; a code change belongs to `/sop-implement`.
+- **Everything else** — a build error, a lint rule, a provider or infrastructure
+  failure — belongs to `/sop` with the `diagnose_failure` capability (or
+  `/sop-diagnose` in a full install) for diagnosis, and `/sop-implement` for a code
+  change.
 
 ## Preconditions
 

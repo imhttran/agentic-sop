@@ -13,8 +13,26 @@
   that agentic-sop manages it. This installer never edits a PowerShell profile and
   never changes PATH: a missing PATH entry is reported with the command to add it.
 
+  A fresh skill install gets the core set (11 commands). -SkillProfile full installs
+  every shipped command (24); -Rag adds the four RAG skills; -With adds one of the
+  four individually installable commands. An existing SOP-owned install is preserved
+  on upgrade unless -SkillProfile core or -SkillProfile full selects a new set.
+
 .PARAMETER Skills
   none | zed | claude | all - install the SOP skills for those agents (default: none).
+
+.PARAMETER SkillProfile
+  core | full - core installs exactly the 11 core commands and switches an existing
+  full install to core; full installs every shipped command including the capability
+  aliases. Omit it to install core on a fresh root or preserve an existing root.
+
+.PARAMETER Rag
+  Add the four RAG skills (sop-rag-integrate, rag-schema, rag-ingest, rag-test) to
+  the selected set.
+
+.PARAMETER With
+  Add one individually installable skill: decision-ab, mcp-live-validation,
+  sop-browser-test, or sop-security-scan. Repeat the parameter for more than one.
 
 .PARAMETER Plugin
   none | claude - prepare the Claude Code plugin package (default: none).
@@ -45,11 +63,20 @@
   .\install.ps1 -Skills claude -Plugin claude
 
 .EXAMPLE
+  .\install.ps1 -Skills zed -SkillProfile full
+
+.EXAMPLE
+  .\install.ps1 -Skills zed -Rag -With decision-ab
+
+.EXAMPLE
   .\install.ps1 -DryRun -All
 #>
 [CmdletBinding()]
 param(
     [ValidateSet('none', 'zed', 'claude', 'all')][string]$Skills = 'none',
+    [ValidateSet('core', 'full')][string]$SkillProfile,
+    [switch]$Rag,
+    [string[]]$With = @(),
     [ValidateSet('none', 'claude')][string]$Plugin = 'none',
     [switch]$All,
     [string]$BinDir,
@@ -115,7 +142,8 @@ $script:SkillRoots = Get-SkillRoots
 
 function Show-Usage {
     Write-Note @'
-Usage: .\install.ps1 [-Skills <none|zed|claude|all>] [-Plugin <none|claude>] [-All]
+Usage: .\install.ps1 [-Skills <none|zed|claude|all>] [-SkillProfile <core|full>]
+                     [-Rag] [-With <skill>] [-Plugin <none|claude>] [-All]
                      [-BinDir <path>] [-DryRun] [-UninstallSkills <none|zed|claude|all>]
                      [-Force] [-Help]
 
@@ -123,13 +151,20 @@ Installs the sop CLI (sop.exe), and optionally the agent integrations. No
 administrator rights are required, and no PATH or profile setting is changed for you.
 
   -Skills <none|zed|claude|all>   install the SOP skills for those agents
-                                  (default: none)
+                                  (default: none; a fresh install gets the core set)
+  -SkillProfile <core|full>       core: exactly the 11 core commands (also switches
+                                  an existing full install to core); full: every
+                                  shipped command including the capability aliases
+  -Rag                            add the four RAG skills
+  -With <skill>                   add one optional skill: decision-ab,
+                                  mcp-live-validation, sop-browser-test, or
+                                  sop-security-scan
   -Plugin <none|claude>           prepare the Claude Code plugin package
                                   (default: none)
   -All                            same as -Skills all -Plugin claude
   -BinDir <path>                  where to install sop.exe
                                   (default: $env:SOP_BIN_DIR, else <home>/.local/bin)
-  -UninstallSkills <...>          remove the SOP-managed skills for those agents
+  -UninstallSkills <...>          remove every SOP-managed skill for those agents
   -Force                          refresh SOP-owned skill copies even when current
   -DryRun                         print what would happen, change nothing
   -Help                           show this help
@@ -137,12 +172,17 @@ administrator rights are required, and no PATH or profile setting is changed for
 Examples:
   .\install.ps1
   .\install.ps1 -Skills zed
+  .\install.ps1 -Skills zed -SkillProfile full
+  .\install.ps1 -Skills zed -SkillProfile core
+  .\install.ps1 -Skills zed -Rag
+  .\install.ps1 -Skills zed -With decision-ab
   .\install.ps1 -Skills claude -Plugin claude
   .\install.ps1 -All -DryRun
   .\install.ps1 -UninstallSkills all
 
-After installing, run `sop version`, and type "/" in your agent to find
-/sop, /sop-plan, /sop-review, /sop-diagnose, /sop-test, /sop-implement.
+After installing, run `sop version`, and type "/" in your agent to find /sop and
+the other core commands. A -SkillProfile full install also exposes /sop-plan,
+/sop-review, /sop-diagnose, /sop-test, and /sop-prompt.
 '@
 }
 
@@ -273,22 +313,74 @@ function Install-Cli([string]$TargetDir) {
 
 # --- Skills ------------------------------------------------------------------
 
-# Get-SkillNames returns the canonical skills shipped in skills/, in a deterministic
-# order. The tree is the single source of truth: a folder without a SKILL.md is not a
-# skill and is ignored.
-function Get-SkillNames {
-    $skillsDir = Join-Path $script:RepoDir 'skills'
-    if (-not (Test-Path -LiteralPath $skillsDir -PathType Container)) {
-        Write-Fail "the canonical skills tree is missing: $skillsDir"
-        return @()
+# Get-SkillCatalog returns the installer catalog entries. Both installers read the
+# same file; internal/skill's TestCatalogMatchesTheCommandSurface keeps it in step with
+# the Go command surface.
+function Get-SkillCatalog {
+    if ($script:Catalog) { return $script:Catalog }
+    $path = Join-Path (Join-Path (Join-Path $script:RepoDir 'scripts') 'install') 'skill-catalog.txt'
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        Write-Fail "the installer catalog is missing: $path"
+        $script:Catalog = @()
+        return $script:Catalog
     }
-    $names = @()
-    foreach ($dir in (Get-ChildItem -LiteralPath $skillsDir -Directory | Sort-Object -Property Name)) {
-        if (Test-Path -LiteralPath (Join-Path $dir.FullName 'SKILL.md') -PathType Leaf) {
-            $names += $dir.Name
+    $entries = @()
+    foreach ($line in (Get-Content -LiteralPath $path)) {
+        $trimmed = $line.Trim()
+        if ((-not $trimmed) -or $trimmed.StartsWith('#')) { continue }
+        $parts = $trimmed -split '\s+', 2
+        if ($parts.Count -ne 2) {
+            Write-Fail "the installer catalog has a malformed line: $line"
+            continue
         }
+        $entries += [pscustomobject]@{ Tier = $parts[0]; Name = $parts[1] }
+    }
+    $script:Catalog = $entries
+    return $entries
+}
+
+# Get-SkillNames returns every shipped skill in catalog order.
+function Get-SkillNames {
+    return @((Get-SkillCatalog) | ForEach-Object { $_.Name })
+}
+
+# Get-NamesForTier returns one installation tier in catalog order.
+function Get-NamesForTier([string]$Tier) {
+    return @((Get-SkillCatalog) | Where-Object { $_.Tier -eq $Tier } | ForEach-Object { $_.Name })
+}
+
+# Get-ManagedSkillNames returns the shipped skills under a root that carry the SOP
+# ownership marker.
+function Get-ManagedSkillNames([string]$Root) {
+    $names = @()
+    foreach ($name in (Get-SkillNames)) {
+        $dir = Join-Path $Root $name
+        if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
+        if (Test-IsReparsePoint $dir) { continue }
+        if ($null -ne (Read-Marker $dir)) { $names += $name }
     }
     return $names
+}
+
+# Get-SelectedSkillNames resolves the install set for one root. The default is the
+# current core set plus any SOP-managed copies already present, so an upgrade adds new
+# core commands without shrinking a full, RAG, or optional install. -SkillProfile
+# selects a new set explicitly; -Rag and -With only ever add.
+function Get-SelectedSkillNames([string]$Root) {
+    $all = Get-SkillNames
+    if ($SkillProfile -eq 'full') {
+        $selected = $all
+    }
+    elseif ($SkillProfile -eq 'core') {
+        $selected = Get-NamesForTier 'core'
+    }
+    else {
+        $selected = Get-NamesForTier 'core'
+        $selected += Get-ManagedSkillNames $Root
+    }
+    if ($Rag) { $selected += Get-NamesForTier 'rag' }
+    $selected += $With
+    return @($all | Where-Object { $selected -contains $_ })
 }
 
 # Get-FileSha256 returns a file's SHA-256 as lowercase hex. It uses the .NET hash API
@@ -359,7 +451,7 @@ function Install-SkillRoot([string]$Agent) {
         return
     }
     $root = $script:SkillRoots[$Agent].Root
-    $names = Get-SkillNames
+    $names = Get-SelectedSkillNames $root
 
     Write-Note ""
     Write-Note "Installing the SOP skills ($Agent) into:"
@@ -370,16 +462,56 @@ function Install-SkillRoot([string]$Agent) {
         return
     }
 
+    $explicit = ($SkillProfile -eq 'core') -or ($SkillProfile -eq 'full')
+
     if ($script:DryRun) {
         Write-Note "would: create $root"
         foreach ($name in $names) {
             Write-Note "would: copy $(Join-Path (Join-Path $script:RepoDir 'skills') $name) -> $(Join-Path $root $name)"
+        }
+        if ($explicit) {
+            foreach ($name in (Get-SkillNames)) {
+                if ($names -contains $name) { continue }
+                $target = Join-Path $root $name
+                if (-not (Test-Path -LiteralPath $target)) { continue }
+                if (Test-IsReparsePoint $target) { continue }
+                if ($null -ne (Read-Marker $target)) {
+                    Write-Note "would: remove $target"
+                }
+            }
         }
         return
     }
 
     if (-not (Test-Path -LiteralPath $root -PathType Container)) {
         New-Item -ItemType Directory -Force -Path $root | Out-Null
+    }
+
+    # An explicit -SkillProfile core/full reconciles: remove only SOP-managed copies of
+    # shipped skills that the selected set excludes. This is what makes switching an
+    # existing full install to core an explicit operator action. Foreign entries are
+    # never touched.
+    if ($explicit) {
+        foreach ($name in (Get-SkillNames)) {
+            if ($names -contains $name) { continue }
+            $target = Join-Path $root $name
+            if (-not (Test-Path -LiteralPath $target)) { continue }
+            if (Test-IsReparsePoint $target) {
+                Write-Note "  skip: $target is a link, not a SOP-owned copy; leaving it"
+                continue
+            }
+            if ($null -eq (Read-Marker $target)) {
+                Write-Note "  skip: an existing non-SOP skill uses this name: $target"
+                continue
+            }
+            try {
+                Remove-Item -LiteralPath $target -Recurse -Force
+                Write-Note "  removed: $target"
+            }
+            catch {
+                Write-Fail "could not remove $target : $($_.Exception.Message)"
+            }
+        }
     }
 
     foreach ($name in $names) {
@@ -425,9 +557,12 @@ function Install-SkillRoot([string]$Agent) {
     }
 
     # A SOP-managed copy of a skill this version no longer ships is reported, never
-    # removed silently. `-UninstallSkills` is the way to remove it.
+    # removed silently. `-UninstallSkills` is the way to remove it. Copies of shipped
+    # skills that the selection excludes were either reconciled above or preserved from
+    # the existing install.
+    $shipped = Get-SkillNames
     foreach ($dir in (Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue)) {
-        if (($names -contains $dir.Name)) { continue }
+        if (($shipped -contains $dir.Name)) { continue }
         if (Test-IsReparsePoint $dir.FullName) { continue }
         if ($null -ne (Read-Marker $dir.FullName)) {
             Write-Note "  note: $($dir.Name) is SOP-managed but no longer shipped; -UninstallSkills removes it"
@@ -577,10 +712,11 @@ function Prepare-Plugin([string]$Requested) {
       /plugin marketplace add <REPO>
       /plugin install sop@agentic-sop
 
-  The plugin exposes the SOP commands as /sop:sop-plan, /sop:sop-review,
-  /sop:sop-diagnose, /sop:sop-test, /sop:sop-implement (and /sop:sop), and the same
-  names unprefixed (/sop-review, ...) when no other skill claims them. Every one of
-  them calls sop prompt, so SOP keeps owning routing, providers, and approval.
+  The plugin exposes the full SOP command set (24 skills) as /sop:sop,
+  /sop:sop-implement, /sop:sop-plan, /sop:sop-review, /sop:sop-diagnose,
+  /sop:sop-test, and the rest, with the same names unprefixed (/sop-review, ...)
+  when no other skill claims them. Every one of them calls sop prompt, so SOP keeps
+  owning routing, providers, and approval.
 '@
     Write-Note ""
     Write-Note ($steps.Replace('<PLUGIN>', $pluginDir).Replace('<REPO>', $script:RepoDir))
@@ -633,10 +769,22 @@ if ($All) {
     $Skills = 'all'
     $Plugin = 'claude'
 }
-if (($UninstallSkills -ne 'none') -and (($Skills -ne 'none') -or $All)) {
-    [Console]::Error.WriteLine('install: -UninstallSkills cannot be combined with -Skills or -All')
+if (($UninstallSkills -ne 'none') -and (($Skills -ne 'none') -or $All -or $SkillProfile -or $Rag -or $With.Count -gt 0)) {
+    [Console]::Error.WriteLine('install: -UninstallSkills cannot be combined with -Skills, -All, -SkillProfile, -Rag, or -With')
     Show-Usage
     exit 2
+}
+if (($Skills -eq 'none') -and ($SkillProfile -or $Rag -or $With.Count -gt 0)) {
+    [Console]::Error.WriteLine('install: -SkillProfile, -Rag, and -With require -Skills zed|claude|all')
+    Show-Usage
+    exit 2
+}
+$optionalSkills = Get-NamesForTier 'optional'
+foreach ($name in $With) {
+    if ($optionalSkills -notcontains $name) {
+        [Console]::Error.WriteLine("install: -With accepts one of: $($optionalSkills -join ', ')")
+        exit 2
+    }
 }
 
 if (-not (Test-Path -LiteralPath (Join-Path $script:RepoDir 'go.mod') -PathType Leaf) -or
@@ -650,6 +798,9 @@ Write-Note "SOP installer (Windows)"
 Write-Note "  repo:     $($script:RepoDir)"
 Write-Note "  bin dir:  $targetDir"
 Write-Note "  skills:   $Skills"
+if ($SkillProfile) { Write-Note "  skill set: $SkillProfile" }
+if ($Rag) { Write-Note "  skill group: rag" }
+if ($With.Count -gt 0) { Write-Note "  extra skills: $($With -join ' ')" }
 Write-Note "  plugin:   $Plugin"
 if ($UninstallSkills -ne 'none') { Write-Note "  uninstall skills: $UninstallSkills" }
 if ($script:DryRun) { Write-Note "  dry run:  yes (nothing will be changed)" }

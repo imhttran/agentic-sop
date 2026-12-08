@@ -5,13 +5,20 @@
 # without root:
 #
 #   ./install.sh                     the sop CLI
-#   ./install.sh --skills zed        + the Zed skills (/sop, /sop-plan, ...)
-#   ./install.sh --skills claude     + the Claude Code skills (same commands)
+#   ./install.sh --skills zed        + the Zed core skills (11 commands)
+#   ./install.sh --skills claude     + the Claude Code core skills (same commands)
+#   ./install.sh --skills zed --full + every shipped skill (24 commands)
+#   ./install.sh --skills zed --rag  + the four RAG skills
+#   ./install.sh --skills zed --with decision-ab
+#                                    + one individually installable skill
 #   ./install.sh --plugin claude     + prepare the Claude Code plugin
 #   ./install.sh --agent claude      + the Claude Code agent wrapper (sop-agent)
 #   ./install.sh --planner-setup     + sop-setup-planner, the planner MCP setup command
-#   ./install.sh --all               CLI + every present agent's skills + the plugin
+#   ./install.sh --all               CLI + every present agent's core skills + the plugin
 #                                    + the agent wrapper + sop-setup-planner
+#
+# A fresh skill install gets the core set. An existing SOP-owned install is preserved
+# on upgrade; --core switches it to the core set explicitly.
 #
 # The CLI is built from this checkout and written to a user-writable bin directory
 # (--bin-dir, else $SOP_BIN_DIR, else $GOBIN, else `go env GOPATH`/bin). This script
@@ -39,6 +46,11 @@ agent=none
 planner_setup=0
 bin_dir=""
 dry_run=0
+# The skill selection: the default is a fresh core install, preserving an existing
+# SOP-owned install on upgrade. --core and --full select a new set explicitly.
+skill_profile=""
+skill_rag=0
+skill_with=""
 # failed records whether any step that ran reported a problem. Every step still runs,
 # so one failure never hides what the others achieved (or prints fewer instructions).
 failed=0
@@ -53,6 +65,14 @@ and no shell startup file is modified.
 Options:
   --skills <none|zed|claude|all>   link the SOP commands for those agents
                                    (default: none)
+  --core                           install exactly the 11 core commands; on an
+                                   existing install this switches it to core
+  --full                           install every shipped skill, including the
+                                   capability aliases (24 commands)
+  --rag                            add the four RAG skills to the selection
+  --with <skill>                   add one optional skill: decision-ab,
+                                   mcp-live-validation, sop-browser-test, or
+                                   sop-security-scan
   --plugin <none|claude>           prepare the Claude Code plugin package
                                    (default: none)
   --agent <none|claude>            install the Claude Code agent wrapper as
@@ -72,13 +92,18 @@ Options:
 Examples:
   ./install.sh
   ./install.sh --skills zed
+  ./install.sh --skills zed --full
+  ./install.sh --skills zed --core
+  ./install.sh --skills zed --rag
+  ./install.sh --skills zed --with decision-ab
   ./install.sh --skills claude --plugin claude
   ./install.sh --all --dry-run
 
 Next steps after installing:
   sop version                      confirm the CLI runs
-  In Zed or Claude Code, type "/" in the agent editor to find /sop, /sop-plan,
-  /sop-review, /sop-diagnose, /sop-test, /sop-implement.
+  In Zed or Claude Code, type "/" in the agent editor to find /sop and the other
+  core commands. A --full install also exposes /sop-plan, /sop-review,
+  /sop-diagnose, /sop-test, and /sop-prompt.
 EOF
 }
 
@@ -98,6 +123,29 @@ while [ $# -gt 0 ]; do
       shift 2
       ;;
     --plugin=*) plugin=${1#--plugin=}; shift ;;
+    --core)
+      [ -z "$skill_profile" ] || [ "$skill_profile" = core ] || {
+        echo "install: --core and --full are mutually exclusive" >&2
+        exit 2
+      }
+      skill_profile=core
+      shift
+      ;;
+    --full)
+      [ -z "$skill_profile" ] || [ "$skill_profile" = full ] || {
+        echo "install: --core and --full are mutually exclusive" >&2
+        exit 2
+      }
+      skill_profile=full
+      shift
+      ;;
+    --rag) skill_rag=1; shift ;;
+    --with)
+      [ $# -ge 2 ] || { echo "install: --with requires a skill name" >&2; exit 2; }
+      skill_with="$skill_with $2"
+      shift 2
+      ;;
+    --with=*) skill_with="$skill_with ${1#--with=}"; shift ;;
     --agent)
       [ $# -ge 2 ] || { echo "install: --agent requires a value" >&2; exit 2; }
       agent=$2
@@ -150,6 +198,29 @@ if [ ! -f "$repo_dir/go.mod" ] || [ ! -d "$repo_dir/cmd/sop" ]; then
   echo "install: run this from the agentic-sop checkout (no cmd/sop under $repo_dir)" >&2
   exit 1
 fi
+
+# The installer catalog owns which skills are individually installable. Validate
+# --with here as well, before the skill step is skipped or delegated.
+skill_catalog="$repo_dir/scripts/install/skill-catalog.txt"
+if [ ! -f "$skill_catalog" ]; then
+  echo "install: the installer catalog is missing: $skill_catalog" >&2
+  exit 1
+fi
+optional_skills=$(awk '$1 == "optional" { print $2 }' "$skill_catalog" | tr '\n' ' ')
+
+if [ "$skills" = none ] && { [ -n "$skill_profile" ] || [ "$skill_rag" -eq 1 ] || [ -n "$skill_with" ]; }; then
+  echo "install: --core, --full, --rag, and --with require --skills zed|claude|all" >&2
+  exit 2
+fi
+for name in $skill_with; do
+  case " $optional_skills " in
+    *" $name "*) ;;
+    *)
+      echo "install: --with accepts one of: $optional_skills" >&2
+      exit 2
+      ;;
+  esac
+done
 
 if [ "$(id -u)" = 0 ]; then
   echo "install: warning: SOP installs per-user; root is not required" >&2
@@ -236,12 +307,24 @@ install_skills() {
   requested=$1
   [ "$requested" = none ] && return 0
 
+  set -- "$requested"
+  case "$skill_profile" in
+    core) set -- "$@" --core ;;
+    full) set -- "$@" --full ;;
+  esac
+  if [ "$skill_rag" -eq 1 ]; then
+    set -- "$@" --rag
+  fi
+  for name in $skill_with; do
+    set -- "$@" --with "$name"
+  done
+
   echo
   echo "Installing the SOP skills ($requested):"
   if [ "$dry_run" -eq 1 ]; then
-    "$repo_dir/scripts/install/install-skills.sh" "$requested" --dry-run || failed=1
+    "$repo_dir/scripts/install/install-skills.sh" "$@" --dry-run || failed=1
   else
-    "$repo_dir/scripts/install/install-skills.sh" "$requested" || failed=1
+    "$repo_dir/scripts/install/install-skills.sh" "$@" || failed=1
   fi
 }
 
@@ -292,10 +375,11 @@ prepare_plugin() {
       /plugin marketplace add $repo_dir
       /plugin install sop@agentic-sop
 
-  The plugin exposes the SOP commands as /sop:sop-plan, /sop:sop-review,
-  /sop:sop-diagnose, /sop:sop-test, /sop:sop-implement (and /sop:sop), and the same
-  names unprefixed (/sop-review, ...) when no other skill claims them. Every one of
-  them calls sop prompt, so SOP keeps owning routing, providers, and approval.
+  The plugin exposes the full SOP command set (24 skills) as /sop:sop,
+  /sop:sop-implement, /sop:sop-plan, /sop:sop-review, /sop:sop-diagnose,
+  /sop:sop-test, and the rest, with the same names unprefixed (/sop-review, ...)
+  when no other skill claims them. Every one of them calls sop prompt, so SOP keeps
+  owning routing, providers, and approval.
 EOF
 }
 
@@ -402,6 +486,15 @@ echo "SOP installer"
 echo "  repo:     $repo_dir"
 echo "  bin dir:  $target_dir"
 echo "  skills:   $skills"
+if [ -n "$skill_profile" ]; then
+  echo "  skill set: $skill_profile"
+fi
+if [ "$skill_rag" -eq 1 ]; then
+  echo "  skill group: rag"
+fi
+if [ -n "$skill_with" ]; then
+  echo "  extra skills:$skill_with"
+fi
 echo "  plugin:   $plugin"
 echo "  agent:    $agent"
 if [ "$planner_setup" -eq 1 ]; then

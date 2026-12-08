@@ -39,7 +39,7 @@ Check what loaded:
 
 ```bash
 claude plugin list
-claude plugin details sop     # Component inventory: Skills (8)
+claude plugin details sop     # Component inventory: Skills (24)
 ```
 
 Remove it again with `claude plugin uninstall sop` (and
@@ -52,23 +52,35 @@ Remove it again with `claude plugin uninstall sop` (and
 ## The commands
 
 Claude Code namespaces every plugin component under the plugin name, so the plugin named
-`sop` exposes these:
+`sop` exposes these. The plugin packages the **full** set (24 commands), so it stays a
+full install even though a fresh skills-only install defaults to the core set.
 
-| Command in Claude Code | Capability          | Mutates? | Use for                                                  |
-| ---------------------- | ------------------- | -------- | -------------------------------------------------------- |
-| `/sop:sop`             | _general entry_     | no       | route a general request to the right capability          |
-| `/sop:sop-prompt`      | _CLI default_       | no       | an ad-hoc request with no capability chosen              |
-| `/sop:sop-plan`        | `plan`              | no       | plans, designs, approaches, comparisons                  |
-| `/sop:sop-review`      | `review`            | no       | code, architecture, security, design review              |
-| `/sop:sop-diagnose`    | `diagnose_failure`  | no       | build, test, lint, runtime, provider, CI failures        |
-| `/sop:sop-test`        | `design_tests`      | no       | test plans, cases, acceptance coverage, edge cases       |
-| `/sop:rag-schema`      | `plan`              | no       | pgvector schema inspection and a safe dimension change    |
-| `/sop:rag-test`        | `design_tests`      | no       | RAG unit/race/integration/end-to-end test matrix          |
-| `/sop:rag-ingest`      | `plan`              | no       | design a safe RAG ingestion pipeline                      |
-| `/sop:sop-rag-integrate` | `plan`            | no       | assess a project's RAG suitability and plan its integration |
-| `/sop:sop-implement`   | `implement`         | **yes**  | an explicit request to change the repository             |
-| `/sop:sop-end-to-end`  | _project execution_ | **yes**  | execute/resume a plan with `sop run`                     |
-| `/sop:sop-continue`    | _plan continuation_ | **yes**  | continue an active plan: reconcile first, then `sop run` |
+| Command in Claude Code     | Tier     | Capability               | Mutates?         | Use for                                                     |
+| -------------------------- | -------- | ------------------------ | ---------------- | ----------------------------------------------------------- |
+| `/sop:sop`                 | core     | _general entry_          | no               | route a read-only request to the right capability           |
+| `/sop:sop-implement`       | core     | `implement`              | **yes**          | an explicit request to change the repository                |
+| `/sop:sop-end-to-end`      | core     | _project execution_      | **yes**          | execute/resume a plan with `sop run`                        |
+| `/sop:sop-continue`        | core     | _plan continuation_      | **yes**          | continue an active plan: reconcile first, then `sop run`    |
+| `/sop:sop-next-action`     | core     | _next safe action_       | **yes**          | report the next safe action (read-only by default)          |
+| `/sop:sop-publish`         | core     | _merge completion_       | **yes**          | complete an authorized merge/publish and clean up safely    |
+| `/sop:sop-historicalize`   | core     | _plan disposition_       | **yes**          | historicalize a completed or disposed plan                  |
+| `/sop:sop-cleanup`         | core     | _worktree cleanup_       | no               | inspect and propose worktree cleanup                        |
+| `/sop:sop-ci-fix`          | core     | _deterministic repair_   | no               | repair formatting drift and moved doc links                 |
+| `/sop:sop-fix-conflicts`   | core     | _merge conflicts_        | **yes**          | resolve an in-progress merge conflict when decidable        |
+| `/sop:codex-review-triage` | core     | _Codex review triage_    | **working tree** | fix in-scope Codex findings or log them to the backlog      |
+| `/sop:sop-prompt`          | full     | _CLI default_            | no               | an ad-hoc request with no capability chosen                 |
+| `/sop:sop-plan`            | full     | `plan`                   | no               | plans, designs, approaches, comparisons                     |
+| `/sop:sop-review`          | full     | `review`                 | no               | code, architecture, security, design review                 |
+| `/sop:sop-diagnose`        | full     | `diagnose_failure`       | no               | build, test, lint, runtime, provider, CI failures           |
+| `/sop:sop-test`            | full     | `design_tests`           | no               | test plans, cases, acceptance coverage, edge cases          |
+| `/sop:sop-rag-integrate`   | rag      | `plan`                   | no               | assess a project's RAG suitability and plan its integration |
+| `/sop:rag-schema`          | rag      | `plan`                   | no               | pgvector schema inspection and a safe dimension change      |
+| `/sop:rag-test`            | rag      | `design_tests`           | no               | RAG unit/race/integration/end-to-end test matrix            |
+| `/sop:rag-ingest`          | rag      | `plan`                   | no               | design a safe RAG ingestion pipeline                        |
+| `/sop:decision-ab`         | optional | _served-model benchmark_ | no               | compare served-model decision quality and latency           |
+| `/sop:mcp-live-validation` | optional | _MCP candidate workflow_ | **candidate**    | prepare, deploy, and independently validate an MCP fix      |
+| `/sop:sop-browser-test`    | optional | _browser suite_          | no               | run, audit, and maintain the project's Playwright tests     |
+| `/sop:sop-security-scan`   | optional | _security evidence_      | no               | report-only Go/Rust/mixed security scan and triage          |
 
 The same names also work unprefixed — `/sop-review`, `/sop-plan`, … — when no other
 skill claims them, which is Claude Code's own behaviour for plugin skills. If you install

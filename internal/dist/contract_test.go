@@ -60,7 +60,7 @@ func TestInstallersShareTheDistributionContract(t *testing.T) {
 	ps := read(t, installPSPath)
 
 	// The Unix installer's documented flags.
-	for _, flag := range []string{"--skills", "--plugin", "--bin-dir", "--dry-run", "--help", "--all"} {
+	for _, flag := range []string{"--skills", "--plugin", "--bin-dir", "--dry-run", "--help", "--all", "--core", "--full", "--rag", "--with"} {
 		if !strings.Contains(sh, flag) {
 			t.Errorf("install.sh does not offer %s", flag)
 		}
@@ -68,6 +68,9 @@ func TestInstallersShareTheDistributionContract(t *testing.T) {
 	// The PowerShell installer's documented parameters, with the values they accept.
 	for _, param := range []string{
 		"[ValidateSet('none', 'zed', 'claude', 'all')][string]$Skills = 'none'",
+		"[ValidateSet('core', 'full')][string]$SkillProfile",
+		"[switch]$Rag",
+		"[string[]]$With = @()",
 		"[ValidateSet('none', 'claude')][string]$Plugin = 'none'",
 		"[switch]$All",
 		"[string]$BinDir",
@@ -81,9 +84,9 @@ func TestInstallersShareTheDistributionContract(t *testing.T) {
 		}
 	}
 
-	// Both work from the canonical skills/ tree and the one Claude plugin package.
+	// Both installers read the same install catalog and work from skills/.
 	for name, body := range map[string]string{"install.sh": sh, "install.ps1": ps} {
-		for _, want := range []string{"skills", "integrations", "claude", ".claude-plugin"} {
+		for _, want := range []string{"skills", "integrations", "claude", ".claude-plugin", "skill-catalog.txt"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("%s does not reference %q", name, want)
 			}
