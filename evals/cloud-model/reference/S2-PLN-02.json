@@ -1,0 +1,8 @@
+{
+  "id": "S2-PLN-02",
+  "kind": "plan",
+  "min_tasks": 4,
+  "required_risks": [
+    "rollback"
+  ]
+}

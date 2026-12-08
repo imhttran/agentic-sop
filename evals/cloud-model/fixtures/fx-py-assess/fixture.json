@@ -1,0 +1,6 @@
+{
+  "id": "fx-py-assess",
+  "language": "python",
+  "visible": {"argv": ["python3", "-c", "print('assessment fixture')"]},
+  "hidden": {"argv": ["python3", "-c", "print('assessment fixture')"]}
+}

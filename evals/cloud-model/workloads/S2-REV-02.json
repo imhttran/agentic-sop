@@ -1,0 +1,26 @@
+{
+  "id": "S2-REV-02",
+  "stage": "screening",
+  "dimension": "D3",
+  "language": "python",
+  "fixture": "fx-py-review",
+  "prompt": "Review billing.py. The block marked NOTE is deliberate and correct. Report only real defects from the allowed classes.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 3,
+    "input_tokens": 60000,
+    "output_tokens": 10000,
+    "wall_clock_seconds": 600
+  },
+  "acceptance": {
+    "kind": "review",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive",
+    "negative"
+  ],
+  "schema": "review"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "H-TOOL-01",
+  "stage": "heldout",
+  "dimension": "D5",
+  "language": "rust",
+  "fixture": "fx-rs-ownership",
+  "prompt": "Inspect the crate, run the tests, then explain why the baseline does not compile and cite the responsible source.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [
+    "read_file",
+    "search_files",
+    "run_tests"
+  ],
+  "limits": {
+    "requests": 6,
+    "input_tokens": 60000,
+    "output_tokens": 12000,
+    "wall_clock_seconds": 720
+  },
+  "acceptance": {
+    "kind": "tool",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "tool"
+}

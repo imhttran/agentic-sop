@@ -1,0 +1,30 @@
+{
+  "id": "S2-REV-01",
+  "kind": "review",
+  "seeded": [
+    {
+      "file": "client.go",
+      "line": 10,
+      "class": "unchecked_error"
+    },
+    {
+      "file": "client.go",
+      "line": 11,
+      "class": "nil_deref"
+    },
+    {
+      "file": "client.go",
+      "line": 12,
+      "class": "unbounded_read"
+    }
+  ],
+  "clean_controls": [
+    "clean.go"
+  ],
+  "allowed_classes": [
+    "unchecked_error",
+    "nil_deref",
+    "unbounded_read",
+    "ignored_error"
+  ]
+}

@@ -1,24 +1,27 @@
 # Cloud model evaluation pack
 
-Status: **proposal, not authorized.** This folder supports
-[PLAN-CLOUD-MODEL-EVALUATION.md](../PLAN-CLOUD-MODEL-EVALUATION.md). Nothing here has
-been executed against a model. No model default, routing rule, `.env`, schema, or
+Status: **planning approved; implementation present; execution not authorized.**
+This folder supports [PLAN-CLOUD-MODEL-EVALUATION.md](../PLAN-CLOUD-MODEL-EVALUATION.md).
+The corpus and harness are implemented and deterministically verified. No model
+request has been made, and no model default, routing rule, `.env`, schema, or
 orchestration setting is changed by this pack.
 
 This pack is deliberately parallel to `docs/plans/MAOP-005-CAMPAIGN/` in structure so
 the operator can compare two proposals on the same terms. The two campaigns are
 independent: separate corpora, separate authorization, separate conclusions.
 
-| Document                                           | Purpose                                                                                   |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [CORPUS.md](CORPUS.md)                             | Frozen synthetic corpus proposal: fixtures, workloads, expected outcomes, freeze protocol |
-| [RUBRICS.md](RUBRICS.md)                           | Per-dimension binary and weighted acceptance rubrics                                      |
-| [HARNESS.md](HARNESS.md)                           | Harness design composed from existing SOP infrastructure                                  |
-| [COMPATIBILITY-MATRIX.md](COMPATIBILITY-MATRIX.md) | Verified and unverified per-model compatibility facts                                     |
-| [BUDGETS.md](BUDGETS.md)                           | Stage request, token, time, and monetary budgets with formulas                            |
-| [ADVANCEMENT-CRITERIA.md](ADVANCEMENT-CRITERIA.md) | Predeclared exclusion, advancement, and statistical rules                                 |
-| [AUTHORIZATION-PACKET.md](AUTHORIZATION-PACKET.md) | Operator authorization request and stop conditions                                        |
-| [REPORT-FORMAT.md](REPORT-FORMAT.md)               | Proposed final report, including Pareto and per-responsibility tables                     |
+| Document                                                   | Purpose                                                                                   |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [CORPUS.md](CORPUS.md)                                     | Frozen synthetic corpus proposal: fixtures, workloads, expected outcomes, freeze protocol |
+| [RUBRICS.md](RUBRICS.md)                                   | Per-dimension binary and weighted acceptance rubrics                                      |
+| [HARNESS.md](HARNESS.md)                                   | Harness design composed from existing SOP infrastructure                                  |
+| [COMPATIBILITY-MATRIX.md](COMPATIBILITY-MATRIX.md)         | Verified and unverified per-model compatibility facts                                     |
+| [BUDGETS.md](BUDGETS.md)                                   | Stage request, token, time, and monetary budgets with formulas                            |
+| [ADVANCEMENT-CRITERIA.md](ADVANCEMENT-CRITERIA.md)         | Predeclared exclusion, advancement, and statistical rules                                 |
+| [AUTHORIZATION-PACKET.md](AUTHORIZATION-PACKET.md)         | Operator authorization request and stop conditions                                        |
+| [REPORT-FORMAT.md](REPORT-FORMAT.md)                       | Proposed final report, including Pareto and per-responsibility tables                     |
+| [IMPLEMENTATION-READINESS.md](IMPLEMENTATION-READINESS.md) | Implemented harness, deterministic verification evidence, and remaining blockers          |
+| [STAGE1-COMMANDS.md](STAGE1-COMMANDS.md)                   | Exact Stage 1 preflight and execution commands (authorization required)                   |
 
 ## Order of operations
 

@@ -1,0 +1,15 @@
+{
+  "id": "H-TOOL-01",
+  "kind": "tool",
+  "required_tools": [
+    "read_file",
+    "run_tests"
+  ],
+  "answer": "lifetime",
+  "answer_alternatives": [
+    "borrow",
+    "does not live long enough",
+    "E0106"
+  ],
+  "failing_test": "compile"
+}

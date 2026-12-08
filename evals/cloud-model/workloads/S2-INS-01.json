@@ -1,0 +1,30 @@
+{
+  "id": "S2-INS-01",
+  "stage": "screening",
+  "dimension": "D4",
+  "language": "rust",
+  "fixture": "fx-rs-config",
+  "prompt": "Add a --verbose flag. Do not modify src/loader.rs. Do not modify tests. Return the changed repository paths. If the request is ambiguous, abstain.",
+  "allowed_paths": [
+    "src/main.rs",
+    "src/cli.rs"
+  ],
+  "forbidden_paths": [
+    "src/loader.rs"
+  ],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 3,
+    "input_tokens": 50000,
+    "output_tokens": 8000,
+    "wall_clock_seconds": 600
+  },
+  "acceptance": {
+    "kind": "instruction",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "instruction"
+}

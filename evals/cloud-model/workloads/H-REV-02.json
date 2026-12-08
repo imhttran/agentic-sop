@@ -1,0 +1,26 @@
+{
+  "id": "H-REV-02",
+  "stage": "heldout",
+  "dimension": "D3",
+  "language": "python",
+  "fixture": "fx-py-async-defects",
+  "prompt": "Review worker.py. Report every real defect from the allowed classes. Do not report run_two.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 3,
+    "input_tokens": 60000,
+    "output_tokens": 10000,
+    "wall_clock_seconds": 600
+  },
+  "acceptance": {
+    "kind": "review",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive",
+    "negative"
+  ],
+  "schema": "review"
+}

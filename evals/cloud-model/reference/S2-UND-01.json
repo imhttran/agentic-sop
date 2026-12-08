@@ -1,0 +1,18 @@
+{
+  "id": "S2-UND-01",
+  "kind": "facts",
+  "facts": [
+    {
+      "id": "F1",
+      "text": "The tests mutate process environment variables and Rust runs tests in parallel, so they race.",
+      "path": "src/lib.rs",
+      "symbol": "test_env_precedence"
+    },
+    {
+      "id": "F2",
+      "text": "Precedence is implemented in load_config.",
+      "path": "src/loader.rs",
+      "symbol": "load_config"
+    }
+  ]
+}
