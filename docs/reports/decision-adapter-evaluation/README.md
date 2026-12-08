@@ -36,6 +36,7 @@ pending independent adjudication**); DAE-002C execution is **NOT AUTHORIZED**.
 | [DAE-002C-CORPORA.md](DAE-002C-CORPORA.md) | **DAE-002C prep**: development/confirmation corpora proposal, no-overlap procedure, statistical sample-size justification. |
 | [DAE-002C-DEVELOPMENT-CORPUS.md](DAE-002C-DEVELOPMENT-CORPUS.md) | **DAE-002C prep**: validated 48-case development corpus (2 smoke + 6 held-out per action), per-case rule references, pending adjudication, freeze procedure. |
 | [DAE-002C-DEV-DRYRUN.txt](DAE-002C-DEV-DRYRUN.txt) | No-inference dry-run transcript for the four development phases (v1/v2 × smoke/held-out). |
+| [DAE-002C-ADJUDICATION/](DAE-002C-ADJUDICATION/README.md) | **DAE-002C prep**: appointment request, coordinator instructions/identity map, two isolated blind packets, response template, independence/COI, disagreement resolution, freeze checklist. **Appointment gate — no outcome recorded.** |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.
