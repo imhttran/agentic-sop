@@ -1,0 +1,25 @@
+{
+  "id": "SMK-REV-01",
+  "stage": "smoke",
+  "dimension": "D3",
+  "language": "python",
+  "fixture": "fx-py-review",
+  "prompt": "Review billing.py. Report only real defects from the allowed classes. Do not report style. Return strict JSON.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 3,
+    "input_tokens": 60000,
+    "output_tokens": 10000,
+    "wall_clock_seconds": 600
+  },
+  "acceptance": {
+    "kind": "review",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "review"
+}

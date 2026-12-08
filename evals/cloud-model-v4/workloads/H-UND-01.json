@@ -1,0 +1,25 @@
+{
+  "id": "H-UND-01",
+  "stage": "heldout",
+  "dimension": "D2",
+  "language": "rust",
+  "fixture": "fx-rs-ownership",
+  "prompt": "Explain the module dependency direction between lib.rs and inner.rs. Cite exact files and symbols.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 4,
+    "input_tokens": 80000,
+    "output_tokens": 8000,
+    "wall_clock_seconds": 600
+  },
+  "acceptance": {
+    "kind": "facts",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "facts"
+}

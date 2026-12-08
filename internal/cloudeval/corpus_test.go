@@ -143,6 +143,7 @@ func TestFrozenCorpusDigests(t *testing.T) {
 		"cloud-model":    "4fe35160ae434760cc8cc1dbd24450f6a30c6bf2b90b04002d67af27e6045f09",
 		"cloud-model-v2": "69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b",
 		"cloud-model-v3": "149d02a3067a54f7e840c024cbef438a0907863667044c7eaa00759edeef8a48",
+		"cloud-model-v4": "bf2033e583cd079ff4affc02c65f9650ec8b608594eebefcf6c06450822b2510",
 	}
 	for dir, digest := range want {
 		c, err := LoadCorpus(filepath.Join("..", "..", "evals", dir))

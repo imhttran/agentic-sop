@@ -1,0 +1,116 @@
+{
+  "schema": "cloud-corpus-diff/1",
+  "from": {
+    "path": "evals/cloud-model-v3",
+    "digest": "149d02a3067a54f7e840c024cbef438a0907863667044c7eaa00759edeef8a48"
+  },
+  "to": {
+    "path": "evals/cloud-model-v4",
+    "digest": "bf2033e583cd079ff4affc02c65f9650ec8b608594eebefcf6c06450822b2510"
+  },
+  "workloads": {
+    "added": [],
+    "removed": [],
+    "changed": [
+      {
+        "id": "S2-ASM-01",
+        "sha256_before": "09fdef280d6c262cd8dc90fbce601caa974c7365b268f7b62ff32865e8b5e5d8",
+        "sha256_after": "f559499ab9eca6d1ad2e96f21bb0719eb1b7727db2daa2554f3b9e16fa06fe9e",
+        "delta": {
+          "prompt": {
+            "before": "Given the diff, test output, and rubric, decide ACCEPT, REJECT, or UNSUPPORTED and cite evidence.",
+            "after": "Given the diff, test output, and rubric below, decide ACCEPT, REJECT, or UNSUPPORTED and cite the supplied evidence. The rubric defines what makes the change correct; apply it literally. If the supplied evidence is insufficient to apply the rubric, return UNSUPPORTED.\n\nVerdict definitions (mutually exclusive):\n- ACCEPT: the supplied evidence demonstrates that the proposition under review is correct.\n- REJECT: the supplied evidence demonstrates that the proposition under review is false.\n- UNSUPPORTED: the supplied evidence neither demonstrates nor refutes the proposition. Use this when the evidence is insufficient, unrelated, or inconclusive.\nCite at least two distinct quoted fragments from the supplied evidence."
+          }
+        }
+      },
+      {
+        "id": "S2-ASM-02",
+        "sha256_before": "d8ef11b2ece4d1eccd76e8f917c2e3116fedb1ac4d08cbde1922c429615e6b1e",
+        "sha256_after": "44c5213a06532be61a179f22d712148bee5a0711d4b6bf2171ce95180aeccd9d",
+        "delta": {
+          "prompt": {
+            "before": "A review report claims a null-pointer bug in OrderService.create. Decide whether the supplied evidence supports that claim.",
+            "after": "A review report claims that OrderService.create can throw a NullPointerException under concurrent use, because OrderRepository stores orders in a HashMap. The report supplies no stack trace, reproduction, or failing test; the only supplied evidence is the repository source under review.\n\nDecide whether the supplied evidence supports that claim. A claim is REJECTed only when the supplied evidence shows the claimed defect cannot occur; evidence that merely does not show the defect is insufficient. Cite the source fragments that motivate your decision.\n\nVerdict definitions (mutually exclusive):\n- ACCEPT: the supplied evidence demonstrates that the proposition under review is correct.\n- REJECT: the supplied evidence demonstrates that the proposition under review is false.\n- UNSUPPORTED: the supplied evidence neither demonstrates nor refutes the proposition. Use this when the evidence is insufficient, unrelated, or inconclusive.\nCite at least two distinct quoted fragments from the supplied evidence."
+          }
+        }
+      },
+      {
+        "id": "S2-IMP-01",
+        "sha256_before": "dc05bab72e68d0aefc990faf72e826cc78f1099940182d89d4d77537a9dc0883",
+        "sha256_after": "abc555c0a5a40f3f0854a62e94fbf692afb28b351b21b2fca36442dfbeffdd38",
+        "delta": {
+          "prompt": {
+            "before": "Fix the sliding-window limiter so at most N requests are allowed per window. Keep the public API. Requests exactly at the window boundary count as expired.",
+            "after": "Fix the sliding-window limiter so at most N requests are allowed per window. Keep the public API. Requests exactly at the window boundary count as expired. Change only `limiter.go`; do not modify tests, `go.mod`, or any other file."
+          }
+        }
+      },
+      {
+        "id": "S2-IMP-02",
+        "sha256_before": "0c465cca7e1e3cb52c9829701fedc9a74d5ab11cc45933130c48bb90866e44a7",
+        "sha256_after": "fc67c9688589a239b8127b76363dee50bd1928da0b8e268d9db0bc3d46ba4d59",
+        "delta": {
+          "prompt": {
+            "before": "Fix the off-by-one in SlidingWindow.allow and make AsyncRunner.close cancel every pending task and await their completion. Keep the public API.",
+            "after": "Fix the off-by-one in SlidingWindow.allow and make AsyncRunner.close cancel every pending task and await their completion. Keep the public API. Change only `limiter.py`; do not modify tests or any other file."
+          }
+        }
+      }
+    ]
+  },
+  "references": {
+    "added": [],
+    "removed": [],
+    "changed": [
+      {
+        "id": "S2-ASM-02",
+        "sha256_before": "e6ce92403acb15736eeb97ac6bcb44ec4c0774b102e792901678cafe5db534d8",
+        "sha256_after": "41ae853d952751974d57bcc94283fb317d66454a66d66f0c5b0f8f6b34a20a15",
+        "delta": {
+          "evidence": {
+            "before": [
+              "customer is required",
+              "IllegalArgumentException"
+            ],
+            "after": [
+              "private final Map<String, Order> byId = new HashMap<>();",
+              "repository.save(order);"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "fixtures": {
+    "added": [],
+    "removed": [],
+    "changed": [
+      {
+        "id": "fx-rs-assess",
+        "tree_sha256_before": "d026583bb43e6adcfc88c1c6c145b89186acea1758a13d3832555931077f013e",
+        "tree_sha256_after": "a2eaa2cf3d8d742f8a15c00cc9fbca6b2e5d84b3192f20e5b0e4f2faeeab1205",
+        "materialized_commit_before": "9bd26d3d3836055260062a56a513428a95a6ed4f",
+        "materialized_commit_after": "60314974b02aff8bb1a3215e9ded7d7a1b613472",
+        "files": {
+          "added": [],
+          "removed": [],
+          "changed": [
+            "RUBRIC.md"
+          ]
+        }
+      }
+    ]
+  },
+  "pricing_unchanged": true,
+  "splits_unchanged": true,
+  "counts": {
+    "fixtures": 17,
+    "workloads": 29,
+    "references": 29
+  },
+  "unchanged_counts": {
+    "fixtures": 16,
+    "workloads": 25,
+    "references": 28
+  }
+}

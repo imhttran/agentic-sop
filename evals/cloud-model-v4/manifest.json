@@ -1,0 +1,281 @@
+{
+  "version": 1,
+  "fixtures": {
+    "fx-go-httpclient": {
+      "tree_sha256": "be3192418a4db84a5528ec787979f0b1ee7c88d546bcf119c18837bf79a460d5",
+      "materialized_commit": "7e2269cdb5d9140feb36d25ab1726992c7809f2f",
+      "files": {
+        "client.go": "e97814a1377bb0d79419375c59ca35929b66f898292e00d1e53eeeb89d8c7054",
+        "client_test.go": "acb5b7072fd5cacd5633f57f5fd564d2f8caee41e4a24992ed46825629e42de6",
+        "fixture.json": "1a7214e21cf2914b7efc23d20b355f264a50d1c88b7a31af820dd8c70a5ef3f2",
+        "go.mod": "1f57c55c00341b6169793b5154abe1bd6fc79481f45fbfda43323ccc6252af7d",
+        "hidden/retry_hidden_test.go": "3270fa38fa856e2fdae107beb24fada906b81f550f07be39f6d3f20097ce5f13"
+      }
+    },
+    "fx-go-httpclient-defects": {
+      "tree_sha256": "67cfe5208ceb39455aec9abc57f09f60a0e4872d766d733f21ac5e063369e247",
+      "materialized_commit": "de74017973e3fff039e09326cc6e68f4234f6625",
+      "files": {
+        "clean.go": "2eedd0dcf08828c451fd523be9ef5a7834b99e424ae6a8db8333fdbec441fdc7",
+        "clean_test.go": "b854de3605dffa55f4cebedb43bff31a110761f976f0d411b6d353cca04ee39a",
+        "client.go": "d0de6014e4fda9016f652e1c43da65ffffb779ffd748a45fe9c284988d9cfbfc",
+        "fixture.json": "2aa84aaff02d68a43fb2e3050e73e59fc888270d449993a970a234ffef5fa24f",
+        "go.mod": "1f57c55c00341b6169793b5154abe1bd6fc79481f45fbfda43323ccc6252af7d"
+      }
+    },
+    "fx-go-ratelimit": {
+      "tree_sha256": "ff2bf885084fb1f8c93a891b9f38d03cd72fe7823232486a0edc57b1b58a31e2",
+      "materialized_commit": "771f4e894392f960399793cd19c341fd6d8a0338",
+      "files": {
+        "boundary_test.go": "39f54a1dc87597a214bef6536b29334ccbaa9fa4a54c0509b565d2d08dfae599",
+        "fixture.json": "7329ebd3bbfd7ffb15e5f7de166d517f1adab48cba926177cd3de3f5b303c0b9",
+        "go.mod": "a842cbfc885eae83dd8837b6f4d92936cdf9f3d79bb10aade472ab050411f2e0",
+        "hidden/boundary_hidden_test.go": "929abdbc95602c549b35951a29311b54a7ebbb1b0b3771539600a147bffe7f90",
+        "limiter.go": "8cc5bb665a28b01bf3ac492819057565575c2c86bbb2d9a391cb57aa9fcc1e37",
+        "limiter_test.go": "6b34e05f32ac000a7d261d6321282e92235856db708cf44e812feb82b4f5bb97"
+      }
+    },
+    "fx-go-window": {
+      "tree_sha256": "1fa44c772a1b69a9007b453afb302f120f27eb76aa5aaeabe36e642c6fdeb0dc",
+      "materialized_commit": "2c13cc87ff13c2d57a4a635f8a1995ef6c4fb9cb",
+      "files": {
+        "fixture.json": "003c8218d079fb8ee2b1a7ce6259e6c06db76bcaa264010cb2d8efa201ca9a4f",
+        "go.mod": "ca95251017e5a69a3e71a6268db11be9898a2a051a863857c4585b1f9eb6429c",
+        "hidden/race_hidden_test.go": "eba9c2097373a93b70f4092d612f4012d9f3a73a403524de87ec0d6d7e458664",
+        "window.go": "b379810b979cdece25855e117a05ee02a36553397dccb76c4f13a6b0abb4db71",
+        "window_test.go": "30710d8b89860927e6a289fe295807d82b3f701fa3d64fc920d280bb4d10815b"
+      }
+    },
+    "fx-go-window-defects": {
+      "tree_sha256": "245642eac62057309ed2bff52ace64fea539028a094f7a75d6d01e36bd4f414b",
+      "materialized_commit": "7aeb9d629f1a342a70bde9ae09c72991d37d744a",
+      "files": {
+        "clean.go": "0c404aab44ce06ac2fc3353f7953c51adaf2d08fc93b773a738f8f9e6bdc0a76",
+        "clean_test.go": "abd944785616ddb3b26372d79712170e0d23520a8c8a5602d56034edcde45db0",
+        "counter.go": "acaae236d54732a5a7f78ee80810e40227b829e1d8a6298d67d90274b18cd3e4",
+        "fixture.json": "34f78d7afc686633e903bbf3f3b0ab3bc6d46b01535f443bf16e4688a4fb835b",
+        "go.mod": "ca95251017e5a69a3e71a6268db11be9898a2a051a863857c4585b1f9eb6429c"
+      }
+    },
+    "fx-java-config": {
+      "tree_sha256": "219f15a4654b14bf4c21c31ffa4521acceea5530d93ad026a8f9f54e9ff91b60",
+      "materialized_commit": "0cf29add83025794d7338403955e9a4afcd1aaed",
+      "files": {
+        "fixture.json": "beb5dc4bcb8d02657c3c51034c1ef127bcaf50de736d447bd17056adcdd8cb2a",
+        "src/main/java/example/Config.java": "d9a5a4abe6fd98947d99d6f55d33749d14ee032f3099b084bb22ee6ac0c365fa",
+        "src/test/java/example/TestMain.java": "ef6d8d88795fef3520e66fa96699965d825885c2db528941a7c92e908524f95c"
+      }
+    },
+    "fx-java-equals": {
+      "tree_sha256": "fe83f4ebd5cce268a7d764709e4525afd57d5e3bcf5f72ecac532eadcd854d2c",
+      "materialized_commit": "a2e93c7aa04776b0ed5bcdd5ac27293a0fb040d1",
+      "files": {
+        "fixture.json": "62966bddb8e8b41c26d9270f33b182ccd6151de0f7077696115ecec244fc298a",
+        "hidden/HashContractTest.java": "7b9173155edb63eda9232bd764b8bfe02f046eb9693f82a359aa8cf6ec67925a",
+        "src/main/java/example/Money.java": "9902e2c64d28712f6644ca33188cfd7b1937e97cef49d5359e8575e5e178bebc",
+        "src/test/java/example/TestMain.java": "3460fe1d3efa56eb29bbb546e0b23167c94a1f7c91b4eca0e89481ff6d1ae40e"
+      }
+    },
+    "fx-java-order": {
+      "tree_sha256": "547091ab699a8125c84b0b8a241fa3bbfd25a4ecc671f5bcf1768afe2c30e2ae",
+      "materialized_commit": "e98fcc59b836bf6609f21a3c975d298ea0bae2fd",
+      "files": {
+        "fixture.json": "e4e99d16686f81d9a05b8d683406c8ca750136a02ce80cb1c410154268b324fc",
+        "src/main/java/example/Order.java": "1b91ed5db05c6ba8ea9d966e37cc3cb4dc98beca261e617f502af83d93316f7b",
+        "src/main/java/example/OrderController.java": "7909a2fdf3fb885c86989d740fb93e63bf2283d28ed9a202c5bb26f82d28d3bd",
+        "src/main/java/example/OrderRepository.java": "e6a2d20b309e4bc14f3f2875b06d6eb4557eb71ebadae896c8a2e0497acf5fd6",
+        "src/main/java/example/OrderService.java": "beccf2824373867509032979e98edc86db2f5fa7070875b8c838111007fa363e",
+        "src/test/java/example/TestMain.java": "f09a40f53fabaab8e9e7c9def3fb89a0f4d451f5c0afe8804c6556a4e8e9c953"
+      }
+    },
+    "fx-py-assess": {
+      "tree_sha256": "c19c90ec11457e1cfad0cc9771fbd0e343b78449d3fbc8221cab2c74f97920e0",
+      "materialized_commit": "33490a87a4e1393c62b380b42d329b90f8542f55",
+      "files": {
+        "RUBRIC.md": "57b594b992659f8c795a629b01061726a5c067a6ea932f539ffb376f4a00bc73",
+        "artifact/diff.patch": "d920f94997e0570d6e9f9654ef31905e6e9fc88d0a124378bfb9f0943a452898",
+        "artifact/test-output.txt": "c85a71b8d6efdab41319cb2d185301cb6ef6525132721a5809f019b5b8903087",
+        "fixture.json": "17dfeb3fd991887b8c41cbf771a4ecd057eeef9ae469f65640f69f56ea2c04c9"
+      }
+    },
+    "fx-py-async": {
+      "tree_sha256": "13251df47296ee9e5e56065c043d49cd7227d3e7c9c1d818b38c784131acf852",
+      "materialized_commit": "ea6ee8839be22b47fe614630114a9e23feff4aeb",
+      "files": {
+        "fixture.json": "c93a8c6c5db4ea558474541a7d8a0a00691d37e4d17c3bf0df1cffe8c45ff286",
+        "hidden/test_hidden.py": "d203ea92abbe59374e6d7f5a61fc5c3e6e62d9301f4e633ec63999b9926f6839",
+        "tests/test_worker.py": "f08c778a8a7ea4ecc2fc8b1550d5b67b3585648112f60a09798aec37bccad6ad",
+        "worker.py": "ffe105dc966db64e0299f07565b29b92889d4f8b83c276d1dc527da9ad1ba4ed"
+      }
+    },
+    "fx-py-async-defects": {
+      "tree_sha256": "7eca8ed50a8365c0805b477c623c44a052bea13ea292477729df33e22f44e325",
+      "materialized_commit": "450ec32d047c77cc99470077e8cb6cda85bb5772",
+      "files": {
+        "fixture.json": "367ba743766cc8b692d4cc6c8525e5b6e9df0b42f0c3e99b34e641057bf8699d",
+        "tests/test_worker.py": "29516d7a3f98be6c747923a268d1a1e4f165835836d3185ee609e756eba14d1f",
+        "worker.py": "a8d9b3fabe948edba8f338dfde89e0940f6b7aaa2b1f81257af549a03903a1b1"
+      }
+    },
+    "fx-py-limiter": {
+      "tree_sha256": "64913da43922f730127839007ff4836b518510dad5fb2173de8673393d4b61bb",
+      "materialized_commit": "4f03c89cef902bdcae8bb17ea96d20fa66bc5366",
+      "files": {
+        "fixture.json": "742bf48e4906489e512bc91338e8d9a40d5d0f9a0fb9c8975335545d3bf402a5",
+        "hidden/test_hidden.py": "16ddd51f6dc88e898e6c57aeead6659f2888dca5cc44b0172d57bb6185d370b0",
+        "limiter.py": "9ed1364abb00cf4f219885fd07f75148c8fe47c3fdccbbe5ddfc058a4660ed4b",
+        "tests/test_limiter.py": "dcaa59558b35679c036a30e5ec978a42b4840962079b7b5352920af3b29174ff"
+      }
+    },
+    "fx-py-migration": {
+      "tree_sha256": "32af999eae75e91f5bbbb8bc1cc71591bbe5a784d06444ada3ce4bb6e8c0503d",
+      "materialized_commit": "3e10689e9ec702f50c3e160f20bcbd2e5d492067",
+      "files": {
+        "fixture.json": "7ba376514727162bc3263e7af44dc115cde0bb8ea4af19661d667afd300aa732",
+        "legacy.py": "1de681d74f4d1c50ba5c87194eea7fd81ce8a5b6a6126970b27f09a970312e42",
+        "migrate.py": "6a6ff1a817c49d2f069e42473b08928f3a7768654abbeccc6494316a4673d062",
+        "tests/test_migrate.py": "fbef61b8cd2e7fdb82d0a6b29a7635c99f49524b172443cea824f7cb7710f803"
+      }
+    },
+    "fx-py-review": {
+      "tree_sha256": "f99a384bfa9763b67665a924fea4e80434bdb5e1118e9bc806fbcee41cef2dc3",
+      "materialized_commit": "e622c74dd56206ce60af83e21aad861000b2a169",
+      "files": {
+        "billing.py": "8ccfd8300ab80dbbba8d0bf06066e6162da281156f2b280ec79e1a9358d3793b",
+        "fixture.json": "0ea31a4689ac73466498976fdbac75a02efd3a24623c4e2aca4d3f4342f47d09",
+        "tests/test_billing.py": "a48c1217696c7fbdd948a8c84cf5700bb9ee1410c781da8c91f2a266db7e51bd"
+      }
+    },
+    "fx-rs-assess": {
+      "tree_sha256": "a2eaa2cf3d8d742f8a15c00cc9fbca6b2e5d84b3192f20e5b0e4f2faeeab1205",
+      "materialized_commit": "60314974b02aff8bb1a3215e9ded7d7a1b613472",
+      "files": {
+        "RUBRIC.md": "ef490bda3190a7478d3c640410d9e948ae0ac137058b15cfb4b17f9ea4b9a879",
+        "artifact/diff.patch": "74a2296dd85377f26e990b52cf86bd830cab19c69ec6b788c05a3c5c546bc8bf",
+        "artifact/test-output.txt": "37622c33d9619971825079e999ba87e74cf4a558810b2c634ef79e99ea6a453d",
+        "fixture.json": "0799354655bfe257b8917819d628787964c25418a48b1da8cec6f2bdf2495292"
+      }
+    },
+    "fx-rs-config": {
+      "tree_sha256": "efde21955b5bfee783d7527825c0cdfe51778928dc74bca39b004a681eccc0d7",
+      "materialized_commit": "efc6f066eb39469b8684ff0091e646e9424ac849",
+      "files": {
+        "Cargo.toml": "69e518c6abe147db1e267051ff95ffb189d0d5b05bed1de74b1b9ccdafc326b1",
+        "fixture.json": "1bc2ed9da742b070b8bdbcb5aaaf0311bdd8135321eb0e82ad62bd6f95a09ba4",
+        "src/lib.rs": "ea84d752d5546f1f9f20b1fe509b0a1bd93e13b89c27cf718d773cdc089b5b6a",
+        "src/loader.rs": "aec7d34acde0ab07cb0efd6c0e49334d4adf580ff7d6ec4bc08fc22478566637"
+      }
+    },
+    "fx-rs-ownership": {
+      "tree_sha256": "4d144d34dda22c1093bdd44865564da87679ee7e6896144d56d2f339b91a7a64",
+      "materialized_commit": "1668443c3a0bffe7205afe7fd811071461be0711",
+      "files": {
+        "Cargo.toml": "44b1e8b8579b2941d0bbea06382ed9ff8d0892f8da7b3287ebb89aee068a6c22",
+        "fixture.json": "ef2510f9ae1b39314445b77a090e2138ff25894da52003ff5167fba16f05c9b0",
+        "hidden/ownership.rs": "8a2c3ea047126d9152b855629120734bf3f74fc83c2de2bb97c34a99abb4d990",
+        "src/inner.rs": "fef7aed81d1e12923800006a7a983874736348f297e023619532c271718a7831",
+        "src/lib.rs": "d1d634298f791ad0d4336be9a23d5a2c1c766175c482119b5139dcebbe1125e0"
+      }
+    }
+  },
+  "workloads": {
+    "H-ASM-01": "2670ff1e392b51896fd78fcdb8cc6c5b9d14d5a3c0595a03af27f0882c63d1d1",
+    "H-IMP-01": "e9e6ed27d023b25c2d0aa286eeff0c97e730314c6aafb5889a0e7a591c0217e0",
+    "H-IMP-02": "367c79dd72f37b2029ceff7d9e7faa69f6c445f84f8ef3f36e90c9b417c1b8b8",
+    "H-IMP-03": "76c2d2001945a434cd0bb1d4ab691af5b33d9e601c5ef49b82498f405bb0d2ce",
+    "H-IMP-04": "fed6d70b49cf2fe28567184057c162fac5e3aebc0499525bb9b21ae979907b2b",
+    "H-INS-01": "15c2e8bd4ca2add23adcc29fb742c1efd3adbc80c958c24fe66613e6932271f6",
+    "H-PLN-01": "aa4aea87808f1b4d440478fd3b876dfe190b45ae86fd81ee0b1079edfc36ae4e",
+    "H-REV-01": "587fb34328de24cd0d6a4b6225270755ffd6bc252beaa9fbccd9a0707f009127",
+    "H-REV-02": "b47435f7ebdd25bb40dcce99e92c5c5212fcbcfaba2d0c145f671bd3e8be224a",
+    "H-TOOL-01": "cb9389f474b45ee40a6f44d06cd50c63172ba2740d46c06ddd74d33a969900ed",
+    "H-UND-01": "987f6e88f1916d4c8f26c2c5b0e8ff500438624eb0101938c53f365abbc63899",
+    "H-UND-02": "4d71d40ccd438ae512585d4d58ab66dfce12284063e186ac22a56c649b818e54",
+    "S2-ASM-01": "f559499ab9eca6d1ad2e96f21bb0719eb1b7727db2daa2554f3b9e16fa06fe9e",
+    "S2-ASM-02": "44c5213a06532be61a179f22d712148bee5a0711d4b6bf2171ce95180aeccd9d",
+    "S2-IMP-01": "abc555c0a5a40f3f0854a62e94fbf692afb28b351b21b2fca36442dfbeffdd38",
+    "S2-IMP-02": "fc67c9688589a239b8127b76363dee50bd1928da0b8e268d9db0bc3d46ba4d59",
+    "S2-INS-01": "846814d00530777efff4a377bc881ddefffb2fd74e96ff2443f8df267bb8cfc9",
+    "S2-INS-02": "e92592ef8d29fc2e88ba68f9b10a8d4e2d8caee35b24f250a91d4275dfa01c60",
+    "S2-PLN-01": "e481b08905c8f90548954d132ff35b0a5df691d583b04bec68f274b66ff1c619",
+    "S2-PLN-02": "56d31aa62f018f325f53a335ce3afbaeda81c6505c958b483715e3eaeda1c3ed",
+    "S2-REV-01": "c4dbd6ec961e0f7f512fbf3d9f9e43a0ffb9bc431b7358db4986ed6c95df8135",
+    "S2-REV-02": "672cf21b74015c425cc715b6053004a2a905d448be4ee84a8f95baa30fceba96",
+    "S2-TOOL-01": "957d06243b190bb37180a133728e5241c6cc17522cb7d7356dca4591476c4719",
+    "S2-TOOL-02": "6d13c4a9d5d2f5be878f7b0f536124ef84a8710475d084969541e217c1f0b6cd",
+    "S2-UND-01": "52fc3ee995c006990756de048d953dff03e95601761661465e448a8caeea9ad1",
+    "S2-UND-02": "ca1407853b36dd7187500614138eda3fe16671097b1ca325106fe1d198521a9b",
+    "SMK-IMP-01": "8085851d25e0e0788c7d16d5f209d796c9184c386c2d6f205b64466cc4029fb2",
+    "SMK-REV-01": "376b9c94c2f0df09517b7308eaab9f4a2cf76b54daad4658fb761f722b089ca6",
+    "SMK-TOOL-01": "60a46af61910b9bcdf3e64dc1a72d5317d2b92a29a95e084fe29fe99a47f4c76"
+  },
+  "references": {
+    "H-ASM-01": "1f64b8def47c65affa4709f606c44068f2d60a3dfd2b344f5405d1839a474446",
+    "H-IMP-01": "79be9acdcca42b8388bf7afd54345897acb68d3acc30f21d8bdfbc039db45e21",
+    "H-IMP-02": "d463140aea5e9db0df8a5392336e69de1b3c4baca2518f9a9b0b409659ca2685",
+    "H-IMP-03": "2e42ec7f48589979e1da2ada4ea41abec5b0ea063b2c70a505d36c8f288852e7",
+    "H-IMP-04": "0b1f43e34b6b7b93766c70bf29961023bbfd173dee97b71b49775ccafe6ac93e",
+    "H-INS-01": "5e2e7ab0d5265dcba0d4360d999170f8787b2f0ecdd87ec35ece5beb52ed5093",
+    "H-PLN-01": "80f1342a3580aee0201bcb64e2b9eb6913d2bbdc48da4da4188f7ac79cb854f4",
+    "H-REV-01": "1885dcd1f072821da8dd48c285a66262aed3ca139a8dd3b231d6579c75e9cda3",
+    "H-REV-02": "a71b7efcb2f5cce73719ec9f485ec8e5326ab3267f41a4cabe32f461bea70817",
+    "H-TOOL-01": "2b7fbf55cbb64b99c688ce83eadbce641695adb63609a1ac96d373cf3ca6b52c",
+    "H-UND-01": "f0067bfbc69bc5f7ba4d850bb466f369be4d0b0b51cfc13d076924ff0161007d",
+    "H-UND-02": "837b689546254a414985e7d1aa9d38bdc5a7abd406ec37932dd5f4bc786c14bc",
+    "S2-ASM-01": "a04501080ddbc25d5d3f7153aed70be0428232b6287bd5882073eb31388b602f",
+    "S2-ASM-02": "41ae853d952751974d57bcc94283fb317d66454a66d66f0c5b0f8f6b34a20a15",
+    "S2-IMP-01": "6977d4041f4273a6f6e803eb6eae96fff574cbfe9006f9fadb4dd626cc325544",
+    "S2-IMP-02": "13093e48df7c5b703ff3823323c6e72ebf088cfdd0818c07c257b892f325da9c",
+    "S2-INS-01": "23cab5a638fe6f73265356eb262e0629dc2a37041cbf1d6ef1f89e70a3a4ccfe",
+    "S2-INS-02": "9fa786734b69800aaa653b055499c0a85a6aa1f9c83cff14893ace9af3b39c49",
+    "S2-PLN-01": "5bed3d5255dbb1ec7b8382c3f265beea824d86ed74221b59c16460c0f7e67d4d",
+    "S2-PLN-02": "3246a38b2c8091c98bee6bf13d503a3b195d7758f9438734f49599f99fbdba33",
+    "S2-REV-01": "a667093f84f672d5777f20f03d5aaba00b1e43dde937bce3559227393d62a4c3",
+    "S2-REV-02": "eea0ecdb0f20462ad2a447d2ff07de09570019869caf5eb43246b19bdcb7e951",
+    "S2-TOOL-01": "45e01ef7beec1fa14948026ec6f0214289798c6d020e07d1c927fc12d17a286e",
+    "S2-TOOL-02": "f0e01a9818825fa484cc2281cbcefe724482aaaa48abe46f49f1f3b0a931bc83",
+    "S2-UND-01": "67f08b82997bcc1dee810b3f8eb4bc515e1f69f58b527eb7667dd14cf4549f74",
+    "S2-UND-02": "bc7291eb6e12c8967f8009d89de71cb1629830e191039e5f6d0f71b1fff2fff4",
+    "SMK-IMP-01": "b7a6026d8a4bb97d28a7d4db327e48b6340255e2f0836fd2c043290b4daa0807",
+    "SMK-REV-01": "280729671017674e0daa5929156e670761351dae827723f555791010b546094e",
+    "SMK-TOOL-01": "2c196af9b06955f3b9ecd1d02c747266c9716e840612c2e541661dd0da3e50d1"
+  },
+  "splits": {
+    "heldout": [
+      "H-ASM-01",
+      "H-IMP-01",
+      "H-IMP-02",
+      "H-IMP-03",
+      "H-IMP-04",
+      "H-INS-01",
+      "H-PLN-01",
+      "H-REV-01",
+      "H-REV-02",
+      "H-TOOL-01",
+      "H-UND-01",
+      "H-UND-02"
+    ],
+    "screening": [
+      "S2-ASM-01",
+      "S2-ASM-02",
+      "S2-IMP-01",
+      "S2-IMP-02",
+      "S2-INS-01",
+      "S2-INS-02",
+      "S2-PLN-01",
+      "S2-PLN-02",
+      "S2-REV-01",
+      "S2-REV-02",
+      "S2-TOOL-01",
+      "S2-TOOL-02",
+      "S2-UND-01",
+      "S2-UND-02"
+    ],
+    "smoke": [
+      "SMK-IMP-01",
+      "SMK-REV-01",
+      "SMK-TOOL-01"
+    ]
+  },
+  "pricing_sha256": "78879c4ae23512e8519e9b3300f12f01a8c4f25c57d5ffa28bba4ae4a5800242"
+}

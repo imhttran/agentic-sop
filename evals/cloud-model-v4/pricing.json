@@ -1,0 +1,48 @@
+{
+  "currency": "USD",
+  "unit": "per_million_tokens",
+  "as_of": "operator-supplied-2026-12-07",
+  "models": {
+    "beam:cloud": {
+      "input": 0.125,
+      "cached_input": 0.015,
+      "output": 0.4
+    },
+    "deepseek-v4-pro:cloud": {
+      "input": 1.32,
+      "cached_input": 0.044,
+      "output": 3.96
+    },
+    "glm-5.3-flash:cloud": {
+      "input": 0.15,
+      "cached_input": 0.03,
+      "output": 0.5
+    },
+    "inkling-2-small:cloud": {
+      "input": 0.3,
+      "cached_input": 0.03,
+      "output": 1.0
+    },
+    "nemotron-3-super:cloud": {
+      "input": 0.015,
+      "cached_input": 0.015,
+      "output": 0.6
+    },
+    "deepseek-v4.1-flash:cloud": {
+      "input": 0.3,
+      "cached_input": 0.006,
+      "output": 1.2
+    },
+    "gpt-oss:120b-cloud": {
+      "input": 0.15,
+      "cached_input": 0.014,
+      "output": 0.6
+    }
+  },
+  "assumptions": {
+    "currency": "assumed USD; confirm before Stage 1",
+    "cached_input": "applied only when the provider reports cached tokens; otherwise all input is billed uncached",
+    "off_peak": "none assumed; record peak/off-peak separately",
+    "reasoning_tokens": "assumed billed as output; confirm"
+  }
+}

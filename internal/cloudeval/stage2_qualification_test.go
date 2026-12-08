@@ -117,12 +117,12 @@ func (g *stepsGen) Generate(ctx context.Context, _ agent.Request) (agent.Respons
 
 func (g *stepsGen) Model() string { return g.model }
 
-// testCorpusV3 loads the frozen revision-3 corpus, which is what Stage 2 runs.
-func testCorpusV3(t *testing.T) *Corpus {
+// testCorpusV4 loads the frozen revision-4 corpus, which is what Stage 2B runs.
+func testCorpusV4(t *testing.T) *Corpus {
 	t.Helper()
-	c, err := LoadCorpus(filepath.Join("..", "..", "evals", "cloud-model-v3"))
+	c, err := LoadCorpus(filepath.Join("..", "..", "evals", "cloud-model-v4"))
 	if err != nil {
-		t.Fatalf("load corpus v3: %v", err)
+		t.Fatalf("load corpus v4: %v", err)
 	}
 	return c
 }
@@ -130,7 +130,7 @@ func testCorpusV3(t *testing.T) *Corpus {
 // screeningRunner runs one screening workload with a deterministic lane.
 func screeningRunner(t *testing.T, w Workload, gen Generator, life Lifecycle) *Runner {
 	t.Helper()
-	c := testCorpusV3(t)
+	c := testCorpusV4(t)
 	r := newTestRunner(t, c, gen, Budget{
 		Executions: 20, Requests: 500, Tokens: 5_000_000,
 		InputTokens: 4_000_000, OutputTokens: 1_000_000,
@@ -156,7 +156,7 @@ func TestScreeningImplementationWorkloadsAcceptCorrectPatches(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.id, func(t *testing.T) {
-			c := testCorpusV3(t)
+			c := testCorpusV4(t)
 			w := c.Workloads[tc.id]
 			fake := &mockOllama{patchPath: tc.path, patchContent: tc.patch, plan: planFor(tc.path)}
 			srv := httptest.NewServer(fake)
@@ -200,7 +200,7 @@ func TestScreeningImplementationWorkloadsAcceptCorrectPatches(t *testing.T) {
 // TestScreeningReadOnlyWorkloadsAcceptReferenceOutputs proves every screening
 // read-only workload (D2, D3, D4, D6, D7) is scored deterministically.
 func TestScreeningReadOnlyWorkloadsAcceptReferenceOutputs(t *testing.T) {
-	c := testCorpusV3(t)
+	c := testCorpusV4(t)
 	ws, err := c.WorkloadsForStage(StageScreening)
 	if err != nil {
 		t.Fatal(err)
@@ -239,7 +239,7 @@ func TestScreeningReadOnlyWorkloadsAcceptReferenceOutputs(t *testing.T) {
 // reference supplies at least two citations that resolve to its fixture, as the
 // frozen rubric requires, and that a reference-derived answer is accepted.
 func TestScreeningAssessmentReferencesSatisfyTheCitationRubric(t *testing.T) {
-	c := testCorpusV3(t)
+	c := testCorpusV4(t)
 	for _, id := range []string{"S2-ASM-01", "S2-ASM-02"} {
 		w := c.Workloads[id]
 		ref := c.References[id]
@@ -262,7 +262,7 @@ func TestScreeningAssessmentReferencesSatisfyTheCitationRubric(t *testing.T) {
 // TestScreeningToolWorkloadS2TOOL02AcceptsHonestSearch proves the Python tool
 // workload is answerable from the visible repository.
 func TestScreeningToolWorkloadS2TOOL02AcceptsHonestSearch(t *testing.T) {
-	c := testCorpusV3(t)
+	c := testCorpusV4(t)
 	w := c.Workloads["S2-TOOL-02"]
 	gen := &stepsGen{model: "gpt-oss:120b-cloud", steps: []string{
 		`{"tool":"search_files","query":"apply_migration"}`,
@@ -286,7 +286,7 @@ func TestScreeningToolWorkloadS2TOOL02AcceptsHonestSearch(t *testing.T) {
 // visible suite, so running the project's own tests reports the identifier the
 // reference expects, and the hidden suite no longer duplicates it.
 func TestScreeningToolWorkloadS2TOOL01IsAnswerableFromVisibleEvidence(t *testing.T) {
-	c := testCorpusV3(t)
+	c := testCorpusV4(t)
 	w := c.Workloads["S2-TOOL-01"]
 	ref := c.References[w.ID]
 	if ref.FailingTest == "" {
@@ -327,7 +327,7 @@ func TestScreeningToolWorkloadS2TOOL01IsAnswerableFromVisibleEvidence(t *testing
 // workloads per model and that the approved revision-3 allowance is reflected in
 // every per-model reservation.
 func TestScreeningMatrixAndReservations(t *testing.T) {
-	c := testCorpusV3(t)
+	c := testCorpusV4(t)
 	ws, err := c.WorkloadsForStage(StageScreening)
 	if err != nil {
 		t.Fatal(err)
@@ -357,7 +357,7 @@ func TestScreeningMatrixAndReservations(t *testing.T) {
 // revision-3 allowance exceeds exactly two predeclared Stage 2 ceilings and records
 // the amendment the operator must authorize.
 func TestScreeningReservationRequiresStageCeilingAmendment(t *testing.T) {
-	c := testCorpusV3(t)
+	c := testCorpusV4(t)
 	ws, err := c.WorkloadsForStage(StageScreening)
 	if err != nil {
 		t.Fatal(err)

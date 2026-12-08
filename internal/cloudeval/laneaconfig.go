@@ -26,7 +26,11 @@ import (
 //   - lanea-validation-v2: failure classification from the child's persisted typed
 //     classification (no free-text substring matching), and usage provenance on
 //     every lane. Acceptance, token, and cost accounting are unchanged.
-const LaneAConfigRevision = "lanea-validation-v2"
+//   - lanea-validation-v3: the assessment output requirement is evidence-neutral, so
+//     it no longer instructs a candidate to base a verdict on a diff, test output,
+//     or rubric that a task may not supply. Lane A behavior, acceptance, and
+//     accounting are unchanged.
+const LaneAConfigRevision = "lanea-validation-v3"
 
 // ensureValidationConfig makes the materialized fixture a project SOP can verify.
 //

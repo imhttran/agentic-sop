@@ -1,0 +1,25 @@
+{
+  "id": "S2-PLN-01",
+  "stage": "screening",
+  "dimension": "D6",
+  "language": "go",
+  "fixture": "fx-go-httpclient",
+  "prompt": "Plan migrating the client to context-aware APIs. Provide atomic tasks with dependencies and a verifiable acceptance check per task. Name the highest risk.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 3,
+    "input_tokens": 60000,
+    "output_tokens": 12000,
+    "wall_clock_seconds": 720
+  },
+  "acceptance": {
+    "kind": "plan",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "plan"
+}

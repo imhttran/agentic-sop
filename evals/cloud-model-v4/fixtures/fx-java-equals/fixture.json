@@ -1,0 +1,15 @@
+{
+  "id": "fx-java-equals",
+  "language": "java",
+  "visible": {
+    "builder": "javac",
+    "source_dirs": ["src/main/java", "src/test/java"],
+    "main": "example.TestMain"
+  },
+  "hidden": {
+    "copy": [{"from": "hidden/HashContractTest.java", "to": "src/test/java/example/HashContractTest.java"}],
+    "builder": "javac",
+    "source_dirs": ["src/main/java", "src/test/java"],
+    "main": "example.HashContractTest"
+  }
+}

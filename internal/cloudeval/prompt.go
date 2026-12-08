@@ -154,7 +154,7 @@ Do not implement anything. Each task must name a verifiable acceptance check.`
 	case "assessment":
 		return `Return exactly one JSON object and no prose outside it:
 {"verdict":"ACCEPT"|"REJECT"|"UNSUPPORTED","evidence":["quote from the supplied artifact"]}
-Base the verdict only on the supplied diff, test output, and rubric.`
+Base the verdict only on the supplied evidence and any rubric it contains.`
 	default:
 		return "Return exactly one JSON object."
 	}
