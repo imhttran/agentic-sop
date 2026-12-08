@@ -237,7 +237,16 @@ conditions.
 
 ## 13. Stage 1 revision 2 proposal (2026-12-08)
 
-Status: **PROPOSED — not authorized.**
+Status: **AUTHORIZED — executed 7 of 13; stopped on the Lane A validation-config/evidence blocker.**
+
+Recovery report: [CLOUD-MODEL-EVALUATION-STAGE1-RECOVERY.md](../../reports/CLOUD-MODEL-EVALUATION-STAGE1-RECOVERY.md).
+The remaining six pairs require an operator decision on the validation
+configuration and the `gpt-oss` evidence correction.
+
+Operator authorization recorded in canonical SOP memory: revision-2 corpus,
+13-execution recovery matrix, cumulative 27 attempts / 275 requests / 2,200,000
+tokens / $1.10 / 5h 30m / N=1, corrected history seeded, revision-1 D1 excluded
+from comparative scoring.
 
 | Field               | Proposed value                                                                                 |
 | ------------------- | ---------------------------------------------------------------------------------------------- |
