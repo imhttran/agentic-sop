@@ -16,6 +16,7 @@ import (
 	"github.com/imhttran/agentic-sop/internal/orchestration"
 	"github.com/imhttran/agentic-sop/internal/perf"
 	"github.com/imhttran/agentic-sop/internal/redact"
+	"github.com/imhttran/agentic-sop/internal/runtrace"
 	"github.com/imhttran/agentic-sop/internal/scheduler"
 )
 
@@ -81,6 +82,19 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 	}
 
 	sch := scheduler.New(st)
+	// MAOP-005 M14: persist the analysis run's perf aggregate and a compatible
+	// trace on every return path, including cancellation, failure, and budget
+	// exhaustion. The writes are diagnostic and never change the analysis outcome.
+	runStart := time.Now().UTC()
+	run := perf.NewRun(runStart)
+	runID := analysisRunID(planID)
+	var traceEvents []runtrace.OrchestrationEvent
+	var lastOrchErr error
+	defer func() {
+		run.TotalMS = time.Since(runStart).Milliseconds()
+		writeRunMetrics(dir, runID, run)
+		writeAnalysisTrace(dir, runID, cfg, runStart, time.Now().UTC(), traceEvents, lastOrchErr)
+	}()
 	usageCtx := perf.WithUsage(ctx, &perf.Usage{})
 	processed := map[string]bool{}
 	total := 0
@@ -146,6 +160,23 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 		}
 		ev, orchErr := orchestration.OrchestrateWithFactory(usageCtx, factory, analysisOrchestrateRequest(cfg, planID, orchestration.RepositoryIdentity{Revision: revision}, filtered, size, policy))
 		end := time.Now().UTC()
+
+		// Record per-workload metrics and per-worker token usage. A worker that
+		// reported no usage has no entry (unavailable), distinct from a measured
+		// zero. Summing the per-worker records here is the only aggregation, so a
+		// call is never counted twice.
+		usages := factory.UsageByTask()
+		for _, task := range filtered {
+			run.Tasks = append(run.Tasks, perf.Task{
+				ID:      task.ID,
+				TotalMS: end.Sub(start).Milliseconds(),
+				Counts:  perf.Counts{AgentCalls: 1},
+				Tokens:  usages[task.ID],
+			})
+			mergeRunTokens(run, usages[task.ID])
+		}
+		traceEvents = append(traceEvents, analysisWaveEvents(ev, cfg, start, end)...)
+		lastOrchErr = orchErr
 		var worktrees map[string]string
 		var evidenceErrs map[string]error
 		if session != nil {

@@ -30,6 +30,7 @@ import (
 	"github.com/imhttran/agentic-sop/internal/git"
 	"github.com/imhttran/agentic-sop/internal/orchestration"
 	"github.com/imhttran/agentic-sop/internal/parallel"
+	"github.com/imhttran/agentic-sop/internal/perf"
 	"github.com/imhttran/agentic-sop/internal/toolharness"
 	"github.com/imhttran/agentic-sop/internal/worktreeevidence"
 )
@@ -77,6 +78,8 @@ type analysisAgentFactory struct {
 	session        *analysisWorkspaceSession
 	needsWorkspace bool
 	projectDir     string
+	usageMu        sync.Mutex
+	usageByTask    map[string]*perf.Usage
 }
 
 func (f *analysisAgentFactory) New(ctx context.Context, unit orchestration.WorkUnit) (agent.Agent, error) {
@@ -123,7 +126,43 @@ func (f *analysisAgentFactory) bind(a agent.Agent, task *domain.Task) (agent.Age
 	if a == nil {
 		return nil, fmt.Errorf("analysis worker: agent factory returned no agent for %s", task.ID)
 	}
-	return newAnalysisResponseAdapter(a, []*domain.Task{task}, f.content), nil
+	// Capture this worker's token usage separately from every other worker. The
+	// coordinator context carries no shared usage collector, so summing these
+	// snapshots cannot double-count a call.
+	usage := &perf.Usage{}
+	f.usageMu.Lock()
+	if f.usageByTask == nil {
+		f.usageByTask = map[string]*perf.Usage{}
+	}
+	f.usageByTask[task.ID] = usage
+	f.usageMu.Unlock()
+	return newAnalysisResponseAdapter(&usageCapturingAgent{inner: a, usage: usage}, []*domain.Task{task}, f.content), nil
+}
+
+// usageCapturingAgent injects a per-worker usage collector into the agent's
+// context, so one worker's reported tokens stay attributable to that worker.
+type usageCapturingAgent struct {
+	inner agent.Agent
+	usage *perf.Usage
+}
+
+func (a *usageCapturingAgent) Generate(ctx context.Context, req agent.Request) (agent.Response, error) {
+	return a.inner.Generate(perf.WithUsage(ctx, a.usage), req)
+}
+
+// UsageByTask returns each worker's reported usage by model. An absent entry means
+// the worker reported no usage (unavailable), which is distinct from a measured
+// zero.
+func (f *analysisAgentFactory) UsageByTask() map[string]map[string]perf.Tokens {
+	f.usageMu.Lock()
+	defer f.usageMu.Unlock()
+	out := make(map[string]map[string]perf.Tokens, len(f.usageByTask))
+	for id, u := range f.usageByTask {
+		if snap := perf.UsageFrom(perf.WithUsage(context.Background(), u)); len(snap) > 0 {
+			out[id] = snap
+		}
+	}
+	return out
 }
 
 // analysisWorkerUsesFilesystem reports whether the effective agent opens a
