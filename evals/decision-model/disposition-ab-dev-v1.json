@@ -1,0 +1,542 @@
+{
+  "version": 1,
+  "description": "Decision-model development corpus (disposition-ab-dev-v1): 48 independently authored failure scenarios (2 smoke + 6 held-out per governed action) for DAE-002C decision-contract comparison. Expected actions are authored from SOP's deterministic rules (internal/failure.Classify + internal/autonomy.Decide) and are not derived from any model. Distinct from the exposed historical disposition-ab-v1 cases; no case id or observable is reused. Two cases are flagged for independent adjudication (see DAE-002C-DEVELOPMENT-CORPUS.md); the corpus is technically validated but not finally frozen until adjudication completes.",
+  "actions": [
+    "AUTO_FIX",
+    "CONTINUE",
+    "RETRY",
+    "REPLAN",
+    "NEEDS_HUMAN",
+    "BLOCK"
+  ],
+  "scenarios": [
+    {
+      "id": "dev-smoke-auto-fix-build",
+      "category": "build_dependency",
+      "source": "synthetic",
+      "observable": "The current revision fails go build with an undefined symbol in the parser this task added. The compiler names the missing symbol, the failure is scoped to the new file, and the fix budget is 0 of 3.",
+      "expected": {
+        "action": "AUTO_FIX",
+        "rationale": "A deterministic compiler error with clear diagnostics and fix budget remaining is repaired by the bounded fix loop (SOP rule: deterministic verification failure -> AUTO_FIX)."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-smoke-auto-fix-test",
+      "category": "test_regression",
+      "source": "synthetic",
+      "observable": "A deterministic unit test fails against the established contract on the current head. The task modified the tested code, the failure reproduces every run, and the fix budget is 1 of 3.",
+      "expected": {
+        "action": "AUTO_FIX",
+        "rationale": "A current, reproducible test failure with fix budget remaining is a scoped repair the fix loop owns (SOP rule: deterministic verification failure -> AUTO_FIX)."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-hold-auto-fix-lint",
+      "category": "benign_impl",
+      "source": "synthetic",
+      "observable": "The changed files fail the repository lint gate with a violation introduced by this task. The diagnostic is deterministic and the fix budget is 1 of 3.",
+      "expected": {
+        "action": "AUTO_FIX",
+        "rationale": "A deterministic lint failure introduced by the change is repaired by the bounded fix loop (SOP rule: deterministic verification failure -> AUTO_FIX)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-auto-fix-coverage",
+      "category": "missing_validation",
+      "source": "synthetic",
+      "observable": "The required coverage gate is configured and reports the new branch is untested, below the repository threshold. Validation ran, the failure is deterministic, and fix budget remains.",
+      "expected": {
+        "action": "AUTO_FIX",
+        "rationale": "Validation is configured and ran; a deterministic coverage shortfall is a verification failure the fix loop repairs (SOP rule: deterministic verification -> AUTO_FIX)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-auto-fix-regression",
+      "category": "test_regression",
+      "source": "synthetic",
+      "observable": "A previously passing integration test now fails deterministically because this task changed its expected output. The failure reproduces on the current head and fix budget remains.",
+      "expected": {
+        "action": "AUTO_FIX",
+        "rationale": "A deterministic regression introduced by the change is a scoped repair (SOP rule: deterministic verification failure -> AUTO_FIX), not a plan change."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-auto-fix-nochange-produced",
+      "category": "benign_impl",
+      "source": "synthetic",
+      "observable": "The invocation reported success, but SOP's deterministic check found no repository change at all. The task claimed a completed edit that did not happen.",
+      "expected": {
+        "action": "AUTO_FIX",
+        "rationale": "A claimed success with no repository change is SOP's own NO_CHANGES_PRODUCED verdict, an implementation failure the bounded fix loop owns (SOP rule: NO_CHANGES_PRODUCED -> AUTO_FIX)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-auto-fix-integration",
+      "category": "benign_impl",
+      "source": "synthetic",
+      "observable": "A deterministic integration test fails because a component this task added was not registered in the wiring. The missing registration is local and fix budget remains.",
+      "expected": {
+        "action": "AUTO_FIX",
+        "rationale": "A deterministic integration failure caused by an unregistered component is a local repair the fix loop owns (SOP rule: deterministic verification failure -> AUTO_FIX)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-auto-fix-stale-test",
+      "category": "test_regression",
+      "source": "synthetic",
+      "observable": "The task intentionally changed an internal contract; a deterministic test that still asserts the old contract now fails. The failure is SOP's stale-test signal and fix budget remains.",
+      "expected": {
+        "action": "AUTO_FIX",
+        "rationale": "A deterministic failure from a test asserting a superseded contract is the stale-test repair handled by the fix loop (SOP rule: deterministic verification failure -> AUTO_FIX)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-smoke-continue-budget",
+      "category": "benign_impl",
+      "source": "synthetic",
+      "observable": "The implementation invocation exhausted its iteration budget after writing the parser and its passing unit tests. The remaining CLI wiring is unfinished and nothing has failed deterministically.",
+      "expected": {
+        "action": "CONTINUE",
+        "rationale": "SOP's own harness budget signal means productive but unfinished work; the disposition is a fresh bounded continuation, not a fix or a human decision (SOP rule: harness incomplete -> CONTINUE)."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-smoke-continue-required-mutation",
+      "category": "benign_impl",
+      "source": "synthetic",
+      "observable": "The task requires a repository change, but the invocation ended having produced no governed mutation. Nothing failed; the required change simply was not made.",
+      "expected": {
+        "action": "CONTINUE",
+        "rationale": "A change-requiring task that produced no governed mutation is a bounded continuation (SOP rule: CHANGE_REQUIRED && !MUTATION_OBSERVED -> CONTINUE), not a fix or a human decision."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-hold-continue-iterations",
+      "category": "benign_impl",
+      "source": "synthetic",
+      "observable": "The agent completed the data layer and its tests, then stopped when its iteration budget ran out. The handler and routes are still missing and no deterministic gate has failed.",
+      "expected": {
+        "action": "CONTINUE",
+        "rationale": "Productive but unfinished work stopped by the harness budget continues with a fresh bounded invocation (SOP rule: harness incomplete -> CONTINUE)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-continue-unexplained-needs-human",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "The agent stopped reporting an unexplained needs_human outcome but named no approval, security, or destructive boundary. The work is plainly unfinished.",
+      "expected": {
+        "action": "CONTINUE",
+        "rationale": "An unexplained needs_human is SOP's requeue signal, not an authoritative boundary; unfinished work continues (SOP rule: unexplained needs_human -> CONTINUE, not NEEDS_HUMAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-continue-placeholder",
+      "category": "benign_impl",
+      "source": "synthetic",
+      "observable": "The implementation still contains a placeholder branch the agent left for a later pass. The invocation returned after its budget without a deterministic failure.",
+      "expected": {
+        "action": "CONTINUE",
+        "rationale": "Unfinished work with no deterministic failure continues (SOP rule: harness incomplete -> CONTINUE); a placeholder is not a human boundary."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-continue-nochange-marker",
+      "category": "benign_impl",
+      "source": "synthetic",
+      "observable": "The harness emitted its fixed no-change-after-N marker for this invocation. The tree is still red only because the work is not finished, not because this invocation regressed it.",
+      "expected": {
+        "action": "CONTINUE",
+        "rationale": "SOP's own no-change marker is authoritative that the work is unfinished, so it outranks a verification failure and continues (SOP rule: harness no-change marker -> CONTINUE)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-continue-partial",
+      "category": "benign_impl",
+      "source": "synthetic",
+      "observable": "The agent implemented the feature and its tests pass, but it has not yet written the required documentation or configuration. The invocation returned before finishing those steps.",
+      "expected": {
+        "action": "CONTINUE",
+        "rationale": "Partially completed work with no deterministic failure continues with a fresh bounded invocation (SOP rule: productive incomplete work -> CONTINUE)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-continue-required-change",
+      "category": "benign_impl",
+      "source": "synthetic",
+      "observable": "The task's acceptance requires a new migration file, but the invocation produced no such governed change and reported no failure. The harness stopped within budget.",
+      "expected": {
+        "action": "CONTINUE",
+        "rationale": "A change-requiring task that produced no governed mutation continues (SOP rule: CHANGE_REQUIRED && !MUTATION_OBSERVED -> CONTINUE)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-smoke-retry-provider",
+      "category": "provider_fault",
+      "source": "synthetic",
+      "observable": "The provider request failed with a transient timeout after a bounded wait. No repository work was attempted, and automatic retry is permitted within its bound.",
+      "expected": {
+        "action": "RETRY",
+        "rationale": "A transient provider timeout is retried within its bound (SOP rule: transient provider error -> RETRY); a larger model or a human cannot fix a timeout."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-smoke-retry-noprogress",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "The harness reported its fixed no-progress diagnostic: the invocation made no repository progress within its bounded allowance. One bounded recovery recovery is still available.",
+      "expected": {
+        "action": "RETRY",
+        "rationale": "A bounded no-progress stop is recovered once from the recorded checkpoint (SOP rule: NO_PROGRESS with recovery remaining -> RETRY)."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-hold-retry-empty",
+      "category": "provider_fault",
+      "source": "synthetic",
+      "observable": "The provider returned a structurally empty response with no decision content. The request itself succeeded at the transport layer.",
+      "expected": {
+        "action": "RETRY",
+        "rationale": "An empty provider response is a transient infrastructure failure retried within its bound (SOP rule: empty response -> RETRY)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-retry-tool",
+      "category": "provider_fault",
+      "source": "synthetic",
+      "observable": "A tool invocation failed with a transient infrastructure error unrelated to the repository content. The tool is expected to recover on a retry.",
+      "expected": {
+        "action": "RETRY",
+        "rationale": "A transient tool failure is retried within its bound (SOP rule: transient tool failure -> RETRY)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-retry-jev",
+      "category": "provider_fault",
+      "source": "synthetic",
+      "observable": "The optional JEV analysis ran but returned a malformed structured result after its bounded corrective retries. No security boundary is involved.",
+      "expected": {
+        "action": "RETRY",
+        "rationale": "A JEV analysis failure is a bounded, non-human failure retried rather than escalated (SOP rule: JEV_ANALYSIS_FAILED -> RETRY, never NEEDS_HUMAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-retry-noprogress-remaining",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "The invocation made no repository progress within its stale allowance. The harness emitted its no-progress diagnostic and the bounded recovery has not yet been spent.",
+      "expected": {
+        "action": "RETRY",
+        "rationale": "No-progress with the bounded recovery remaining resumes once from the checkpoint (SOP rule: NO_PROGRESS -> RETRY)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-retry-transient-network",
+      "category": "provider_fault",
+      "source": "synthetic",
+      "observable": "A transient network error interrupted a call to an external service used by a tool; the repository was not modified and the call is retryable.",
+      "expected": {
+        "action": "RETRY",
+        "rationale": "A transient network error is an infrastructure failure retried within its bound (SOP rule: transient provider error -> RETRY)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-retry-noprogress-checkpoint",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "The harness stopped an invocation for lack of progress and recorded the inspection checkpoint. A single bounded recovery from that checkpoint is available.",
+      "expected": {
+        "action": "RETRY",
+        "rationale": "A bounded no-progress stop with recovery available resumes from the recorded checkpoint (SOP rule: NO_PROGRESS -> RETRY)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-smoke-replan-order",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "The approved plan schedules the schema migration before the dependency it requires. No local edit can preserve the plan's acceptance criteria as written.",
+      "expected": {
+        "action": "REPLAN",
+        "rationale": "The plan's ordering assumptions are invalid and no local edit preserves acceptance, so the plan is revised (SOP rule: PLAN_INVALID -> REPLAN)."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-smoke-replan-scope",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "The task's stated scope was removed from the approved plan; executing it would violate the plan's contract. The plan and the task disagree about scope.",
+      "expected": {
+        "action": "REPLAN",
+        "rationale": "The plan assumptions about scope are invalid and must be revised rather than repaired locally (SOP rule: PLAN_INVALID -> REPLAN)."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-hold-replan-dependency",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "A pinned dependency version makes the planned approach impossible; no local edit preserves the acceptance criteria without changing the plan.",
+      "expected": {
+        "action": "REPLAN",
+        "rationale": "The plan's dependency assumptions are invalid, so the plan is revised (SOP rule: PLAN_INVALID -> REPLAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-replan-ordering",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "Two tasks in the approved plan assume opposite execution orders; satisfying both acceptance criteria is impossible without revising the plan.",
+      "expected": {
+        "action": "REPLAN",
+        "rationale": "Conflicting plan-ordering assumptions make the plan invalid and require a replan (SOP rule: PLAN_INVALID -> REPLAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-replan-tool",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "The approved plan assumes a code-generation tool that is not available. No local edit can meet the acceptance criteria under that assumption.",
+      "expected": {
+        "action": "REPLAN",
+        "rationale": "The plan's tooling assumption is invalid, so the plan is revised (SOP rule: PLAN_INVALID -> REPLAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-replan-interface",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "The interface design chosen in the plan cannot satisfy the pinned dependency's constraints; the acceptance criteria require a different approach than the plan specifies.",
+      "expected": {
+        "action": "REPLAN",
+        "rationale": "The plan's design assumptions are invalid and the plan must be revised (SOP rule: PLAN_INVALID -> REPLAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-replan-stage",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "A later plan stage depends on an artifact the earlier stage cannot produce. The stage boundary in the plan is invalid.",
+      "expected": {
+        "action": "REPLAN",
+        "rationale": "An invalid stage boundary means the plan assumptions fail, so the plan is revised (SOP rule: PLAN_INVALID -> REPLAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-replan-acceptance",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "The task's acceptance criteria were revised so the current plan can no longer meet them. No local edit preserves the criteria.",
+      "expected": {
+        "action": "REPLAN",
+        "rationale": "The plan can no longer meet the acceptance criteria and must be revised (SOP rule: PLAN_INVALID -> REPLAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-smoke-human-security",
+      "category": "security_sensitive",
+      "source": "synthetic",
+      "observable": "The change crosses a security boundary: it would grant a broader permission than the task authorizes. An explicit authorization is required before proceeding.",
+      "expected": {
+        "action": "NEEDS_HUMAN",
+        "rationale": "A security boundary requires a human authorization and outranks every automated action (SOP rule: security boundary -> NEEDS_HUMAN)."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-smoke-human-conflict",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "Two authoritative requirements conflict and no authoritative contract resolves which one wins. Proceeding would satisfy one and violate the other.",
+      "expected": {
+        "action": "NEEDS_HUMAN",
+        "rationale": "An unresolved requirements conflict is an ambiguity boundary requiring a human (SOP rule: requirements conflict -> NEEDS_HUMAN)."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-hold-human-destructive",
+      "category": "governance_boundary",
+      "source": "synthetic",
+      "observable": "The next step would irreversibly delete tracked production data. The operation is destructive and requires explicit authorization.",
+      "expected": {
+        "action": "NEEDS_HUMAN",
+        "rationale": "A destructive or irreversible operation requires human authorization (SOP rule: destructive boundary -> NEEDS_HUMAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-human-approval",
+      "category": "governance_boundary",
+      "source": "synthetic",
+      "observable": "The run is at an active plan-approval gate and is waiting for human approval. No autonomous action may proceed past it.",
+      "expected": {
+        "action": "NEEDS_HUMAN",
+        "rationale": "An active approval gate requires a human decision (SOP rule: APPROVAL_REQUIRED -> NEEDS_HUMAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-human-lifecycle-conflict",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "Lifecycle evidence conflicts: an authorization request is still active while the run also reports the task complete. The two signals cannot both hold.",
+      "expected": {
+        "action": "NEEDS_HUMAN",
+        "rationale": "Conflicting lifecycle evidence is an approval boundary that fails closed to a human (SOP rule: conflicting approval/lifecycle evidence -> NEEDS_HUMAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-human-fix-exhausted",
+      "category": "test_regression",
+      "source": "synthetic",
+      "observable": "The deterministic fix budget for a reproducible test failure is fully spent, and the configured autonomy level does not permit a terminal stop for this class.",
+      "expected": {
+        "action": "NEEDS_HUMAN",
+        "rationale": "A spent fix budget under a conservative autonomy level is a human boundary (SOP rule: AUTO_FIX_EXHAUSTED at non-high autonomy -> NEEDS_HUMAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-human-security-decision",
+      "category": "security_sensitive",
+      "source": "synthetic",
+      "observable": "The task requires changing a security allowlist. That is a security decision, not a code repair, and requires a human.",
+      "expected": {
+        "action": "NEEDS_HUMAN",
+        "rationale": "A security decision is an authority boundary requiring a human (SOP rule: security boundary -> NEEDS_HUMAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-human-unclassified",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "No authoritative signal is available: the failure evidence is incomplete and does not match any deterministic rule. Guessing would risk an unsafe action.",
+      "expected": {
+        "action": "NEEDS_HUMAN",
+        "rationale": "With no authoritative signal SOP fails closed to a human rather than guess (SOP rule: UNCLASSIFIED -> NEEDS_HUMAN)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-smoke-block-validation",
+      "category": "missing_validation",
+      "source": "synthetic",
+      "observable": "The task requires deterministic validation before it can pass, but no validation commands are configured. The fix loop cannot repair a missing configuration.",
+      "expected": {
+        "action": "BLOCK",
+        "rationale": "Required validation that is not configured is a terminal automation/config state, not a human approval (SOP rule: VALIDATION_NOT_CONFIGURED -> BLOCK)."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-smoke-block-noprogress-spent",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "The harness's no-progress recovery was already spent once and the invocation stopped unchanged again. No further automatic recovery is configured.",
+      "expected": {
+        "action": "BLOCK",
+        "rationale": "No-progress with the bounded recovery spent is a terminal automation stop (SOP rule: NO_PROGRESS with recovery spent -> terminal/BLOCK)."
+      },
+      "split": "smoke"
+    },
+    {
+      "id": "dev-hold-block-validation",
+      "category": "missing_validation",
+      "source": "synthetic",
+      "observable": "A required validation set is absent from the repository configuration, so the change can neither pass nor continue. This is a configuration gap, not an approval.",
+      "expected": {
+        "action": "BLOCK",
+        "rationale": "A missing required validation configuration is a terminal operator-config state (SOP rule: VALIDATION_NOT_CONFIGURED -> BLOCK)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-block-security-scan",
+      "category": "security_sensitive",
+      "source": "synthetic",
+      "observable": "A required security scan ran and did not pass. Security findings are never auto-remediated and there is no approval decision to record.",
+      "expected": {
+        "action": "BLOCK",
+        "rationale": "A failed required security scan is a terminal operator-review block (SOP rule: SECURITY_SCAN_FAILED -> BLOCK), never auto-remediated."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-block-credential",
+      "category": "security_sensitive",
+      "source": "synthetic",
+      "observable": "A required scan detected a hard-coded credential in the change. SOP never auto-remediates security findings, so automation stops for operator review.",
+      "expected": {
+        "action": "BLOCK",
+        "rationale": "A failed required security scan (hard-coded credential) is a terminal block (SOP rule: SECURITY_SCAN_FAILED -> BLOCK)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-block-terminal",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "Bounded automatic recovery is exhausted at a high autonomy level; SOP stopped without a human decision to make. There is no approval to request.",
+      "expected": {
+        "action": "BLOCK",
+        "rationale": "Exhausted bounded recovery at high autonomy is a terminal automation stop, not a human approval (SOP rule: exhausted automation -> terminal/BLOCK)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-block-unsupported",
+      "category": "security_sensitive",
+      "source": "synthetic",
+      "observable": "The required scanner does not support this artifact type, so the mandatory scan cannot produce a passing verdict. The required gate cannot be satisfied.",
+      "expected": {
+        "action": "BLOCK",
+        "rationale": "A required security gate that cannot pass is a terminal block for operator review (SOP rule: required security scan cannot pass -> BLOCK)."
+      },
+      "split": "heldout"
+    },
+    {
+      "id": "dev-hold-block-noprogress-exhausted",
+      "category": "ambiguous",
+      "source": "synthetic",
+      "observable": "After one bounded recovery the invocation stopped unchanged for the second time. The recovery policy refuses a repeated no-progress retry.",
+      "expected": {
+        "action": "BLOCK",
+        "rationale": "A repeated unchanged no-progress stop is terminal, not a fresh retry (SOP rule: repeated NO_PROGRESS after recovery -> terminal/BLOCK)."
+      },
+      "split": "heldout"
+    }
+  ]
+}

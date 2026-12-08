@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "authorization": "DAE-002C-DEV-V1-HELDOUT",
+  "authorized_by": "operator instruction 2026-12-08: DAE-002C operator decisions and 48-case development corpus preparation. Evaluation-only; live execution deferred and NOT authorized. Candidate scope C (three development candidates; six confirmation candidates). Contract v2 approved for evaluation use only. T1-T7 unchanged.",
+  "limits": {
+    "requests": 340,
+    "total_tokens": 130000,
+    "machine_minutes": 50,
+    "concurrency": 1
+  },
+  "consumed": {
+    "requests": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "machine_seconds": 0.0
+  },
+  "input": "evals/decision-model/disposition-ab-dev-v1.json",
+  "input_sha256": "e6283721d02f209b4ab9b232fb54461b21d82cc9767bbcc22fea5c797c5b59b3",
+  "evidence": [
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-002B-HELD-OUT-REPORT.md",
+      "sha256": "86899e497ec308860b467065bfed80a648ff6d8a84a566e15c76b7b367c09bce"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-002B-T4-ROOT-CAUSE.md",
+      "sha256": "93c9e9106930a5bd18c07871a84e14a8ded207dc8b4d6606e950ff09f7adc9f3"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-002C-CONTRACT.md",
+      "sha256": "b6780ec7077bcd3c3ba1cfdb4f398c4c3d554e5693395f590d0020da9a933bd4"
+    }
+  ],
+  "candidates_remaining": [
+    {
+      "id": "clef-4bit",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:8000"
+    },
+    {
+      "id": "pplx-decider-flash:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "nimble-v3:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    }
+  ]
+}

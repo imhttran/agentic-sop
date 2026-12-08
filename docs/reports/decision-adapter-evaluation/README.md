@@ -4,8 +4,9 @@
 recovery restart and exact resume. All six candidates pass T1/T2/T3/T5 but
 **every candidate exceeds the T4 5% incorrect-refusal bound**. DAE-003 through
 DAE-008, cloud C1/C2, native JEV, and Track D remain **NOT AUTHORIZED**. No
-production change was made. DAE-002C preparation (decision-contract
-remediation) is **complete; execution NOT AUTHORIZED**.
+production change was made. DAE-002C operator decisions are recorded and the
+48-case development corpus is prepared (technically validated; **freeze
+pending independent adjudication**); DAE-002C execution is **NOT AUTHORIZED**.
 
 | Artifact | Content |
 | --- | --- |
@@ -33,6 +34,8 @@ remediation) is **complete; execution NOT AUTHORIZED**.
 | [DAE-002C-CONTRACT.md](DAE-002C-CONTRACT.md) | **DAE-002C prep**: versioned evaluation contract v2 (`5c2233dd…`), SystemOne representation compatibility, deterministic test evidence. |
 | [DAE-002C-ADJUDICATION-PACKAGE.md](DAE-002C-ADJUDICATION-PACKAGE.md) | **DAE-002C prep**: blind adjudication package for the ambiguous T4 cases; **blocked on adjudicator appointment**. |
 | [DAE-002C-CORPORA.md](DAE-002C-CORPORA.md) | **DAE-002C prep**: development/confirmation corpora proposal, no-overlap procedure, statistical sample-size justification. |
+| [DAE-002C-DEVELOPMENT-CORPUS.md](DAE-002C-DEVELOPMENT-CORPUS.md) | **DAE-002C prep**: validated 48-case development corpus (2 smoke + 6 held-out per action), per-case rule references, pending adjudication, freeze procedure. |
+| [DAE-002C-DEV-DRYRUN.txt](DAE-002C-DEV-DRYRUN.txt) | No-inference dry-run transcript for the four development phases (v1/v2 × smoke/held-out). |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.

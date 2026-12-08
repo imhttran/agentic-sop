@@ -499,6 +499,9 @@ func TestExecuteDAEContractSelection(t *testing.T) {
 		if got, _ := meta["contract_sha256"].(string); got != daeContractSHA256(tc.contract) {
 			t.Fatalf("contract %d: RUN-META hash %q, want %q", tc.contract, got, daeContractSHA256(tc.contract))
 		}
+		if got, _ := meta["prompt_sha256"].(string); got != daeContractSHA256(tc.contract) {
+			t.Fatalf("contract %d: RUN-META prompt_sha256 %q, want %q", tc.contract, got, daeContractSHA256(tc.contract))
+		}
 	}
 }
 

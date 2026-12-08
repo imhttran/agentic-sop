@@ -603,6 +603,17 @@ against the general-purpose cloud-model evaluation.
   [DAE-002C-CORPORA.md](../reports/decision-adapter-evaluation/DAE-002C-CORPORA.md);
   packet: [DAE-002C-AUTHORIZATION-PACKET.md](DAE-002-READINESS/DAE-002C-AUTHORIZATION-PACKET.md).
   DAE-002C execution and DAE-003 remain unauthorized.
+- **DAE-002C operator decisions + 48-case corpus (recorded 2026-12-08):**
+  operator scope C (three development / six confirmation candidates); a 48-case
+  development corpus (2 smoke + 6 held-out per action; validator unchanged);
+  observed-rate confirmation; contract v2 approved for evaluation use only;
+  independent adjudication required; live execution deferred. Prepared:
+  [DAE-002C-OPERATOR-DECISION-RECORD.md](DAE-002-READINESS/DAE-002C-OPERATOR-DECISION-RECORD.md),
+  [DAE-002C-DEVELOPMENT-CORPUS.md](../reports/decision-adapter-evaluation/DAE-002C-DEVELOPMENT-CORPUS.md),
+  [DAE-002C-DEVELOPMENT-AUTHORIZATION-PACKET.md](DAE-002-READINESS/DAE-002C-DEVELOPMENT-AUTHORIZATION-PACKET.md),
+  [DAE-002C-CONFIRMATION-PROCEDURE.md](DAE-002-READINESS/DAE-002C-CONFIRMATION-PROCEDURE.md).
+  The corpus freeze is pending independent adjudication; live execution is not
+  authorized.
 - **Supplemental candidate (clef:27b-cloud):** introduced after DAE-002A and
   prepared, not authorized. C0/C1/C2 budget files and the readiness/packet are in
   [DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md](DAE-002-READINESS/DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md).
