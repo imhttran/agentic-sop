@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "authorization": "DAE-002B-RESUME",
+  "authorized_by": "operator instruction 2026-12-08: DAE-002B recovery preparation and deterministic resume support only; no live inference",
+  "limits": {
+    "requests": 1037,
+    "total_tokens": 335780,
+    "machine_minutes": 103.49320554515,
+    "concurrency": 1
+  },
+  "consumed": {
+    "requests": 532,
+    "input_tokens": 127888,
+    "output_tokens": 0,
+    "machine_seconds": 2609.592332709
+  },
+  "resume_seed": {
+    "requests": 165,
+    "input_tokens": 42108,
+    "output_tokens": 0,
+    "machine_seconds": 2398.7,
+    "attempts_sha256": "ecee3f37d1ada474c4a6b5f39d02a9a52c9836bde1716db78920d5bc0a0d8998"
+  },
+  "input": "evals/decision-model/disposition-ab-v1.json",
+  "input_sha256": "0296db27e415de9b7eb19d2df3508a43665969164b0cba8eb7fef1f85c99dcfa",
+  "evidence": [
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-002B-20261208T062618Z/attempts-heldout.jsonl",
+      "sha256": "ecee3f37d1ada474c4a6b5f39d02a9a52c9836bde1716db78920d5bc0a0d8998"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-002B-20261208T062618Z/SHA256SUMS",
+      "sha256": "0cd0b885d9bc0c96255175fd7c7c142ff1372c59a0092b65a8d2bbb1daf57e17"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-002A-SMOKE-REPORT.md",
+      "sha256": "30ff4647a6c87a16430ba6f8cb4b89e88d078c495219a0761cd48ce7e42e3635"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-001-COMPATIBILITY-REPORT.md",
+      "sha256": "264bab3d4a3c606e6350d6204f5cb76972b50e5991615f8b465ecdf188f507b0"
+    }
+  ],
+  "candidates_remaining": [
+    {
+      "id": "clef-4bit",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:8000"
+    },
+    {
+      "id": "clef-flash-4bit",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:8000"
+    },
+    {
+      "id": "pplx-decider-flash:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "nimble:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "nimble-v3:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "autotrust-jev:9b",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    }
+  ]
+}

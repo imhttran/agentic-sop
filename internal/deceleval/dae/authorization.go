@@ -50,6 +50,17 @@ type Evidence struct {
 	SHA256 string `json:"sha256"`
 }
 
+// ResumeSeed records the partial execution a resume must continue. It is
+// optional. When present, the resume runner verifies the existing attempts file
+// matches this seed (hash and consumption) before dispatching missing attempts.
+type ResumeSeed struct {
+	Requests       int64   `json:"requests"`
+	InputTokens    int64   `json:"input_tokens"`
+	OutputTokens   int64   `json:"output_tokens"`
+	MachineSeconds float64 `json:"machine_seconds"`
+	AttemptsSHA256 string  `json:"attempts_sha256"`
+}
+
 // Candidate is one remaining compatibility probe.
 type Candidate struct {
 	ID       string `json:"id"`
@@ -68,6 +79,7 @@ type Authorization struct {
 	InputSHA256  string      `json:"input_sha256"`
 	Evidence     []Evidence  `json:"evidence"`
 	Candidates   []Candidate `json:"candidates_remaining"`
+	ResumeSeed   *ResumeSeed `json:"resume_seed,omitempty"`
 }
 
 // DryRunReport is the no-inference preflight result.
@@ -183,6 +195,20 @@ func (a Authorization) Validate() error {
 	if int64(len(a.Candidates)) > a.RemainingRequests() {
 		return fmt.Errorf("dae: %d candidates exceed %d remaining requests", len(a.Candidates), a.RemainingRequests())
 	}
+	if a.ResumeSeed != nil {
+		if err := a.ResumeSeed.Validate(); err != nil {
+			return fmt.Errorf("dae: resume_seed: %w", err)
+		}
+		if a.ResumeSeed.Requests > a.Consumed.Requests {
+			return fmt.Errorf("dae: resume_seed requests %d exceed consumed %d", a.ResumeSeed.Requests, a.Consumed.Requests)
+		}
+		if used := a.ResumeSeed.InputTokens + a.ResumeSeed.OutputTokens; used > a.Consumed.InputTokens+a.Consumed.OutputTokens {
+			return fmt.Errorf("dae: resume_seed tokens %d exceed consumed %d", used, a.Consumed.InputTokens+a.Consumed.OutputTokens)
+		}
+		if a.ResumeSeed.MachineSeconds > a.Consumed.MachineSeconds+1e-6 {
+			return fmt.Errorf("dae: resume_seed machine seconds %.3f exceed consumed %.3f", a.ResumeSeed.MachineSeconds, a.Consumed.MachineSeconds)
+		}
+	}
 	return nil
 }
 
@@ -291,4 +317,18 @@ func HashFile(path string) (string, error) {
 	}
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:]), nil
+}
+
+// Validate reports the first resume-seed contract violation.
+func (r ResumeSeed) Validate() error {
+	if r.Requests <= 0 {
+		return fmt.Errorf("requests must be positive")
+	}
+	if r.InputTokens < 0 || r.OutputTokens < 0 || r.MachineSeconds < 0 {
+		return fmt.Errorf("values must be non-negative")
+	}
+	if err := validSHA256(r.AttemptsSHA256); err != nil {
+		return fmt.Errorf("attempts hash: %w", err)
+	}
+	return nil
 }

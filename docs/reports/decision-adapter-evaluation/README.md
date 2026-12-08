@@ -21,6 +21,7 @@ fallback, or recommendation result exists yet.
 | [DAE-C0-20261208T060955Z/README.md](DAE-C0-20261208T060955Z/README.md) | C0 evidence index: probe result, budget status, run metadata, preflight snapshot, `SHA256SUMS`. |
 | [DAE-002B-PARTIAL-BLOCKER-REPORT.md](DAE-002B-PARTIAL-BLOCKER-REPORT.md) | **DAE-002B INCOMPLETE (165/648), BLOCKED**: oMLX ~11× degradation; partial `clef-4bit`/`clef-flash` metrics; accounting; resume/ceiling blocker. |
 | [DAE-002B-20261208T062618Z/README.md](DAE-002B-20261208T062618Z/README.md) | Partial DAE-002B evidence index: 165 attempts, runtime snapshots, `SHA256SUMS`. |
+| [DAE-002B recovery readiness](../../plans/DAE-002-READINESS/DAE-002B-RECOVERY-READINESS.md) | **Prepared, not authorized**: oMLX degradation assessment, exact resume capability (`-resume`, 483 matrix), reconciled ledger, 60-min amended window, resume command. |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.

@@ -39,6 +39,9 @@ type daeOptions struct {
 	// endpoint does not advertise it in /api/tags (cloud model). Evaluation-only;
 	// the request still fails closed if the model cannot serve.
 	assumeAvailable bool
+	// resume continues an existing attempts-<split>.jsonl, dispatching only the
+	// missing identities and never truncating the original records.
+	resume bool
 }
 
 // daeProviderFactory constructs the provider for one candidate. Tests inject a
@@ -66,6 +69,7 @@ type daeRunStatus struct {
 	BudgetError   bool                 `json:"budget_error"`
 	NoRetry       bool                 `json:"no_retry"`
 	NoFallback    bool                 `json:"no_fallback"`
+	Resume        bool                 `json:"resume,omitempty"`
 	Budget        dae.Summary          `json:"budget_summary"`
 	Notes         []string             `json:"notes,omitempty"`
 }
@@ -81,6 +85,9 @@ func runDAEMode(ctx context.Context, root string, corpus *deceleval.ABCorpus, co
 	}
 	if err := corpusMatchesAuthorization(corpusSHA, auth); err != nil {
 		return err
+	}
+	if opt.resume {
+		return runDAEResumeMode(ctx, auth, corpus, corpusSHA, opt, dae.NewProvider)
 	}
 	plan, err := planDAE(auth, corpus, corpusSHA, opt)
 	if err != nil {
@@ -485,6 +492,222 @@ func corpusMatchesAuthorization(corpusSHA string, auth *dae.Authorization) error
 		return fmt.Errorf("deceleval-ab: corpus %s does not match authorization input %s", corpusSHA, auth.InputSHA256)
 	}
 	return nil
+}
+
+// runDAEResumeMode continues a partial held-out attempt log. It validates the
+// existing identities and the recorded accounting, selects exactly the missing
+// attempts, and appends only those.
+func runDAEResumeMode(ctx context.Context, auth *dae.Authorization, corpus *deceleval.ABCorpus, corpusSHA string, opt daeOptions, factory daeProviderFactory) error {
+	if auth.ResumeSeed == nil {
+		return errors.New("deceleval-ab: resume requires resume_seed in the authorization")
+	}
+	if strings.TrimSpace(opt.outDir) == "" {
+		return errors.New("deceleval-ab: -out is required for a resume")
+	}
+	splits, err := daeSplits(opt.split)
+	if err != nil {
+		return err
+	}
+	if len(splits) != 1 {
+		return fmt.Errorf("deceleval-ab: resume runs one split at a time, got %v", splits)
+	}
+	split := splits[0]
+	reps := daeRepetitions(split, opt.repeat)
+	candidates := daeFilterCandidates(auth.Candidates, opt.candidate)
+	if len(candidates) == 0 {
+		return fmt.Errorf("deceleval-ab: no candidate matches %q", opt.candidate)
+	}
+	cases := corpus.Split(split)
+	path := filepath.Join(opt.outDir, "attempts-"+split+".jsonl")
+	existing, err := readAttemptsFile(path)
+	if err != nil {
+		return fmt.Errorf("deceleval-ab: read existing attempts: %w", err)
+	}
+	dcands := toDAECandidates(candidates)
+	if err := deceleval.ValidateResumeAttempts(split, cases, dcands, reps, existing); err != nil {
+		return err
+	}
+	if err := verifyResumeSeed(path, existing, auth.ResumeSeed); err != nil {
+		return err
+	}
+	missing := deceleval.MissingResumeItems(split, cases, dcands, reps, existing)
+	if int64(len(missing)) > auth.RemainingRequests() {
+		return fmt.Errorf("deceleval-ab: resume plans %d attempts, exceeding %d remaining requests", len(missing), auth.RemainingRequests())
+	}
+	if opt.dryRun {
+		printResumePlan(split, candidates, missing, auth.RemainingRequests(), auth.RemainingTokens())
+		return nil
+	}
+	status, runErr := executeDAEResume(ctx, auth, corpus, corpusSHA, opt, split, candidates, missing, factory)
+	if err := writeJSON(filepath.Join(opt.outDir, "BUDGET-STATUS.json"), status); err != nil {
+		return err
+	}
+	return runErr
+}
+
+func readAttemptsFile(path string) ([]deceleval.DAEAttempt, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	dec := json.NewDecoder(f)
+	var out []deceleval.DAEAttempt
+	for {
+		var a deceleval.DAEAttempt
+		if err := dec.Decode(&a); err != nil {
+			if errors.Is(err, io.EOF) {
+				return out, nil
+			}
+			return nil, err
+		}
+		out = append(out, a)
+	}
+}
+
+func toDAECandidates(cs []dae.Candidate) []deceleval.DAECandidate {
+	out := make([]deceleval.DAECandidate, len(cs))
+	for i, c := range cs {
+		out[i] = deceleval.DAECandidate{ID: c.ID, Provider: c.Provider, Endpoint: c.Endpoint}
+	}
+	return out
+}
+
+func verifyResumeSeed(path string, attempts []deceleval.DAEAttempt, seed *dae.ResumeSeed) error {
+	hash, err := dae.HashFile(path)
+	if err != nil {
+		return err
+	}
+	if hash != seed.AttemptsSHA256 {
+		return fmt.Errorf("deceleval-ab: resume attempts hash %s does not match seed %s", hash, seed.AttemptsSHA256)
+	}
+	c := deceleval.TotalConsumption(attempts)
+	if int64(c.Requests) != seed.Requests {
+		return fmt.Errorf("deceleval-ab: resume seed requests %d does not match attempts %d", seed.Requests, c.Requests)
+	}
+	if int64(c.InputTokens) != seed.InputTokens || int64(c.OutputTokens) != seed.OutputTokens {
+		return fmt.Errorf("deceleval-ab: resume seed tokens %d/%d do not match attempts %d/%d", seed.InputTokens, seed.OutputTokens, c.InputTokens, c.OutputTokens)
+	}
+	if c.MachineSeconds < seed.MachineSeconds-1 || c.MachineSeconds > seed.MachineSeconds+1 {
+		return fmt.Errorf("deceleval-ab: resume seed machine %.3fs does not match attempts %.3fs", seed.MachineSeconds, c.MachineSeconds)
+	}
+	return nil
+}
+
+func executeDAEResume(ctx context.Context, auth *dae.Authorization, corpus *deceleval.ABCorpus, corpusSHA string, opt daeOptions, split string, candidates []dae.Candidate, missing []deceleval.ResumeItem, factory daeProviderFactory) (daeRunStatus, error) {
+	budget, err := dae.NewBudget(auth)
+	if err != nil {
+		return daeRunStatus{}, err
+	}
+	defer budget.Close()
+	status := daeRunStatus{
+		Authorization: auth.ID,
+		StartedAt:     time.Now().UTC().Format(time.RFC3339),
+		NoRetry:       true,
+		NoFallback:    true,
+		Resume:        true,
+	}
+	path := filepath.Join(opt.outDir, "attempts-"+split+".jsonl")
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return status, err
+	}
+	enc := json.NewEncoder(file)
+	closeFile := func() error { return file.Close() }
+
+	byCand := map[string][]deceleval.ResumeItem{}
+	for _, it := range missing {
+		byCand[it.Candidate.ID] = append(byCand[it.Candidate.ID], it)
+	}
+	var runErr error
+	attempted := 0
+	for _, c := range candidates {
+		items := byCand[c.ID]
+		cs := daeCandidateStatus{Candidate: c, Splits: []string{split}}
+		if len(items) == 0 {
+			cs.Available = true
+			status.Candidates = append(status.Candidates, cs)
+			continue
+		}
+		provider, perr := factory(c, opt.timeout)
+		if perr != nil {
+			cs.Error = perr.Error()
+			status.Candidates = append(status.Candidates, cs)
+			continue
+		}
+		availCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		available := dae.CheckAvailability(availCtx, provider, opt.assumeAvailable)
+		cancel()
+		if !available {
+			cs.Error = "model is not advertised by the endpoint"
+			status.Candidates = append(status.Candidates, cs)
+			continue
+		}
+		cs.Available = true
+		for _, it := range items {
+			res := dae.RunProbe(ctx, budget, provider, deceleval.BuildABRequest(it.Case), c, opt.timeout)
+			attempt := daeAttemptFromProbe(c, it.Case, split, it.Repetition, res)
+			if err := enc.Encode(attempt); err != nil {
+				runErr = err
+				break
+			}
+			attempted++
+			if res.ErrorCategory == "budget" {
+				runErr = errDAEBudget
+				break
+			}
+		}
+		status.Candidates = append(status.Candidates, cs)
+		if runErr != nil {
+			break
+		}
+	}
+	if cerr := closeFile(); cerr != nil && runErr == nil {
+		runErr = cerr
+	}
+	if err := writeDAESplitSummary(opt.outDir, split, candidates, corpus, opt); err != nil {
+		status.Notes = append(status.Notes, "summary write failed: "+err.Error())
+	}
+	status.FinishedAt = time.Now().UTC().Format(time.RFC3339)
+	status.Budget = budget.Summary()
+	status.BudgetError = errors.Is(runErr, errDAEBudget)
+	status.Completed = runErr == nil && !statusHasUnavailable(status) && attempted == len(missing)
+	meta := map[string]any{
+		"authorization": auth.ID,
+		"corpus_sha256": corpusSHA,
+		"prompt_sha256": deceleval.ABPromptSHA256(),
+		"retry":         false,
+		"fallback":      false,
+		"concurrency":   1,
+		"split":         split,
+		"repeat":        opt.repeat,
+		"resume":        true,
+		"planned":       len(missing),
+		"attempted":     attempted,
+	}
+	if err := writeJSON(filepath.Join(opt.outDir, "RUN-META.json"), meta); err != nil {
+		return status, err
+	}
+	if runErr != nil {
+		return status, runErr
+	}
+	if !status.Completed {
+		return status, fmt.Errorf("deceleval-ab: resume incomplete; see BUDGET-STATUS.json")
+	}
+	return status, nil
+}
+
+func printResumePlan(split string, candidates []dae.Candidate, missing []deceleval.ResumeItem, remainingReq, remainingTok int64) {
+	counts := map[string]int{}
+	for _, it := range missing {
+		counts[it.Candidate.ID]++
+	}
+	fmt.Printf("DAE-002B resume dry run: split=%s\n", split)
+	fmt.Printf("remaining: %d requests, %d tokens\n", remainingReq, remainingTok)
+	fmt.Printf("planned missing attempts: %d\n", len(missing))
+	for _, c := range candidates {
+		fmt.Printf("  - %s: %d remaining\n", c.ID, counts[c.ID])
+	}
 }
 
 func printDAEPlan(p daePlan) {
