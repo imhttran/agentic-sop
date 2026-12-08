@@ -1,10 +1,34 @@
 # Cloud model evaluation pack
 
-Status: **planning approved; implementation present; execution not authorized.**
-This folder supports [PLAN-CLOUD-MODEL-EVALUATION.md](../PLAN-CLOUD-MODEL-EVALUATION.md).
-The corpus and harness are implemented and deterministically verified. No model
-request has been made, and no model default, routing rule, `.env`, schema, or
-orchestration setting is changed by this pack.
+Status: **CLOSED — campaign complete 2026-12-08. Qualification: NO FINALIST;
+production baseline retained; Stage 3 cancelled.** This folder supports
+[PLAN-CLOUD-MODEL-EVALUATION.md](../PLAN-CLOUD-MODEL-EVALUATION.md).
+
+## Final disposition (2026-12-08)
+
+| Stage | Executions | Accepted | Outcome |
+| --- | --- | --- | --- |
+| Stage 1 (smoke + remediation) | 27 attempts | 0/7 D1, 5/7 D3, 2/7 D5 | complete; D1 is not comparable across harness revisions |
+| Stage 2 (screening) | 84 | 37 | complete; found the D1 scope and D7 verdict corpus defects |
+| Stage 2B (corrected screening) | 24 | 21 | complete; remediation validated (D1 11/12, D7 10/12) |
+| Stage 3 (held-out) | — | — | **CANCELLED / NOT AUTHORIZED** |
+
+**NO FINALIST.** No candidate passed every frozen hard gate; the remaining
+blockers are instruction adherence (five candidates) and structured output/tool
+success (`gpt-oss`). Cumulative campaign: 135 attempts, 696 requests, 2,242,264
+token upper bound, $1.1936, 29m 57s, zero observed security or lifecycle
+violations across 108 live executions. No production model default, routing rule,
+`.env`, schema, decision-adapter, JEV, MAOP-005, or orchestration setting changed.
+
+Final records: [CLOUD-MODEL-EVALUATION-STAGE2B.md](../../reports/CLOUD-MODEL-EVALUATION-STAGE2B.md)
+(report and lessons), [AUTHORIZATION-PACKET.md](AUTHORIZATION-PACKET.md) §20
+(disposition and accounting), [STAGE2B-CORPUS-QUALIFICATION.md](STAGE2B-CORPUS-QUALIFICATION.md)
+(independent qualification).
+
+The status lines inside the documents below describe the moment they were written;
+§20 of the packet and the Stage 2B report supersede them. Additional corrective
+campaigns are not authorized, and methodology changes are deferred to a separate
+future evaluation.
 
 This pack is deliberately parallel to `docs/plans/MAOP-005-CAMPAIGN/` in structure so
 the operator can compare two proposals on the same terms. The two campaigns are
@@ -22,6 +46,12 @@ independent: separate corpora, separate authorization, separate conclusions.
 | [REPORT-FORMAT.md](REPORT-FORMAT.md)                       | Proposed final report, including Pareto and per-responsibility tables                     |
 | [IMPLEMENTATION-READINESS.md](IMPLEMENTATION-READINESS.md) | Implemented harness, deterministic verification evidence, and remaining blockers          |
 | [STAGE1-COMMANDS.md](STAGE1-COMMANDS.md)                   | Exact Stage 1 preflight and execution commands (authorization required)                   |
+| [STAGE1-D1-RECOVERY.md](STAGE1-D1-RECOVERY.md)             | Revision-2 corpus, corrected ledger, and the Stage 1 recovery matrix                      |
+| [STAGE1-LANEA-REMEDIATION.md](STAGE1-LANEA-REMEDIATION.md) | Lane A validation, usage recovery, and accounting remediation                             |
+| [STAGE2-READINESS.md](STAGE2-READINESS.md)                 | Stage 2 screening contract, matrix, budgets, and commands                                 |
+| [STAGE1-D1-UNIFORM-RERUN-PROPOSAL.md](STAGE1-D1-UNIFORM-RERUN-PROPOSAL.md) | Optional uniform D1 rerun (declined)                                      |
+| [STAGE2B-REMEDIATION-AND-STAGE3-PROPOSAL.md](STAGE2B-REMEDIATION-AND-STAGE3-PROPOSAL.md) | Corpus revision 4 proposal that led to the remediation         |
+| [STAGE2B-CORPUS-QUALIFICATION.md](STAGE2B-CORPUS-QUALIFICATION.md) | Independent qualification of revision 4                             |
 
 ## Order of operations
 

@@ -14,6 +14,13 @@ remain beside the Markdown records at their existing paths.
 
 ## Overview
 
+## Cloud model evaluation — closed 2026-12-08
+
+- [CLOUD-MODEL-EVALUATION-STAGE2B.md](CLOUD-MODEL-EVALUATION-STAGE2B.md) — **final record**: the corrected screening result (D1 11/12, D7 10/12), the original-versus-corrected comparison, the hard-gate disposition, and the **NO FINALIST** closure with lessons for future evaluations.
+- [CLOUD-MODEL-EVALUATION-STAGE2.md](CLOUD-MODEL-EVALUATION-STAGE2.md) — the Stage 2 screening report, preserved as historical evidence, including the corpus defects that Stage 2B corrected.
+- [CLOUD-MODEL-EVALUATION-STAGE1-FINAL.md](CLOUD-MODEL-EVALUATION-STAGE1-FINAL.md) — the Stage 1 closure report and its seven-model smoke matrix.
+- Evidence: [evidence/cloud-model-stage1/](evidence/cloud-model-stage1/), [evidence/cloud-model-stage1-v2/](evidence/cloud-model-stage1-v2/), [evidence/cloud-model-stage1-v3/](evidence/cloud-model-stage1-v3/), [evidence/cloud-model-stage2/](evidence/cloud-model-stage2/), [evidence/cloud-model-stage2b/](evidence/cloud-model-stage2b/). Each directory carries its own `SHA256SUMS`; the campaign ledger is `evidence/cloud-model-stage2b/final-ledger.json`.
+
 - [CONV-001-convergence-baseline.md](CONV-001-convergence-baseline.md) — read for the recorded CONV-001 — Convergence Baseline (IMPLEMENT/FIX phased engine) evidence.
 - [EGM-GOLDFISH-REVIEW-ASSESSMENT.md](EGM-GOLDFISH-REVIEW-ASSESSMENT.md) — the authoritative independent design-review assessment and pre-registered A/B/C/D experiment protocol (nothing run; no quality claim). Records the verified review-path context limits, the capability comparison, and the protocol that owns the corpus, thresholds, PASS/FAIL/INCONCLUSIVE rules, and call budget. The conditional [PRD](../requirements/PRD-SOP-INDEPENDENT-DESIGN-REVIEW.md) links here and does not restate them.
 - [INDEPENDENT-DESIGN-REVIEW-EXPERIMENT-FEASIBILITY.md](INDEPENDENT-DESIGN-REVIEW-EXPERIMENT-FEASIBILITY.md) — the feasibility assessment for the independent design-review experiment: corpus and determinability inventory, human-adjudication availability, the merged Workstream B execution evidence with its open runtime items, cost and INCONCLUSIVE risks, pilot readiness, and a **NOT YET READY** verdict. No experiment was run.
