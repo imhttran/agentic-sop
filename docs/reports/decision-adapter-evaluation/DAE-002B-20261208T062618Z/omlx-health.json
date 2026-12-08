@@ -1,0 +1,1 @@
+{"status":"healthy","default_model":"gemma-4-26B-A4B-it-MLX-4bit","engine_pool":{"model_count":5,"loaded_count":3,"final_ceiling":66286628464,"current_model_memory":26005818800},"mcp":null,"pid":87624}
