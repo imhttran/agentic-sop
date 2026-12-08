@@ -1,6 +1,7 @@
 # PLAN — Specialized Decision-Adapter Evaluation
 
 **Status:** PREPARED — DAE-001 **COMPLETE** (six-model compatibility);
+DAE-002 readiness is **prepared but NOT AUTHORIZED**;
 DAE-002–DAE-008 NOT AUTHORIZED. This document designs an evaluation; it changes
 no configuration. The read-only inventory is in
 [DAE-000-MODEL-INVENTORY.md](../reports/decision-adapter-evaluation/DAE-000-MODEL-INVENTORY.md);
@@ -562,6 +563,12 @@ against the general-purpose cloud-model evaluation.
 - **Acceptance:** all counts and denominators present; missing data
   `UNAVAILABLE`; every incorrect approval listed with its case id.
 - **Deps:** DAE-001.
+- **Readiness (prepared, not authorized):** eligible candidates, frozen
+  configuration, threshold packet, resource allocation, implementation
+  prerequisites, and operator authorization requirements are in
+  [DAE-002-READINESS/](DAE-002-READINESS/README.md). DAE-002 live execution still
+  requires a signed authorization, a frozen budget, merged prerequisites, and a
+  separate run authorization.
 
 ### DAE-003 — Performance
 

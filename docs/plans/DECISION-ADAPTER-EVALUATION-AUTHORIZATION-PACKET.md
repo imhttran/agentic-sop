@@ -1,6 +1,7 @@
 # Decision-adapter evaluation authorization packet
 
 **Status:** PREPARED — DAE-001 **COMPLETE** (six-model compatibility);
+DAE-002 readiness is **prepared but NOT AUTHORIZED**;
 DAE-002–DAE-008 NOT AUTHORIZED. This packet does not authorize execution beyond
 DAE-001. Nothing else runs until the operator signs it, freezes the budgets, and
 separately authorizes the run. It changes no configuration, adapter, routing,
@@ -25,7 +26,7 @@ its reports. Results are reported separately.
 
 ## 1. Scope
 
-A bounded, measured comparison of six requested candidate decision models—five
+A bounded, measured comparison of six requested candidate decision models—six
 eligible after DAE-001—through SOP's existing decision-adapter abstraction, on
 frozen labelled decision corpora:
 
@@ -131,6 +132,12 @@ are in [DAE-000-OPERATOR-RECOMMENDATIONS.md](DAE-000-OPERATOR-RECOMMENDATIONS.md
 | D10 | Evidence handling | External temp dir; copy not move; preserve existing evidence and worktrees | Outstanding |
 | D11 | Separation | Separate reports and time windows from MAOP-005 | Outstanding |
 | D12 | Run authorization | DAE-000 and DAE-001 done; DAE-002–008 require a separate signature after gates | Outstanding |
+
+DAE-002 readiness material — eligible candidates, frozen configuration, the
+acceptance-threshold packet, the bounded resource allocation, the remaining
+implementation prerequisites, and the exact operator authorization requirements
+— is in [DAE-002-READINESS/](DAE-002-READINESS/README.md). DAE-002 remains **not
+authorized**.
 
 ## 5. Pre-execution gates (all required)
 
