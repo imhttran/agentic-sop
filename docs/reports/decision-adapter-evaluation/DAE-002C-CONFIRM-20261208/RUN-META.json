@@ -1,0 +1,13 @@
+{
+  "authorization": "DAE-002C-CONFIRM",
+  "concurrency": 1,
+  "contract_sha256": "5c2233dd757bb257b79fc38d4d79c87ad0bfda57bd8467cd8b894f1cee5aedb4",
+  "contract_version": 2,
+  "corpus_sha256": "dd8e9b1585776867bf4a3dcc1bb10749da71cf2c9710add89df418722e4b1962",
+  "fallback": false,
+  "prompt_sha256": "5c2233dd757bb257b79fc38d4d79c87ad0bfda57bd8467cd8b894f1cee5aedb4",
+  "repeat": 0,
+  "retry": false,
+  "split": "heldout",
+  "warmup": false
+}
