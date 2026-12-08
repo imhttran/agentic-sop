@@ -20,8 +20,6 @@ import (
 
 	"github.com/imhttran/agentic-sop/decision"
 	"github.com/imhttran/agentic-sop/internal/deceleval/dae"
-	"github.com/imhttran/agentic-sop/internal/decisionadapter/providers/clef"
-	"github.com/imhttran/agentic-sop/internal/decisionadapter/providers/nimble"
 )
 
 type runStatus struct {
@@ -190,25 +188,7 @@ func loadRequest(path string) (decision.DecisionRequest, error) {
 }
 
 func newProvider(c dae.Candidate, timeout time.Duration) (decision.Provider, error) {
-	switch strings.ToLower(strings.TrimSpace(c.Provider)) {
-	case "clef":
-		return clef.New(clef.Config{
-			BaseURL:   c.Endpoint,
-			Model:     c.ID,
-			Timeout:   timeout,
-			Enable:    true,
-			Transport: clef.TransportSystemOne,
-		}, nil), nil
-	case "nimble":
-		return nimble.New(nimble.Config{
-			BaseURL:   c.Endpoint,
-			Model:     c.ID,
-			Timeout:   timeout,
-			Transport: nimble.TransportSystemOne,
-		}, nil), nil
-	default:
-		return nil, fmt.Errorf("unsupported provider %q", c.Provider)
-	}
+	return dae.NewProvider(c, timeout)
 }
 
 func filterCandidates(all []dae.Candidate, want string) []dae.Candidate {

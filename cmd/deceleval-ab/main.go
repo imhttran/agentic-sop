@@ -47,6 +47,12 @@ func main() {
 	discoverOnly := flag.Bool("discover", false, "print the served model ids and endpoint metadata, then exit")
 	printPromptHash := flag.Bool("print-prompt-hash", false, "print the frozen prompt sha256, then exit")
 	noWarmup := flag.Bool("no-warmup", false, "skip warm-up requests (not recommended)")
+	daeBudget := flag.String("dae-budget", "", "DAE-002 authorization file; enables the DAE-002 runner")
+	daeSplit := flag.String("split", "smoke", "DAE-002 split: smoke|heldout|all")
+	daeRepeat := flag.Int("repeat", 0, "DAE-002 repetitions per case (0 = per-split default: smoke 5, heldout 3)")
+	daeDryRun := flag.Bool("dry-run", false, "DAE-002: validate and print the plan without inference")
+	daeCandidate := flag.String("candidate", "", "DAE-002: run only this exact candidate id")
+	daeWarmup := flag.Bool("warmup", false, "DAE-002: one warm-up request per candidate (counts toward the budget)")
 	flag.Parse()
 
 	if *printPromptHash {
@@ -82,6 +88,23 @@ func main() {
 	}
 	if err := corpus.Validate(); err != nil {
 		fail(err)
+	}
+
+	if strings.TrimSpace(*daeBudget) != "" {
+		opt := daeOptions{
+			budgetPath: *daeBudget,
+			outDir:     *outDir,
+			split:      *daeSplit,
+			repeat:     *daeRepeat,
+			timeout:    *timeout,
+			candidate:  *daeCandidate,
+			warmup:     *daeWarmup,
+			dryRun:     *daeDryRun,
+		}
+		if err := runDAEMode(ctx, ".", corpus, corpusSHA, opt); err != nil {
+			fail(err)
+		}
+		return
 	}
 
 	info := deceleval.DiscoverABEndpoint(ctx, *endpoint, 10*time.Second)
