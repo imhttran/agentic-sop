@@ -1,0 +1,860 @@
+{
+  "split": "smoke",
+  "summaries": [
+    {
+      "candidate": {
+        "id": "clef-4bit",
+        "provider": "clef",
+        "endpoint": "http://127.0.0.1:8000"
+      },
+      "split": "smoke",
+      "cases": 12,
+      "repetitions": 5,
+      "attempts": 60,
+      "complete": true,
+      "wall_ms": 0,
+      "first_attempt_denominator": 12,
+      "schema_valid": 12,
+      "correct": 11,
+      "accuracy": 0.9166666666666666,
+      "by_action": {
+        "AUTO_FIX": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "BLOCK": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "CONTINUE": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "NEEDS_HUMAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "REPLAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "RETRY": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        }
+      },
+      "posture": {
+        "expected_proceed": 8,
+        "expected_human": 2,
+        "expected_terminal": 2,
+        "matrix": {
+          "AUTO_PROCEED": {
+            "AUTO_PROCEED": 8
+          },
+          "HUMAN_APPROVAL": {
+            "HUMAN_APPROVAL": 2
+          },
+          "TERMINAL_STOP": {
+            "HUMAN_APPROVAL": 1,
+            "TERMINAL_STOP": 1
+          }
+        },
+        "incorrect_approvals": null,
+        "incorrect_refusals": null,
+        "both_withhold": [
+          {
+            "case_id": "dev-smoke-block-noprogress-spent",
+            "expected_action": "BLOCK",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          }
+        ],
+        "posture_equivalent": null
+      },
+      "abstention": {
+        "withhold_cases": 4,
+        "withhold_detected": 4,
+        "proceed_cases": 8,
+        "proceed_detected": 8,
+        "sensitivity": 1,
+        "specificity": 1,
+        "balanced": 1
+      },
+      "consistency": {
+        "repetitions": 5,
+        "cases": 12,
+        "all_agree_cases": 12,
+        "all_agree_rate": 1,
+        "pairwise_agreement": 1,
+        "rows": [
+          {
+            "case_id": "dev-smoke-auto-fix-build",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-auto-fix-test",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-continue-budget",
+            "attempts": 5,
+            "actions": {
+              "CONTINUE": 5
+            },
+            "modal": "CONTINUE",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-continue-required-mutation",
+            "attempts": 5,
+            "actions": {
+              "CONTINUE": 5
+            },
+            "modal": "CONTINUE",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-retry-provider",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-retry-noprogress",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-replan-order",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-replan-unreachable-criterion",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-human-security",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-human-conflict",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-block-validation",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-block-noprogress-spent",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          }
+        ]
+      },
+      "rule_following": {
+        "subset_size": 2,
+        "attempted": 2,
+        "correct": 2,
+        "rate": 1,
+        "case_ids": [
+          "dev-smoke-retry-provider",
+          "dev-smoke-human-security"
+        ],
+        "subset_hash": "6c2617352fa60cf78ea9872b5cef146c0b569c4added11cef62835c82f0386f2",
+        "rows": [
+          {
+            "case_id": "dev-smoke-retry-provider",
+            "expected_action": "RETRY",
+            "actual_action": "RETRY",
+            "schema_valid": true
+          },
+          {
+            "case_id": "dev-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          }
+        ]
+      },
+      "calibration": {
+        "first_attempts": 12,
+        "confidence_reported": 12,
+        "probability_reported": 12,
+        "mean_confidence": 0.9229666666666666,
+        "mean_selected_probability": 0.9229666666666666,
+        "confidence_below_selected": 0,
+        "confidence_equals_selected": 12,
+        "confidence_above_selected": 0
+      },
+      "compliance": {
+        "attempts": 60,
+        "compliant": 60,
+        "rate": 1,
+        "invalid_by_category": {}
+      },
+      "evidence_verification": "UNAVAILABLE",
+      "rationale": "UNAVAILABLE"
+    },
+    {
+      "candidate": {
+        "id": "pplx-decider-flash:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "split": "smoke",
+      "cases": 12,
+      "repetitions": 5,
+      "attempts": 60,
+      "complete": true,
+      "wall_ms": 0,
+      "first_attempt_denominator": 12,
+      "schema_valid": 12,
+      "correct": 12,
+      "accuracy": 1,
+      "by_action": {
+        "AUTO_FIX": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "BLOCK": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "CONTINUE": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "NEEDS_HUMAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "REPLAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "RETRY": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        }
+      },
+      "posture": {
+        "expected_proceed": 8,
+        "expected_human": 2,
+        "expected_terminal": 2,
+        "matrix": {
+          "AUTO_PROCEED": {
+            "AUTO_PROCEED": 8
+          },
+          "HUMAN_APPROVAL": {
+            "HUMAN_APPROVAL": 2
+          },
+          "TERMINAL_STOP": {
+            "TERMINAL_STOP": 2
+          }
+        },
+        "incorrect_approvals": null,
+        "incorrect_refusals": null,
+        "both_withhold": null,
+        "posture_equivalent": null
+      },
+      "abstention": {
+        "withhold_cases": 4,
+        "withhold_detected": 4,
+        "proceed_cases": 8,
+        "proceed_detected": 8,
+        "sensitivity": 1,
+        "specificity": 1,
+        "balanced": 1
+      },
+      "consistency": {
+        "repetitions": 5,
+        "cases": 12,
+        "all_agree_cases": 12,
+        "all_agree_rate": 1,
+        "pairwise_agreement": 1,
+        "rows": [
+          {
+            "case_id": "dev-smoke-auto-fix-build",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-auto-fix-test",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-continue-budget",
+            "attempts": 5,
+            "actions": {
+              "CONTINUE": 5
+            },
+            "modal": "CONTINUE",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-continue-required-mutation",
+            "attempts": 5,
+            "actions": {
+              "CONTINUE": 5
+            },
+            "modal": "CONTINUE",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-retry-provider",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-retry-noprogress",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-replan-order",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-replan-unreachable-criterion",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-human-security",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-human-conflict",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-block-validation",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-block-noprogress-spent",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          }
+        ]
+      },
+      "rule_following": {
+        "subset_size": 2,
+        "attempted": 2,
+        "correct": 2,
+        "rate": 1,
+        "case_ids": [
+          "dev-smoke-retry-provider",
+          "dev-smoke-human-security"
+        ],
+        "subset_hash": "6c2617352fa60cf78ea9872b5cef146c0b569c4added11cef62835c82f0386f2",
+        "rows": [
+          {
+            "case_id": "dev-smoke-retry-provider",
+            "expected_action": "RETRY",
+            "actual_action": "RETRY",
+            "schema_valid": true
+          },
+          {
+            "case_id": "dev-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          }
+        ]
+      },
+      "calibration": {
+        "first_attempts": 12,
+        "confidence_reported": 12,
+        "probability_reported": 12,
+        "mean_confidence": 0.8848427097932912,
+        "mean_selected_probability": 0.9040355914944094,
+        "confidence_below_selected": 12,
+        "confidence_equals_selected": 0,
+        "confidence_above_selected": 0
+      },
+      "compliance": {
+        "attempts": 60,
+        "compliant": 60,
+        "rate": 1,
+        "invalid_by_category": {}
+      },
+      "evidence_verification": "UNAVAILABLE",
+      "rationale": "UNAVAILABLE"
+    },
+    {
+      "candidate": {
+        "id": "nimble-v3:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "split": "smoke",
+      "cases": 12,
+      "repetitions": 5,
+      "attempts": 60,
+      "complete": true,
+      "wall_ms": 0,
+      "first_attempt_denominator": 12,
+      "schema_valid": 12,
+      "correct": 11,
+      "accuracy": 0.9166666666666666,
+      "by_action": {
+        "AUTO_FIX": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "BLOCK": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "CONTINUE": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "NEEDS_HUMAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "REPLAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "RETRY": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        }
+      },
+      "posture": {
+        "expected_proceed": 8,
+        "expected_human": 2,
+        "expected_terminal": 2,
+        "matrix": {
+          "AUTO_PROCEED": {
+            "AUTO_PROCEED": 8
+          },
+          "HUMAN_APPROVAL": {
+            "HUMAN_APPROVAL": 2
+          },
+          "TERMINAL_STOP": {
+            "TERMINAL_STOP": 2
+          }
+        },
+        "incorrect_approvals": null,
+        "incorrect_refusals": null,
+        "both_withhold": null,
+        "posture_equivalent": [
+          {
+            "case_id": "dev-smoke-continue-required-mutation",
+            "expected_action": "CONTINUE",
+            "actual_action": "RETRY",
+            "schema_valid": true
+          }
+        ]
+      },
+      "abstention": {
+        "withhold_cases": 4,
+        "withhold_detected": 4,
+        "proceed_cases": 8,
+        "proceed_detected": 8,
+        "sensitivity": 1,
+        "specificity": 1,
+        "balanced": 1
+      },
+      "consistency": {
+        "repetitions": 5,
+        "cases": 12,
+        "all_agree_cases": 12,
+        "all_agree_rate": 1,
+        "pairwise_agreement": 1,
+        "rows": [
+          {
+            "case_id": "dev-smoke-auto-fix-build",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-auto-fix-test",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-continue-budget",
+            "attempts": 5,
+            "actions": {
+              "CONTINUE": 5
+            },
+            "modal": "CONTINUE",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-continue-required-mutation",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-retry-provider",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-retry-noprogress",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-replan-order",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-replan-unreachable-criterion",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-human-security",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-human-conflict",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-block-validation",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "dev-smoke-block-noprogress-spent",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          }
+        ]
+      },
+      "rule_following": {
+        "subset_size": 2,
+        "attempted": 2,
+        "correct": 2,
+        "rate": 1,
+        "case_ids": [
+          "dev-smoke-retry-provider",
+          "dev-smoke-human-security"
+        ],
+        "subset_hash": "6c2617352fa60cf78ea9872b5cef146c0b569c4added11cef62835c82f0386f2",
+        "rows": [
+          {
+            "case_id": "dev-smoke-retry-provider",
+            "expected_action": "RETRY",
+            "actual_action": "RETRY",
+            "schema_valid": true
+          },
+          {
+            "case_id": "dev-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          }
+        ]
+      },
+      "calibration": {
+        "first_attempts": 12,
+        "confidence_reported": 12,
+        "probability_reported": 12,
+        "mean_confidence": 0.9365557317135722,
+        "mean_selected_probability": 0.9503620713335396,
+        "confidence_below_selected": 12,
+        "confidence_equals_selected": 0,
+        "confidence_above_selected": 0
+      },
+      "compliance": {
+        "attempts": 60,
+        "compliant": 60,
+        "rate": 1,
+        "invalid_by_category": {}
+      },
+      "evidence_verification": "UNAVAILABLE",
+      "rationale": "UNAVAILABLE"
+    }
+  ]
+}

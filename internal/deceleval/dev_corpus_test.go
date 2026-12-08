@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-const devCorpusPath = "../../evals/decision-model/disposition-ab-dev-v1.json"
+const devCorpusPath = "../../evals/decision-model/disposition-ab-dev-v2.json"
 
 // TestDevelopmentCorpusValid proves the DAE-002C development corpus satisfies the
 // existing validator without relaxation: 48 cases, 2 smoke + 6 held-out per action.

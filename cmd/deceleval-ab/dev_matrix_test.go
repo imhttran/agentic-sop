@@ -12,11 +12,11 @@ import (
 // the exact paired execution matrix.
 func TestDevelopmentBudgetsAndMatrix(t *testing.T) {
 	clearDAEBudgetEnv(t)
-	corpus, err := deceleval.LoadAB("../../evals/decision-model/disposition-ab-dev-v1.json")
+	corpus, err := deceleval.LoadAB("../../evals/decision-model/disposition-ab-dev-v2.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	corpusSHA, err := deceleval.FreezeOf("../../evals/decision-model/disposition-ab-dev-v1.json")
+	corpusSHA, err := deceleval.FreezeOf("../../evals/decision-model/disposition-ab-dev-v2.json")
 	if err != nil {
 		t.Fatal(err)
 	}
