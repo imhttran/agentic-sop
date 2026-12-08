@@ -337,7 +337,11 @@ type Record struct {
 	StartUTC time.Time `json:"start_utc"`
 	WallMS   int64     `json:"wall_ms"`
 
-	Requests           int  `json:"requests_forwarded"`
+	Requests int `json:"requests_forwarded"`
+	// UsageFromChild marks a record whose token/request account came from a Lane A
+	// child process report rather than the in-process collector, so the parent perf
+	// accounting never overwrites or double-counts it.
+	UsageFromChild     bool `json:"-"`
 	RequestsRefused    int  `json:"requests_refused"`
 	Retries            int  `json:"retries"`
 	FallbackActivated  bool `json:"fallback_activated"`

@@ -130,7 +130,7 @@
       "expires_at": "2027-06-30T00:00:00Z"
     },
     {
-      "fingerprint": "semgrep:b00af356b9298f88cdd9cfba3655a8fe6395651d5c20e5a3a75f57cc1735a48d",
+      "fingerprint": "semgrep:d5b9292c8132ed8922b3c852a53083672fe03e3fdb9c70b1cbe6110410342b89",
       "rule_id": "dangerous-exec-command",
       "path": "internal/evaltarget/command.go",
       "reason": "By design: the CLI orchestrates subprocesses. argv is a constant, operator configuration, or a validated payload, and dynamic data is passed on stdin. Triaged 2026-11-03.",
