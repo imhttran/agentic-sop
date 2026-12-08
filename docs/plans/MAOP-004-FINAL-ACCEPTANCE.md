@@ -1,7 +1,7 @@
 # MAOP-004 — final acceptance matrix
 
-Status: **final acceptance record for MAOP-004 (004A–004D).** Baseline:
-`origin/main` `3a39c311` plus the MAOP-004D change under review.
+Status: **final acceptance record for MAOP-004 (004A–004D), merged.** Baseline:
+`origin/main` `4ff0f1df` (PR #664).
 
 Scope: the operator-approved stages 004A (primary-root read-only), 004B
 (worker composition/workspaces), 004C (serial mutating worker, park-and-report),
