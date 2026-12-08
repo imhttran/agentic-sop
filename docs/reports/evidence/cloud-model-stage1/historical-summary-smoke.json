@@ -1,0 +1,34 @@
+{
+  "stage": "smoke",
+  "corpus_sha256": "4fe35160ae434760cc8cc1dbd24450f6a30c6bf2b90b04002d67af27e6045f09",
+  "generated_utc": "2026-12-08T04:46:54.457036Z",
+  "budget": {
+    "executions": 21,
+    "requests": 150,
+    "tokens": 2400000,
+    "cost_usd": 1.2,
+    "wall_clock": 21600000000000
+  },
+  "models": [
+    {
+      "model": "beam:cloud",
+      "stage": "smoke",
+      "attempted": 0,
+      "accepted": 0,
+      "failed": 0,
+      "errored": 0,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {},
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "requests": 0,
+      "cost_usd": null,
+      "cost_per_workload": null,
+      "cost_per_success": null,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "budget": {
+    "executions": 22,
+    "requests": 150,
+    "tokens": 2400000,
+    "cost_usd": 1.2,
+    "wall_clock": 21600000000000
+  },
+  "corpus_sha256": "4fe35160ae434760cc8cc1dbd24450f6a30c6bf2b90b04002d67af27e6045f09",
+  "enforcement": {
+    "cost": "estimated_pre_dispatch",
+    "executions": "enforceable_pre_dispatch",
+    "requests": "enforceable_pre_dispatch",
+    "tokens": "enforceable_pre_dispatch",
+    "wall_clock": "retrospective"
+  },
+  "generated_utc": "2026-12-08T05:12:39.020091Z",
+  "records": 13,
+  "stage": "smoke"
+}

@@ -15,18 +15,18 @@ Historical resource consumption is **not** reset.
 
 ## Historical ledger (preserved)
 
-| Item | Value |
-| --- | --- |
-| Artifact directory | `/tmp/cloud-model-eval-stage1-20261208` |
-| Ledger | `attempts-smoke.jsonl` (1 record) |
-| Workload | `SMK-IMP-01` / `beam:cloud` |
-| Failure | `lifecycle: exit 1: prompt: model locality: cannot resolve locality for class "medium" primary provider "" model "beam:cloud"` |
-| Class | pre-dispatch **harness configuration** failure (not model quality) |
-| Attempts | 1 |
-| Requests | 0 |
-| Tokens | 0 |
-| Estimated cost | $0.00 |
-| Wall clock | 75 ms |
+| Item               | Value                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Artifact directory | `/tmp/cloud-model-eval-stage1-20261208`                                                                                        |
+| Ledger             | `attempts-smoke.jsonl` (1 record)                                                                                              |
+| Workload           | `SMK-IMP-01` / `beam:cloud`                                                                                                    |
+| Failure            | `lifecycle: exit 1: prompt: model locality: cannot resolve locality for class "medium" primary provider "" model "beam:cloud"` |
+| Class              | pre-dispatch **harness configuration** failure (not model quality)                                                             |
+| Attempts           | 1                                                                                                                              |
+| Requests           | 0                                                                                                                              |
+| Tokens             | 0                                                                                                                              |
+| Estimated cost     | $0.00                                                                                                                          |
+| Wall clock         | 75 ms                                                                                                                          |
 
 Do not overwrite these artifacts. The resume run writes a new artifact directory
 and reconciles this ledger before dispatch.
@@ -38,8 +38,8 @@ and reconciles this ledger before dispatch.
    - `SOP_MODEL_{SMALL,MEDIUM,LARGE}_PROVIDER=ollama`
    - `SOP_MODEL_{SMALL,MEDIUM,LARGE}_LOCALITY=cloud`
    - the existing exact model names for all three classes.
-   Inherited duplicates are removed before the pins are applied, so ambient
-   configuration cannot override the evaluation.
+     Inherited duplicates are removed before the pins are applied, so ambient
+     configuration cannot override the evaluation.
 2. **Binary reproducibility.** Build both the harness and the child `sop` from
    the same evaluation source revision. Pin `ExecLifecycle.SOPBinary` to the
    absolute child path. Record source revision, binary SHA-256, build metadata,
@@ -71,16 +71,32 @@ SOP_CLOUD_EVAL_AUTHORIZED=1 /tmp/cloud-eval-bin/cloudmodeleval \
   -out /tmp/cloud-model-eval-stage1-20261208-resume
 ```
 
+## Resume outcome (2026-12-08)
+
+The authorized resume executed 13 of the 21 planned workloads and stopped on
+`nemotron-3-super:cloud` `SMK-IMP-01` with an absent child usage report. The
+original historical attempt remains preserved.
+
+- All four completed Lane A executions hit the frozen D1 `limits.requests = 8`
+  cap; D1 is not evaluable under the current corpus.
+- The nemotron record was classified `zero_dispatch` despite child evidence of
+  eight dispatched requests; this is a classifier defect, not a model result.
+- Remaining: 8 planned executions (nemotron D3/D5, deepseek-v4.1, gpt-oss).
+- Ledger: 14/22 attempts, 48/150 requests, 158,046/2,400,000 tokens,
+  $0.1020/$1.20.
+
+See [CLOUD-MODEL-EVALUATION-STAGE1.md](../../reports/CLOUD-MODEL-EVALUATION-STAGE1.md).
+
 ## Cumulative limits (unchanged except the execution amendment)
 
-| Limit | Value |
-| --- | --- |
+| Limit              | Value                          |
+| ------------------ | ------------------------------ |
 | Execution attempts | 22 (1 historical + 21 planned) |
-| Model requests | 150 |
-| Tokens | 2,400,000 |
-| Estimated cost | $1.20 |
-| Wall clock | 6 hours cumulative |
-| Concurrency | N=1 |
+| Model requests     | 150                            |
+| Tokens             | 2,400,000                      |
+| Estimated cost     | $1.20                          |
+| Wall clock         | 6 hours cumulative             |
+| Concurrency        | N=1                            |
 
 Corpus: `4fe35160ae434760cc8cc1dbd24450f6a30c6bf2b90b04002d67af27e6045f09`
 (unchanged). Pricing, acceptance criteria, workloads, and model assignments are

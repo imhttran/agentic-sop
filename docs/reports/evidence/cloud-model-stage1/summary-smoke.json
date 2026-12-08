@@ -1,0 +1,184 @@
+{
+  "stage": "smoke",
+  "corpus_sha256": "4fe35160ae434760cc8cc1dbd24450f6a30c6bf2b90b04002d67af27e6045f09",
+  "generated_utc": "2026-12-08T05:12:39.020091Z",
+  "budget": {
+    "executions": 22,
+    "requests": 150,
+    "tokens": 2400000,
+    "cost_usd": 1.2,
+    "wall_clock": 21600000000000
+  },
+  "models": [
+    {
+      "model": "beam:cloud",
+      "stage": "smoke",
+      "attempted": 3,
+      "accepted": 1,
+      "failed": 0,
+      "errored": 2,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        },
+        "D3": {
+          "attempted": 1,
+          "accepted": 1,
+          "score": 1
+        },
+        "D5": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 19373,
+      "output_tokens": 6532,
+      "requests": 10,
+      "cost_usd": 0.005034425,
+      "cost_per_workload": 0.0016781416666666667,
+      "cost_per_success": 0.005034425,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "deepseek-v4-pro:cloud",
+      "stage": "smoke",
+      "attempted": 3,
+      "accepted": 0,
+      "failed": 2,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        },
+        "D3": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        },
+        "D5": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 21152,
+      "output_tokens": 6263,
+      "requests": 11,
+      "cost_usd": 0.052722120000000004,
+      "cost_per_workload": 0.017574040000000003,
+      "cost_per_success": null,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "glm-5.3-flash:cloud",
+      "stage": "smoke",
+      "attempted": 3,
+      "accepted": 2,
+      "failed": 0,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        },
+        "D3": {
+          "attempted": 1,
+          "accepted": 1,
+          "score": 1
+        },
+        "D5": {
+          "attempted": 1,
+          "accepted": 1,
+          "score": 1
+        }
+      },
+      "input_tokens": 24000,
+      "output_tokens": 31759,
+      "requests": 13,
+      "cost_usd": 0.0194795,
+      "cost_per_workload": 0.006493166666666667,
+      "cost_per_success": 0.00973975,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "inkling-2-small:cloud",
+      "stage": "smoke",
+      "attempted": 3,
+      "accepted": 1,
+      "failed": 1,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        },
+        "D3": {
+          "attempted": 1,
+          "accepted": 1,
+          "score": 1
+        },
+        "D5": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 34525,
+      "output_tokens": 14442,
+      "requests": 14,
+      "cost_usd": 0.0247995,
+      "cost_per_workload": 0.0082665,
+      "cost_per_success": 0.0247995,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "nemotron-3-super:cloud",
+      "stage": "smoke",
+      "attempted": 1,
+      "accepted": 0,
+      "failed": 0,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "requests": 0,
+      "cost_usd": 0,
+      "cost_per_workload": 0,
+      "cost_per_success": null,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    }
+  ]
+}
