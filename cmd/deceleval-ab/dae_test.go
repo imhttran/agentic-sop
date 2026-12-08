@@ -449,6 +449,59 @@ func TestExecuteDAEIdenticalInputs(t *testing.T) {
 	}
 }
 
+// TestExecuteDAEContractSelection proves -contract selects the evaluation
+// decision contract without changing DAE-002A/B behavior (default = frozen).
+// Contract 1 sends ABCriteria; contract 2 sends the DAE-002C contract criteria;
+// RUN-META records the version and hash actually used.
+func TestExecuteDAEContractSelection(t *testing.T) {
+	clearDAEBudgetEnv(t)
+	corpus := loadDAETestCorpus(t)
+	cands := []dae.Candidate{{ID: "clef-4bit", Provider: "clef", Endpoint: "http://x"}}
+	v2 := deceleval.DAEContractV2()
+
+	cases := []struct {
+		contract int
+		want     string
+	}{
+		{0, deceleval.ABCriteria}, // zero value normalizes to the frozen contract
+		{1, deceleval.ABCriteria},
+		{2, v2.Criteria},
+	}
+	for _, tc := range cases {
+		auth := daeTestAuth(cands, 1000, 1_000_000)
+		mock := &daeMockProvider{name: "clef", result: daeMockResult("AUTO_FIX", 10, 0)}
+		out := t.TempDir()
+		if _, err := executeDAE(context.Background(), auth, corpus, "hash",
+			daeOptions{outDir: out, split: "smoke", repeat: 1, timeout: time.Second, contract: tc.contract},
+			daeTestFactory(mock)); err != nil {
+			t.Fatalf("contract %d: %v", tc.contract, err)
+		}
+		if len(mock.reqs) == 0 {
+			t.Fatalf("contract %d: no requests dispatched", tc.contract)
+		}
+		for _, r := range mock.reqs {
+			if got := r.Questions[0].Criteria; got != tc.want {
+				t.Fatalf("contract %d: criteria mismatch (got %d bytes, want %d)", tc.contract, len(got), len(tc.want))
+			}
+		}
+		data, err := os.ReadFile(filepath.Join(out, "RUN-META.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var meta map[string]any
+		if err := json.Unmarshal(data, &meta); err != nil {
+			t.Fatal(err)
+		}
+		wantVer := daeContractVersion(tc.contract)
+		if got, _ := meta["contract_version"].(float64); int(got) != wantVer {
+			t.Fatalf("contract %d: RUN-META version %v, want %d", tc.contract, meta["contract_version"], wantVer)
+		}
+		if got, _ := meta["contract_sha256"].(string); got != daeContractSHA256(tc.contract) {
+			t.Fatalf("contract %d: RUN-META hash %q, want %q", tc.contract, got, daeContractSHA256(tc.contract))
+		}
+	}
+}
+
 func countLines(t *testing.T, path string) int {
 	t.Helper()
 	data, err := os.ReadFile(path)

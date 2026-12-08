@@ -4,7 +4,8 @@
 recovery restart and exact resume. All six candidates pass T1/T2/T3/T5 but
 **every candidate exceeds the T4 5% incorrect-refusal bound**. DAE-003 through
 DAE-008, cloud C1/C2, native JEV, and Track D remain **NOT AUTHORIZED**. No
-production change was made.
+production change was made. DAE-002C preparation (decision-contract
+remediation) is **complete; execution NOT AUTHORIZED**.
 
 | Artifact | Content |
 | --- | --- |
@@ -27,6 +28,11 @@ production change was made.
 | [DAE-002B-recovery/README.md](DAE-002B-recovery/README.md) | Recovery evidence: pre/post-restart snapshots, six qualification probes (PASS), 648-attempt resume, `SHA256SUMS`. |
 | [DAE-002B-T4-ROOT-CAUSE.md](DAE-002B-T4-ROOT-CAUSE.md) | **T4 closure + root cause**: 11 cases / 38 observations, cross-candidate matrix, decision-contract trace, statistics, remediation options, DAE-003 deferral. |
 | [DAE-002B-T4-INVENTORY.json](DAE-002B-T4-INVENTORY.json) | Structured refusal inventory (11 cases, 38 observations), matrix, and statistics. |
+| [DAE-002C-POLICY-COVERAGE.md](DAE-002C-POLICY-COVERAGE.md) | **DAE-002C prep**: deterministic SOP policy coverage matrix (deterministic / delegated / after-model / ambiguous); adapter-vs-end-to-end scope. |
+| [DAE-002C-EVALUATION-SCOPE.md](DAE-002C-EVALUATION-SCOPE.md) | **DAE-002C prep**: adapter capability vs end-to-end policy; the six-action classifier is not production; candidate-scope conflict. |
+| [DAE-002C-CONTRACT.md](DAE-002C-CONTRACT.md) | **DAE-002C prep**: versioned evaluation contract v2 (`5c2233dd…`), SystemOne representation compatibility, deterministic test evidence. |
+| [DAE-002C-ADJUDICATION-PACKAGE.md](DAE-002C-ADJUDICATION-PACKAGE.md) | **DAE-002C prep**: blind adjudication package for the ambiguous T4 cases; **blocked on adjudicator appointment**. |
+| [DAE-002C-CORPORA.md](DAE-002C-CORPORA.md) | **DAE-002C prep**: development/confirmation corpora proposal, no-overlap procedure, statistical sample-size justification. |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.

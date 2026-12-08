@@ -5,7 +5,9 @@ analysis complete; DAE-003 deferred.** DAE-002A (smoke) is complete. All six
 candidates pass T1/T2/T3/T5; **every candidate exceeds the T4 5% incorrect-refusal
 bound**. A supplemental `clef:27b-cloud` candidate remains deferred/`UNAVAILABLE`.
 DAE-003 through DAE-008 remain **NOT AUTHORIZED**. Native JEV analyzer evaluation remains a separate, unauthorized
-track. Report:
+track. **DAE-002C preparation (versioned evaluation contract v2, policy coverage,
+adjudication, corpora, statistics) is complete; DAE-002C execution is NOT
+AUTHORIZED and DAE-003 remains deferred.** Report:
 [DAE-002B-HELD-OUT-REPORT.md](../../reports/decision-adapter-evaluation/DAE-002B-HELD-OUT-REPORT.md).
 
 This directory contains **readiness material only**. No inference request, model
@@ -50,6 +52,7 @@ frozen, and enforceable run. It does **not** run anything.
 | DAE-002B recovery operator authorization packet (proposed) | [DAE-002B-RECOVERY-OPERATOR-AUTHORIZATION-PACKET.md](DAE-002B-RECOVERY-OPERATOR-AUTHORIZATION-PACKET.md) |
 | DAE-002B T4 operator decision packet (proposed) | [DAE-002B-T4-OPERATOR-DECISION-PACKET.md](DAE-002B-T4-OPERATOR-DECISION-PACKET.md) |
 | DAE-002C T4 remediation follow-up proposal (proposed) | [DAE-002C-FOLLOW-UP-EVALUATION-PROPOSAL.md](DAE-002C-FOLLOW-UP-EVALUATION-PROPOSAL.md) |
+| DAE-002C decision-contract remediation authorization packet (proposed, not authorized) | [DAE-002C-AUTHORIZATION-PACKET.md](DAE-002C-AUTHORIZATION-PACKET.md) |
 
 ## Implementation status (P1–P7)
 
