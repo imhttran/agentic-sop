@@ -33,22 +33,28 @@ func Enforcement(field string) EnforcementClass {
 }
 
 // Budget is a stage resource envelope. Tokens is input plus output tokens.
+// InputTokens and OutputTokens are separate ceilings; when either is zero it is
+// not enforced separately (legacy envelopes).
 type Budget struct {
-	Executions int           `json:"executions"`
-	Requests   int           `json:"requests"`
-	Tokens     int           `json:"tokens"`
-	CostUSD    float64       `json:"cost_usd"`
-	WallClock  time.Duration `json:"wall_clock"`
+	Executions   int           `json:"executions"`
+	Requests     int           `json:"requests"`
+	Tokens       int           `json:"tokens"`
+	InputTokens  int           `json:"input_tokens,omitempty"`
+	OutputTokens int           `json:"output_tokens,omitempty"`
+	CostUSD      float64       `json:"cost_usd"`
+	WallClock    time.Duration `json:"wall_clock"`
 }
 
 // Add combines two budgets.
 func (b Budget) Add(o Budget) Budget {
 	return Budget{
-		Executions: b.Executions + o.Executions,
-		Requests:   b.Requests + o.Requests,
-		Tokens:     b.Tokens + o.Tokens,
-		CostUSD:    b.CostUSD + o.CostUSD,
-		WallClock:  b.WallClock + o.WallClock,
+		Executions:   b.Executions + o.Executions,
+		Requests:     b.Requests + o.Requests,
+		Tokens:       b.Tokens + o.Tokens,
+		InputTokens:  b.InputTokens + o.InputTokens,
+		OutputTokens: b.OutputTokens + o.OutputTokens,
+		CostUSD:      b.CostUSD + o.CostUSD,
+		WallClock:    b.WallClock + o.WallClock,
 	}
 }
 
@@ -56,23 +62,39 @@ func (b Budget) Add(o Budget) Budget {
 // already proved the reservation fits.
 func (b Budget) Sub(o Budget) Budget {
 	return Budget{
-		Executions: b.Executions - o.Executions,
-		Requests:   b.Requests - o.Requests,
-		Tokens:     b.Tokens - o.Tokens,
-		CostUSD:    b.CostUSD - o.CostUSD,
-		WallClock:  b.WallClock - o.WallClock,
+		Executions:   b.Executions - o.Executions,
+		Requests:     b.Requests - o.Requests,
+		Tokens:       b.Tokens - o.Tokens,
+		InputTokens:  b.InputTokens - o.InputTokens,
+		OutputTokens: b.OutputTokens - o.OutputTokens,
+		CostUSD:      b.CostUSD - o.CostUSD,
+		WallClock:    b.WallClock - o.WallClock,
 	}
 }
 
-// StageBudget returns the predeclared budget for one stage.
+// StageBudget returns the predeclared budget for one stage. Input and output
+// token ceilings are the per-execution allowances summed over the stage's maximum
+// model count, from BUDGETS.md.
 func StageBudget(stage Stage) (Budget, error) {
 	switch stage {
 	case StageSmoke:
-		return Budget{Executions: 21, Requests: 150, Tokens: 2_400_000, CostUSD: 1.20, WallClock: 6 * time.Hour}, nil
+		return Budget{
+			Executions: 21, Requests: 150, Tokens: 2_400_000,
+			InputTokens: 1_540_000, OutputTokens: 329_000,
+			CostUSD: 1.20, WallClock: 6 * time.Hour,
+		}, nil
 	case StageScreening:
-		return Budget{Executions: 98, Requests: 510, Tokens: 9_700_000, CostUSD: 4.50, WallClock: 22 * time.Hour}, nil
+		return Budget{
+			Executions: 98, Requests: 510, Tokens: 9_700_000,
+			InputTokens: 6_580_000, OutputTokens: 1_162_000,
+			CostUSD: 4.50, WallClock: 22 * time.Hour,
+		}, nil
 	case StageHeldout:
-		return Budget{Executions: 108, Requests: 675, Tokens: 12_300_000, CostUSD: 21.40, WallClock: 26 * time.Hour}, nil
+		return Budget{
+			Executions: 108, Requests: 675, Tokens: 12_300_000,
+			InputTokens: 8_190_000, OutputTokens: 1_584_000,
+			CostUSD: 21.40, WallClock: 26 * time.Hour,
+		}, nil
 	default:
 		return Budget{}, fmt.Errorf("budget: unknown stage %q", stage)
 	}
@@ -199,6 +221,12 @@ func checkBudget(limit, want Budget) error {
 	}
 	if limit.Tokens > 0 && want.Tokens > limit.Tokens {
 		return &ErrorBudget{Field: "tokens", Limit: float64(limit.Tokens), Used: float64(want.Tokens), Want: float64(want.Tokens)}
+	}
+	if limit.InputTokens > 0 && want.InputTokens > limit.InputTokens {
+		return &ErrorBudget{Field: "input_tokens", Limit: float64(limit.InputTokens), Used: float64(want.InputTokens), Want: float64(want.InputTokens)}
+	}
+	if limit.OutputTokens > 0 && want.OutputTokens > limit.OutputTokens {
+		return &ErrorBudget{Field: "output_tokens", Limit: float64(limit.OutputTokens), Used: float64(want.OutputTokens), Want: float64(want.OutputTokens)}
 	}
 	if limit.CostUSD > 0 && want.CostUSD > limit.CostUSD {
 		return &ErrorBudget{Field: "cost", Limit: limit.CostUSD, Used: want.CostUSD, Want: want.CostUSD}

@@ -389,3 +389,49 @@ Signature: ______________________
 ```
 
 Stage 2 and Stage 3 remain unauthorized.
+
+## 16. Stage 2 readiness (2026-12-08)
+
+Status: **prepared; Stage 2 is not authorized.** No live inference was performed
+by this preparation.
+
+Operator decisions recorded:
+
+- Stage 1 closure and PR #694 accepted.
+- The predeclared `beam:cloud` exclusion (E2/E3) is preserved.
+- The six eligible candidates are retained; no model is added or substituted.
+- The optional uniform Stage 1 D1 rerun is **declined**; historical D1 evidence is
+  preserved without comparative ranking.
+- Harness remediation and Stage 2 preparation are authorized; live Stage 2
+  execution requires a separate authorization.
+
+| Field | Value |
+| --- | --- |
+| Candidates | `deepseek-v4.1-flash:cloud`, `glm-5.3-flash:cloud`, `deepseek-v4-pro:cloud`, `inkling-2-small:cloud`, `nemotron-3-super:cloud`, `gpt-oss:120b-cloud` |
+| Excluded | `beam:cloud` (Stage 1 E2/E3) |
+| Workloads | 14 screening workloads (2 per dimension) |
+| Executions | 84 (14 × 6) |
+| Harness configuration revision | `lanea-validation-v2` |
+| Corpus | `evals/cloud-model-v2` @ `69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b` (unchanged) |
+| Stage 2 ceilings | 84 executions / 348 requests / 5,640,000 input / 996,000 output / 6,636,000 total / $3.41 / 16h24m / N=1 |
+| Stage 1 consumption | preserved, not seeded into Stage 2 (`-history-seed=false`), not reset |
+
+Remediation: typed failure classification (no free-text matching), usage
+provenance on every lane, separate input/output token ceilings, and a
+history-seed control that separates stage limits from cumulative campaign limits.
+
+**Blocker before dispatch:** `S2-TOOL-01` is not honestly answerable — the frozen
+reference requires a test name that exists only in the hidden suite, and the
+visible suite passes. The operator must choose a corpus fix or accept that D5 is
+uninformative. See [STAGE2-READINESS.md](STAGE2-READINESS.md) §6.
+
+Also recorded: `S2-ASM-02`'s reference lists one citation while the rubric
+requires two (live scoring unaffected), and the frozen 8-request D1 cap is twice
+the measured 4-request minimum.
+
+Artifacts: [STAGE2-READINESS.md](STAGE2-READINESS.md),
+[STAGE2-MATRIX.json](STAGE2-MATRIX.json),
+[STAGE2-BUDGET.json](STAGE2-BUDGET.json),
+[STAGE2-PRICING-CONFIRMATION.md](STAGE2-PRICING-CONFIRMATION.md).
+
+Stage 2 and Stage 3 remain unauthorized.

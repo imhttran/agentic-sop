@@ -112,3 +112,20 @@ func TestCheckDuplicates(t *testing.T) {
 		t.Fatal("duplicate selection must fail")
 	}
 }
+
+func TestHistorySeedCanBeDisabledForDuplicateOnlyHistory(t *testing.T) {
+	ledger := cloudeval.Ledger{Attempts: 27, Requests: 171, InputTokenUpperBound: 649574, OutputTokenUpperBound: 181302, CostUpperBoundUSD: 0.4603}
+	e := cloudeval.NewEnforcer(cloudeval.Budget{Executions: 100, Requests: 1000, Tokens: 20_000_000, CostUSD: 10}, nil)
+	if seedHistoricalConsumption(e, ledger, false) {
+		t.Fatal("seed must be skipped when disabled")
+	}
+	if _, committed, _ := e.Snapshot(); committed != (cloudeval.Budget{}) {
+		t.Fatalf("committed = %+v, want no transferred consumption", committed)
+	}
+	if !seedHistoricalConsumption(e, ledger, true) {
+		t.Fatal("seed must be applied when enabled")
+	}
+	if _, committed, _ := e.Snapshot(); committed.Executions != 27 || committed.Requests != 171 {
+		t.Fatalf("committed = %+v, want the reconciled history", committed)
+	}
+}

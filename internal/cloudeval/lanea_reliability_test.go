@@ -146,7 +146,7 @@ func TestExecLifecycleConfiguresValidationBeforeChild(t *testing.T) {
 	if res.ValidationSource == "" {
 		t.Fatal("validation source not recorded")
 	}
-	if res.UsageSource != usageSourceStdout {
+	if res.UsageSource != UsageSourceChildStdout {
 		t.Fatalf("usage source = %q, want stdout", res.UsageSource)
 	}
 }
@@ -176,7 +176,7 @@ func TestExecLifecycleRecoversUsageFromMetrics(t *testing.T) {
 	if err == nil {
 		t.Fatal("want an error for a non-zero child exit")
 	}
-	if res.UsageSource != usageSourceMetrics {
+	if res.UsageSource != UsageSourceChildMetrics {
 		t.Fatalf("usage source = %q, want metrics.json", res.UsageSource)
 	}
 	if res.Requests != 3 || res.InputTokens != 300 || res.OutputTokens != 120 {
@@ -210,7 +210,7 @@ func TestExecLifecyclePrefersStdoutUsage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.UsageSource != usageSourceStdout || res.Requests != 1 || res.InputTokens != 10 {
+	if res.UsageSource != UsageSourceChildStdout || res.Requests != 1 || res.InputTokens != 10 {
 		t.Fatalf("usage = %+v source=%q, want the stdout document", res, res.UsageSource)
 	}
 }
@@ -341,5 +341,54 @@ func TestReconcileChargesUnknownUsageRequestBound(t *testing.T) {
 	}
 	if b := ledger.Budget(); b.Tokens != 190000 {
 		t.Fatalf("budget tokens = %d, want 190000", b.Tokens)
+	}
+}
+
+// TestLaneATypedClassificationDrivesFailureClass proves the evaluation reads the
+// child's persisted typed classification and that a provider-looking run id in the
+// child's output cannot change the resulting failure class.
+func TestLaneATypedClassificationDrivesFailureClass(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("sh script")
+	}
+	c := laneAValidationCorpus(t)
+	bin := filepath.Join(t.TempDir(), "fake-sop")
+	script := "#!/bin/sh\n" +
+		"mkdir -p .agent-sdlc/runs/prompts/prompt-20261208-063401\n" +
+		"printf '{\"kind\":\"VALIDATION_NOT_CONFIGURED\",\"disposition\":\"BLOCK\",\"confidence\":\"HIGH\",\"reason\":\"no validation configured\"}' " +
+		"> .agent-sdlc/runs/prompts/prompt-20261208-063401/classification.json\n" +
+		"printf '{\"work_item_id\":\"prompt-20261208-063401\",\"tokens\":{\"m\":{\"calls\":3,\"input\":300,\"output\":120}}}'\n" +
+		"exit 1\n"
+	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	life := ExecLifecycle{SOPBinary: bin, Model: "gpt-oss:120b-cloud", Corpus: c}
+	work := materializedFixture(t, c, "fx-go-httpclient")
+	res, err := life.Run(context.Background(), c.Workloads["SMK-IMP-01"], work, scriptedGen{model: "gpt-oss:120b-cloud", fn: canned("{}")})
+	if err == nil {
+		t.Fatal("want an error for a non-zero child exit")
+	}
+	if res.ClassificationKind != "VALIDATION_NOT_CONFIGURED" {
+		t.Fatalf("classification kind = %q, want the child's typed kind", res.ClassificationKind)
+	}
+	if res.UsageSource != UsageSourceChildStdout {
+		t.Fatalf("usage source = %q, want %q", res.UsageSource, UsageSourceChildStdout)
+	}
+
+	r := newTestRunner(t, c, scriptedGen{model: "gpt-oss:120b-cloud", fn: canned("{}")}, stageBudget(t, StageSmoke))
+	r.Life = life
+	r.Exec = mockExec{visible: 0, hidden: 0, marker: "retry_hidden_test.go"}
+	rec, err := r.RunWorkload(context.Background(), c.Workloads["SMK-IMP-01"])
+	if err != nil {
+		t.Fatalf("dispatched failure must not stop the stage: %v", err)
+	}
+	if rec.FailureClass != string(FailureConfig) {
+		t.Fatalf("failure class = %q, want config (not availability from the run id)", rec.FailureClass)
+	}
+	if rec.ZeroDispatch {
+		t.Fatal("a dispatched execution must not be zero dispatch")
+	}
+	if rec.ClassificationKind != "VALIDATION_NOT_CONFIGURED" {
+		t.Fatalf("record classification kind = %q", rec.ClassificationKind)
 	}
 }

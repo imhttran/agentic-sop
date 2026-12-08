@@ -1,0 +1,119 @@
+{
+  "schema": "cloud-eval-stage2-budget/1",
+  "stage": "screening",
+  "status": "prepared_not_authorized",
+  "corpus": "evals/cloud-model-v2",
+  "corpus_sha256": "69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b",
+  "harness_config_revision": "lanea-validation-v2",
+  "candidates": [
+    "deepseek-v4.1-flash:cloud",
+    "glm-5.3-flash:cloud",
+    "deepseek-v4-pro:cloud",
+    "inkling-2-small:cloud",
+    "nemotron-3-super:cloud",
+    "gpt-oss:120b-cloud"
+  ],
+  "excluded": [
+    {
+      "model": "beam:cloud",
+      "reason": "Stage 1 exclusion E2/E3: invalid structured output and zero successful tool calls on SMK-TOOL-01"
+    }
+  ],
+  "workloads": {
+    "count": 14,
+    "split": "screening",
+    "per_model_requests": 58,
+    "per_model_input_tokens": 940000,
+    "per_model_output_tokens": 166000,
+    "per_model_wall_clock_seconds": 9840
+  },
+  "stage2_limits": {
+    "enforcement": "hard_pre_dispatch",
+    "executions": 84,
+    "requests": 348,
+    "input_tokens": 5640000,
+    "output_tokens": 996000,
+    "total_tokens": 6636000,
+    "estimated_cost_usd": 3.41,
+    "wall_clock_seconds": 59040,
+    "wall_clock_human": "16h24m",
+    "concurrency": 1
+  },
+  "stage_ceilings_predeclared": {
+    "source": "internal/cloudeval/budget.go StageBudget(StageScreening)",
+    "executions": 98,
+    "requests": 510,
+    "input_tokens": 6580000,
+    "output_tokens": 1162000,
+    "total_tokens": 9700000,
+    "estimated_cost_usd": 4.5,
+    "wall_clock_seconds": 79200,
+    "concurrency": 1
+  },
+  "stage1_cumulative_ledger": {
+    "attempts": 27,
+    "requests": 171,
+    "input_token_upper_bound": 649574,
+    "output_token_upper_bound": 181302,
+    "total_token_upper_bound": 830876,
+    "estimated_cost_upper_bound_usd": 0.460328405,
+    "wall_clock_seconds": 543.853,
+    "additive_corrections": 3,
+    "seeded_into_stage2": false
+  },
+  "cumulative_campaign_after_stage2": {
+    "note": "reported only; it is the sum of the Stage 1 ledger and the Stage 2 reservation, not a limit the Stage 2 enforcer applies",
+    "attempts": 111,
+    "requests": 519,
+    "input_token_upper_bound": 6289574,
+    "output_token_upper_bound": 1177302,
+    "total_token_upper_bound": 7466876,
+    "estimated_cost_upper_bound_usd": 3.865988405,
+    "wall_clock_seconds": 59583.853
+  },
+  "enforcement_class": {
+    "executions": "enforceable_pre_dispatch",
+    "requests": "enforceable_pre_dispatch",
+    "input_tokens": "enforceable_pre_dispatch",
+    "output_tokens": "enforceable_pre_dispatch",
+    "total_tokens": "enforceable_pre_dispatch",
+    "estimated_cost_usd": "estimated_pre_dispatch",
+    "wall_clock": "retrospective"
+  },
+  "pricing_basis": {
+    "file": "evals/cloud-model-v2/pricing.json",
+    "as_of": "operator-supplied-2026-12-07",
+    "currency": "USD (assumed, unconfirmed)",
+    "cache_discount": "none applied; cached_input_tokens unavailable",
+    "off_peak": "none applied",
+    "reasoning_tokens": "assumed billed as output (unconfirmed)",
+    "per_model_estimated_cost_usd": {
+      "deepseek-v4.1-flash:cloud": 0.4812,
+      "glm-5.3-flash:cloud": 0.224,
+      "deepseek-v4-pro:cloud": 1.89816,
+      "inkling-2-small:cloud": 0.448,
+      "nemotron-3-super:cloud": 0.1137,
+      "gpt-oss:120b-cloud": 0.2406
+    }
+  },
+  "known_risks": [
+    {
+      "id": "D5-UNANSWERABLE",
+      "workload": "S2-TOOL-01",
+      "impact": "the frozen reference requires the name of a test that exists only in the hidden suite, so no honest visible-only answer can be accepted",
+      "disposition": "reported as a blocker for D5 screening; corpus revision proposed, not applied"
+    },
+    {
+      "id": "D7-REFERENCE-UNDERSPECIFIED",
+      "workload": "S2-ASM-02",
+      "impact": "the frozen reference lists one citation while the rubric requires at least two; a reference-derived answer cannot pass, though a competent live answer can",
+      "disposition": "reported; live scoring unaffected; corpus revision proposed, not applied"
+    },
+    {
+      "id": "D1-REQUEST-CAP",
+      "workloads": ["S2-IMP-01", "S2-IMP-02"],
+      "impact": "the frozen 8-request cap is twice the 4-request minimum measured with a one-shot correct patch; exploratory models may exhaust it",
+      "disposition": "reported; optional corpus revision proposed, not applied"
+    }
+  ]
+}

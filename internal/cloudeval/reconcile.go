@@ -205,11 +205,13 @@ func applyRecord(l *Ledger, rec Record) {
 // enforcer. It uses the upper bounds, never unknown-as-zero.
 func (l Ledger) Budget() Budget {
 	return Budget{
-		Executions: l.Attempts,
-		Requests:   l.Requests,
-		Tokens:     l.InputTokenUpperBound + l.OutputTokenUpperBound,
-		CostUSD:    l.CostUpperBoundUSD,
-		WallClock:  l.WallClock,
+		Executions:   l.Attempts,
+		Requests:     l.Requests,
+		Tokens:       l.InputTokenUpperBound + l.OutputTokenUpperBound,
+		InputTokens:  l.InputTokenUpperBound,
+		OutputTokens: l.OutputTokenUpperBound,
+		CostUSD:      l.CostUpperBoundUSD,
+		WallClock:    l.WallClock,
 	}
 }
 

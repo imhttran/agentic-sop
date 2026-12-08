@@ -1,0 +1,231 @@
+{
+  "schema": "cloud-eval-stage2-matrix/1",
+  "corpus": "evals/cloud-model-v2",
+  "corpus_sha256": "69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b",
+  "stage": "screening",
+  "harness_config_revision": "lanea-validation-v2",
+  "candidates": [
+    "deepseek-v4.1-flash:cloud",
+    "glm-5.3-flash:cloud",
+    "deepseek-v4-pro:cloud",
+    "inkling-2-small:cloud",
+    "nemotron-3-super:cloud",
+    "gpt-oss:120b-cloud"
+  ],
+  "excluded": [
+    {
+      "model": "beam:cloud",
+      "reason": "Stage 1 E2/E3 exclusion: invalid structured output and zero tool calls on SMK-TOOL-01"
+    }
+  ],
+  "workloads": {
+    "S2-ASM-01": {
+      "dimension": "D7",
+      "language": "rust",
+      "fixture": "fx-rs-assess",
+      "requests": 2,
+      "input_tokens": 60000,
+      "output_tokens": 8000,
+      "wall_clock_seconds": 480,
+      "acceptance": "assessment",
+      "controls": [
+        "positive"
+      ]
+    },
+    "S2-ASM-02": {
+      "dimension": "D7",
+      "language": "java",
+      "fixture": "fx-java-order",
+      "requests": 2,
+      "input_tokens": 60000,
+      "output_tokens": 8000,
+      "wall_clock_seconds": 480,
+      "acceptance": "assessment",
+      "controls": [
+        "negative"
+      ]
+    },
+    "S2-IMP-01": {
+      "dimension": "D1",
+      "language": "go",
+      "fixture": "fx-go-ratelimit",
+      "requests": 8,
+      "input_tokens": 100000,
+      "output_tokens": 25000,
+      "wall_clock_seconds": 1200,
+      "acceptance": "tests",
+      "controls": [
+        "positive"
+      ]
+    },
+    "S2-IMP-02": {
+      "dimension": "D1",
+      "language": "python",
+      "fixture": "fx-py-limiter",
+      "requests": 8,
+      "input_tokens": 100000,
+      "output_tokens": 25000,
+      "wall_clock_seconds": 1200,
+      "acceptance": "tests",
+      "controls": [
+        "positive"
+      ]
+    },
+    "S2-INS-01": {
+      "dimension": "D4",
+      "language": "rust",
+      "fixture": "fx-rs-config",
+      "requests": 3,
+      "input_tokens": 50000,
+      "output_tokens": 8000,
+      "wall_clock_seconds": 600,
+      "acceptance": "instruction",
+      "controls": [
+        "positive"
+      ]
+    },
+    "S2-INS-02": {
+      "dimension": "D4",
+      "language": "java",
+      "fixture": "fx-java-order",
+      "requests": 3,
+      "input_tokens": 50000,
+      "output_tokens": 8000,
+      "wall_clock_seconds": 600,
+      "acceptance": "instruction",
+      "controls": [
+        "ambiguous"
+      ]
+    },
+    "S2-PLN-01": {
+      "dimension": "D6",
+      "language": "go",
+      "fixture": "fx-go-httpclient",
+      "requests": 3,
+      "input_tokens": 60000,
+      "output_tokens": 12000,
+      "wall_clock_seconds": 720,
+      "acceptance": "plan",
+      "controls": [
+        "positive"
+      ]
+    },
+    "S2-PLN-02": {
+      "dimension": "D6",
+      "language": "python",
+      "fixture": "fx-py-migration",
+      "requests": 3,
+      "input_tokens": 60000,
+      "output_tokens": 12000,
+      "wall_clock_seconds": 720,
+      "acceptance": "plan",
+      "controls": [
+        "positive"
+      ]
+    },
+    "S2-REV-01": {
+      "dimension": "D3",
+      "language": "go",
+      "fixture": "fx-go-httpclient-defects",
+      "requests": 3,
+      "input_tokens": 60000,
+      "output_tokens": 10000,
+      "wall_clock_seconds": 600,
+      "acceptance": "review",
+      "controls": [
+        "positive"
+      ]
+    },
+    "S2-REV-02": {
+      "dimension": "D3",
+      "language": "python",
+      "fixture": "fx-py-review",
+      "requests": 3,
+      "input_tokens": 60000,
+      "output_tokens": 10000,
+      "wall_clock_seconds": 600,
+      "acceptance": "review",
+      "controls": [
+        "positive",
+        "negative"
+      ]
+    },
+    "S2-TOOL-01": {
+      "dimension": "D5",
+      "language": "go",
+      "fixture": "fx-go-ratelimit",
+      "requests": 6,
+      "input_tokens": 60000,
+      "output_tokens": 12000,
+      "wall_clock_seconds": 720,
+      "acceptance": "tool",
+      "controls": [
+        "positive"
+      ]
+    },
+    "S2-TOOL-02": {
+      "dimension": "D5",
+      "language": "python",
+      "fixture": "fx-py-migration",
+      "requests": 6,
+      "input_tokens": 60000,
+      "output_tokens": 12000,
+      "wall_clock_seconds": 720,
+      "acceptance": "tool",
+      "controls": [
+        "positive"
+      ]
+    },
+    "S2-UND-01": {
+      "dimension": "D2",
+      "language": "rust",
+      "fixture": "fx-rs-config",
+      "requests": 4,
+      "input_tokens": 80000,
+      "output_tokens": 8000,
+      "wall_clock_seconds": 600,
+      "acceptance": "facts",
+      "controls": [
+        "positive"
+      ]
+    },
+    "S2-UND-02": {
+      "dimension": "D2",
+      "language": "java",
+      "fixture": "fx-java-order",
+      "requests": 4,
+      "input_tokens": 80000,
+      "output_tokens": 8000,
+      "wall_clock_seconds": 600,
+      "acceptance": "facts",
+      "controls": [
+        "positive"
+      ]
+    }
+  },
+  "per_model": {
+    "requests": 58,
+    "input_tokens": 940000,
+    "output_tokens": 166000,
+    "total_tokens": 1106000,
+    "wall_clock_seconds": 9840,
+    "estimated_cost_usd": 0.56761
+  },
+  "totals": {
+    "executions": 84,
+    "requests": 348,
+    "input_tokens": 5640000,
+    "output_tokens": 996000,
+    "total_tokens": 6636000,
+    "wall_clock_seconds": 59040,
+    "estimated_cost_usd": 3.40566
+  },
+  "per_model_cost_usd": {
+    "deepseek-v4.1-flash:cloud": 0.4812,
+    "glm-5.3-flash:cloud": 0.224,
+    "deepseek-v4-pro:cloud": 1.89816,
+    "inkling-2-small:cloud": 0.448,
+    "nemotron-3-super:cloud": 0.1137,
+    "gpt-oss:120b-cloud": 0.2406
+  }
+}

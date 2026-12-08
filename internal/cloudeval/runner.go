@@ -13,6 +13,7 @@ import (
 
 	"github.com/imhttran/agentic-sop/internal/agent"
 	"github.com/imhttran/agentic-sop/internal/evaltarget"
+	"github.com/imhttran/agentic-sop/internal/failure"
 	"github.com/imhttran/agentic-sop/internal/perf"
 )
 
@@ -71,14 +72,20 @@ type LifecycleResult struct {
 	// the run fails before reporting usage.
 	ChildExit   int
 	ChildOutput string
-	// UsageSource names where the usage account came from ("stdout" or the
-	// child's persisted "metrics.json"). Empty means no usage evidence was found,
-	// which is the only state in which a zero-dispatch classification is allowed.
+	// UsageSource names where the usage account came from (a provider response, the
+	// child's stdout report, the child's persisted metrics, a conservative bound, an
+	// established zero dispatch, or unavailable).
 	UsageSource string
 	// ValidationSource records how the required validation policy was established
 	// ("detected go project convention", "fixture visible check", or
 	// "existing configuration").
 	ValidationSource string
+	// ClassificationKind and ClassificationReason are the child's own typed failure
+	// classification (internal/failure.Kind) from its persisted run artifact. They
+	// are structured evidence: the evaluation never infers a failure class from
+	// free-form output text.
+	ClassificationKind   string
+	ClassificationReason string
 }
 
 // Lifecycle is the mutating seam. The real implementation delegates to SOP; the
@@ -282,7 +289,7 @@ func (l ExecLifecycle) Run(ctx context.Context, w Workload, workdir string, gen 
 		// Usage is "reported" only when every call reported; any unreported call
 		// leaves unknown consumption the stage cannot account for.
 		res.UsageReported = res.UnreportedCalls == 0
-		res.UsageSource = usageSourceStdout
+		res.UsageSource = UsageSourceChildStdout
 	} else if totals, source, found, err := recoverChildUsage(workdir, doc.WorkItemID); err != nil {
 		// Unreadable run evidence is a harness failure, not a model-quality result.
 		res.UsageSource = source
@@ -298,6 +305,17 @@ func (l ExecLifecycle) Run(ctx context.Context, w Workload, workdir string, gen 
 			res.OutputTokens = int(totals.Output)
 			res.UnreportedCalls = int(totals.UnreportedCalls)
 			res.UsageReported = totals.UnreportedCalls == 0
+		}
+	}
+	// Prefer the child's own typed failure classification over any inference from
+	// its output text. SOP writes the artifact only on a failed run, so it is read
+	// only when the child did not exit successfully.
+	if child.Exit != 0 {
+		if cls, err := recoverChildClassification(workdir, doc.WorkItemID); err != nil {
+			return res, err
+		} else if cls.Found {
+			res.ClassificationKind = cls.Kind
+			res.ClassificationReason = cls.Reason
 		}
 	}
 	if runErr != nil || child.Exit != 0 {
@@ -532,23 +550,28 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 	// never settled as zero, and the committed total can never exceed the reserved
 	// allocation.
 	accountedRequests := rec.Requests
-	accountedTokens := rec.InputTokens + rec.OutputTokens
+	accountedInput := rec.InputTokens
+	accountedOutput := rec.OutputTokens
 	accountedCost := dollar(rec.CostUSD)
 	if !rec.UsageReported {
 		accountedRequests = rec.RequestUpperBound
 		if rec.InputTokenUpperBound > 0 || rec.OutputTokenUpperBound > 0 {
-			accountedTokens = rec.InputTokenUpperBound + rec.OutputTokenUpperBound
+			accountedInput = rec.InputTokenUpperBound
+			accountedOutput = rec.OutputTokenUpperBound
 		}
 		if rec.CostUpperBoundUSD > accountedCost {
 			accountedCost = rec.CostUpperBoundUSD
 		}
 	}
+	rec.UsageSource = usageSourceFor(rec)
 	actual := Budget{
-		Executions: 1,
-		Requests:   accountedRequests,
-		Tokens:     accountedTokens,
-		CostUSD:    accountedCost,
-		WallClock:  wall,
+		Executions:   1,
+		Requests:     accountedRequests,
+		Tokens:       accountedInput + accountedOutput,
+		InputTokens:  accountedInput,
+		OutputTokens: accountedOutput,
+		CostUSD:      accountedCost,
+		WallClock:    wall,
 	}
 	reservation.Settle(actual)
 	if r.OutDir != "" {
@@ -572,10 +595,12 @@ func (r *Runner) RunWorkload(ctx context.Context, w Workload) (Record, error) {
 
 func (r *Runner) estimate(w Workload) Budget {
 	est := Budget{
-		Executions: 1,
-		Requests:   w.Limits.Requests,
-		Tokens:     w.Limits.InputTokens + w.Limits.OutputTokens,
-		WallClock:  w.Limits.WallClock(),
+		Executions:   1,
+		Requests:     w.Limits.Requests,
+		Tokens:       w.Limits.InputTokens + w.Limits.OutputTokens,
+		InputTokens:  w.Limits.InputTokens,
+		OutputTokens: w.Limits.OutputTokens,
+		WallClock:    w.Limits.WallClock(),
 	}
 	if price, ok := r.Corpus.Prices.PriceFor(r.Gen.Model()); ok {
 		est.CostUSD = float64(w.Limits.InputTokens)/1e6*price.Input + float64(w.Limits.OutputTokens)/1e6*price.Output
@@ -752,6 +777,8 @@ func (r *Runner) applyLifecycleUsage(rec *Record, lr LifecycleResult) {
 	rec.ChildOutput = lr.ChildOutput
 	rec.UsageSource = lr.UsageSource
 	rec.ValidationSource = lr.ValidationSource
+	rec.ClassificationKind = lr.ClassificationKind
+	rec.ClassificationReason = lr.ClassificationReason
 	rec.CachedInputTokens = nil
 	rec.MissingMeasurements = append(rec.MissingMeasurements, "cached_input_tokens")
 	if !lr.UsageReported {
@@ -801,11 +828,17 @@ const (
 	FailureAvailability FailureClass = "availability"
 	FailureConfig       FailureClass = "config"
 	FailureBudget       FailureClass = "budget"
-	FailureUnknown      FailureClass = "unknown"
+	// FailureLifecycle is a human or security boundary the lifecycle reached
+	// (approval required, security boundary, destructive-operation confirmation).
+	// It is neither a model-quality nor a configuration failure.
+	FailureLifecycle FailureClass = "lifecycle"
+	FailureUnknown   FailureClass = "unknown"
 )
 
-// classifyFailure derives a failure class from measured record evidence. It never
-// infers a model-quality failure from a pre-dispatch configuration error.
+// classifyFailure derives a failure class from structured evidence only: the
+// child's own typed classification when it produced one, otherwise the execution's
+// dispatch and exit facts. It never scans free-form output text, so a run id, a
+// model name, or a token count can never change a classification.
 func classifyFailure(rec Record, err error) FailureClass {
 	switch rec.Acceptance {
 	case StatusAccept:
@@ -813,42 +846,67 @@ func classifyFailure(rec Record, err error) FailureClass {
 	case StatusFail:
 		return FailureAcceptance
 	}
-	if rec.Dimension == DimensionImplementation && !rec.UsageReported {
-		text := strings.ToLower(rec.ChildOutput + " " + rec.AcceptanceReason)
-		if rec.Requests == 0 && rec.ChildExit != 0 {
-			if containsAny(text, []string{
-				"prompt:", "cannot resolve", "locality", "unknown flag", "usage:", "config", "invalid",
-				// A child that cannot start at all is a harness fault, not a model result.
-				"no such file", "permission denied", "cannot run", "executable file not found",
-			}) {
-				return FailureConfig
-			}
-			if containsAny(text, []string{"connection refused", "no such host", "model not found", "401", "403", "429", "unavailable", "timed out", "timeout"}) {
-				return FailureAvailability
-			}
-			return FailureUnknown
-		}
-		return FailureModel
+	if kind := strings.TrimSpace(rec.ClassificationKind); kind != "" {
+		return failureClassForKind(kind)
 	}
-	if err != nil {
-		text := strings.ToLower(err.Error())
-		if containsAny(text, []string{"connection refused", "no such host", "model not found", "401", "403", "429", "unavailable", "timed out", "timeout"}) {
-			return FailureAvailability
-		}
+	// No typed classification was persisted. Decide from dispatch/exit facts:
+	// a non-zero exit with no established dispatch is a pre-dispatch harness
+	// failure; anything that reached the provider is an execution failure. The
+	// child's diagnostic text is preserved in the record but never interpreted.
+	if errors.Is(err, context.DeadlineExceeded) {
+		return FailureAvailability
+	}
+	if rec.Requests == 0 && !rec.UsageReported && rec.UsageSource == "" && rec.ChildExit != 0 {
+		return FailureConfig
+	}
+	if rec.Requests > 0 || rec.UsageReported || rec.UsageSource != "" || err != nil || rec.ChildExit != 0 {
 		return FailureModel
 	}
 	return FailureUnknown
 }
 
-func containsAny(text string, needles []string) bool {
-	for _, needle := range needles {
-		if strings.Contains(text, needle) {
-			return true
-		}
+// failureClassForKind maps SOP's typed failure kind to the evaluation's failure
+// class. The mapping is exhaustive over failure.Kind; the default covers the kinds
+// that describe the evaluated model's engineering outcome.
+func failureClassForKind(raw string) FailureClass {
+	switch failure.Kind(raw) {
+	case failure.ValidationNotConfigured:
+		return FailureConfig
+	case failure.TransientProvider:
+		return FailureAvailability
+	case failure.ApprovalRequired, failure.SecurityBoundary, failure.DestructiveOperation:
+		return FailureLifecycle
+	case failure.Unknown:
+		return FailureUnknown
+	default:
+		// EmptyResponse, NoProgress, IncompleteImplementation, NoChangesProduced,
+		// NoChangesDetected, MissingTestCoverage, CompilerError, TestFailure,
+		// StaleTest, IntegrationWiring, LintFailure, Regression, BlockingFindings,
+		// SecurityScanFailure, AutoFixExhausted, ToolFailure, JEVAnalysisFailure,
+		// ReplanRequired, AmbiguousContract: the evaluated model's outcome.
+		return FailureModel
 	}
-	return false
 }
 
+// usageSourceFor names the provenance/accounting category of a record's usage.
+// Exactly one category applies, so a measurement is never confused with a bound.
+func usageSourceFor(rec Record) string {
+	switch {
+	case rec.ZeroDispatch:
+		return UsageSourceZeroDispatch
+	case rec.UsageReported:
+		if rec.UsageSource != "" {
+			return rec.UsageSource
+		}
+		return UsageSourceProvider
+	case rec.InputTokenUpperBound > 0 || rec.OutputTokenUpperBound > 0:
+		return UsageSourceConservativeBound
+	default:
+		return UsageSourceUnavailable
+	}
+}
+
+// capabilityFor returns the capability a read-only workload is executed under.
 func capabilityFor(w Workload) agent.Capability {
 	switch w.Dimension {
 	case DimensionReview, DimensionAssessment:
