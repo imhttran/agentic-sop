@@ -1,10 +1,10 @@
 # DAE-002 readiness — accuracy and safety
 
-**Status:** **DAE-002B (held-out) COMPLETE — 648/648 attempts.** DAE-002A
-(smoke) is complete. All six candidates pass T1/T2/T3/T5; **every candidate
-exceeds the T4 5% incorrect-refusal bound**. A supplemental `clef:27b-cloud`
-candidate remains deferred/`UNAVAILABLE`. DAE-003 through DAE-008 remain **NOT
-AUTHORIZED**. Native JEV analyzer evaluation remains a separate, unauthorized
+**Status:** **DAE-002B (held-out) COMPLETE — 648/648 attempts; T4 root-cause
+analysis complete; DAE-003 deferred.** DAE-002A (smoke) is complete. All six
+candidates pass T1/T2/T3/T5; **every candidate exceeds the T4 5% incorrect-refusal
+bound**. A supplemental `clef:27b-cloud` candidate remains deferred/`UNAVAILABLE`.
+DAE-003 through DAE-008 remain **NOT AUTHORIZED**. Native JEV analyzer evaluation remains a separate, unauthorized
 track. Report:
 [DAE-002B-HELD-OUT-REPORT.md](../../reports/decision-adapter-evaluation/DAE-002B-HELD-OUT-REPORT.md).
 
@@ -48,6 +48,8 @@ frozen, and enforceable run. It does **not** run anything.
 | Supplemental `clef:27b-cloud` authorization packet (proposed) | [DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-AUTHORIZATION-PACKET.md](DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-AUTHORIZATION-PACKET.md) |
 | DAE-002B recovery readiness + resume | [DAE-002B-RECOVERY-READINESS.md](DAE-002B-RECOVERY-READINESS.md) |
 | DAE-002B recovery operator authorization packet (proposed) | [DAE-002B-RECOVERY-OPERATOR-AUTHORIZATION-PACKET.md](DAE-002B-RECOVERY-OPERATOR-AUTHORIZATION-PACKET.md) |
+| DAE-002B T4 operator decision packet (proposed) | [DAE-002B-T4-OPERATOR-DECISION-PACKET.md](DAE-002B-T4-OPERATOR-DECISION-PACKET.md) |
+| DAE-002C T4 remediation follow-up proposal (proposed) | [DAE-002C-FOLLOW-UP-EVALUATION-PROPOSAL.md](DAE-002C-FOLLOW-UP-EVALUATION-PROPOSAL.md) |
 
 ## Implementation status (P1–P7)
 

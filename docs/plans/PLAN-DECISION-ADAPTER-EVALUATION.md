@@ -583,6 +583,12 @@ against the general-purpose cloud-model evaluation.
   candidate exceeds T4's 5% incorrect-refusal bound. Report:
   [DAE-002B-HELD-OUT-REPORT.md](../reports/decision-adapter-evaluation/DAE-002B-HELD-OUT-REPORT.md).
   DAE-003–DAE-008 remain unauthorized.
+- **T4 root cause (complete):** 11 refusal cases / 38 observations; adapter is
+  faithful; shared failures map to missing SOP rules and prompt ambiguity.
+  Remediation is proposed, not authorized. Report:
+  [DAE-002B-T4-ROOT-CAUSE.md](../reports/decision-adapter-evaluation/DAE-002B-T4-ROOT-CAUSE.md);
+  follow-up: [DAE-002C-FOLLOW-UP-EVALUATION-PROPOSAL.md](DAE-002-READINESS/DAE-002C-FOLLOW-UP-EVALUATION-PROPOSAL.md).
+  DAE-003 is deferred.
 - **Supplemental candidate (clef:27b-cloud):** introduced after DAE-002A and
   prepared, not authorized. C0/C1/C2 budget files and the readiness/packet are in
   [DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md](DAE-002-READINESS/DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md).
