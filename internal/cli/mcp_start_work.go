@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/imhttran/agentic-sop/internal/domain"
+	"github.com/imhttran/agentic-sop/internal/executionlease"
 	"github.com/imhttran/agentic-sop/internal/mcp"
 	"github.com/imhttran/agentic-sop/internal/planflow"
 	"github.com/imhttran/agentic-sop/internal/store"
@@ -55,6 +56,13 @@ const (
 	workLogTailLines = 20
 	// maxWorkPromptBytes bounds prompt text accepted over MCP.
 	maxWorkPromptBytes = 256 << 10
+	// workLeaseHandshakeInterval and workLeaseHandshakeAttempts bound how long a
+	// start under execution.lease=required waits for the launched child to take the
+	// execution lease. The child acquires it as its first lifecycle act, so the wait
+	// is normally one poll. The bound is counted in attempts, not wall-clock time, so
+	// tests drive it deterministically through workEnv.sleep.
+	workLeaseHandshakeInterval = 50 * time.Millisecond
+	workLeaseHandshakeAttempts = 40 // ~2s
 )
 
 // Job kinds.
@@ -152,9 +160,22 @@ type workEnv struct {
 	// platform implementation; tests inject a fake so no test signals a process.
 	stop workStopper
 	now  func() time.Time
+	// sleep waits between lease-handshake polls. Nil uses time.Sleep; tests inject
+	// a no-op so the handshake is deterministic and instant.
+	sleep func(time.Duration)
 	// recorded, when set, is called once the watcher has written a job's exit and
 	// terminal event. Nil in production; tests wait on it so no write outlives them.
 	recorded func(pid int)
+}
+
+// pause waits between lease-handshake polls without making the test path depend on
+// wall-clock time.
+func (e workEnv) pause(d time.Duration) {
+	if e.sleep != nil {
+		e.sleep(d)
+		return
+	}
+	time.Sleep(d)
 }
 
 // defaultWorkEnv is the production start-work environment.
@@ -284,6 +305,16 @@ func startWork(dir string, env workEnv, in startWorkArgs) (map[string]any, error
 	if !found {
 		return map[string]any{"outcome": "not_initialized", "message": notInitializedMsg}, nil
 	}
+	// execution.lease decides whether a start consults the project execution lease.
+	// A configuration error is reported, never silently treated as off.
+	cfg, err := loadConfigOrDefault(dir)
+	if err != nil {
+		return nil, err
+	}
+	mode, err := executionlease.ParseMode(cfg.Execution.Lease)
+	if err != nil {
+		return nil, err
+	}
 
 	// Resolve the work and its fingerprint before taking the lock, so a bad
 	// argument fails without touching state.
@@ -365,6 +396,34 @@ func startWork(dir string, env workEnv, in startWorkArgs) (map[string]any, error
 				"Wait for it to finish. If nothing is running, the run was interrupted: recover it from a terminal with `sop resume` and `sop run`.", nil)
 		doc["in_progress"] = busy
 		return doc, nil
+	}
+
+	// The execution lease is the authoritative cross-entrypoint exclusion. The start
+	// lock above only makes the decision to launch atomic; a held lease means an
+	// execution already owns the project, whether it is a `sop run` in a terminal or a
+	// child this or another adapter started. A stale lease is reported, never stolen:
+	// recovery stays with `sop resume`.
+	var leaseAdvisory string
+	if mode != executionlease.ModeOff {
+		state, leaseErr := executionlease.Read(dir)
+		if leaseErr != nil {
+			return nil, leaseErr
+		}
+		if state.Present {
+			busy := &executionlease.BusyError{
+				Owner: state.Owner,
+				Stale: state.Stale(env.now(), executionlease.Hostname(), executionlease.Grace, executionlease.HeartbeatLimit),
+			}
+			if mode == executionlease.ModeRequired {
+				doc := workDoc(dir, workOutcomeBusy, busy.Error(), nil)
+				if state.Owner.Kind != "" {
+					doc["execution_lease_holder"] = state.Owner.Describe()
+				}
+				return doc, nil
+			}
+			// Advisory records the contention and proceeds; nothing was acquired.
+			leaseAdvisory = busy.Error()
+		}
 	}
 
 	// Ask the plan flow, without mutating anything, whether `sop run PLAN` would
@@ -458,9 +517,53 @@ func startWork(dir string, env workEnv, in startWorkArgs) (map[string]any, error
 		}
 	}()
 
+	// Under required, "started" is not proof of exclusion: the child acquires the
+	// lease as its first lifecycle act, and the start lock was released after the
+	// launch. Wait a bounded number of polls for the child's lease record and say so
+	// explicitly when it has not appeared.
+	leaseConfirmed := true
+	if mode == executionlease.ModeRequired {
+		leaseConfirmed = waitForChildLease(dir, job.ID, env)
+	}
+
 	view := workJobView{workJob: job, State: workStateRunning, Log: relDir(dir, logPath), dir: jobDir}
-	return workDoc(dir, workOutcomeStarted,
-		"Started. Call sop_work_status with this job_id (or sop_status) to follow it.", &view), nil
+	doc := workDoc(dir, workOutcomeStarted,
+		"Started. Call sop_work_status with this job_id (or sop_status) to follow it.", &view)
+	if leaseAdvisory != "" {
+		doc["lease_advisory"] = leaseAdvisory
+	}
+	if !leaseConfirmed {
+		doc["lease_pending"] = true
+		doc["message"] = "Started, but the child has not confirmed the execution lease yet; a competing execution may have won the race. " +
+			"Follow it with sop_work_status and inspect the job log if it fails."
+	}
+	return doc, nil
+}
+
+// waitForChildLease polls until the project's execution lease names jobID, or the
+// bounded number of polls is exhausted. A plan child records the job id it inherited
+// from the start, so the parent can tell its own child's lease from a competitor's.
+func waitForChildLease(dir, jobID string, env workEnv) bool {
+	if strings.TrimSpace(jobID) == "" {
+		return false
+	}
+	for attempt := 0; attempt < workLeaseHandshakeAttempts; attempt++ {
+		if leaseOwnedByJob(dir, jobID) {
+			return true
+		}
+		env.pause(workLeaseHandshakeInterval)
+	}
+	return leaseOwnedByJob(dir, jobID)
+}
+
+// leaseOwnedByJob reports whether the execution lease is present, readable, and
+// names jobID.
+func leaseOwnedByJob(dir, jobID string) bool {
+	state, err := executionlease.Read(dir)
+	if err != nil || !state.Present || state.Unparsable {
+		return false
+	}
+	return state.Owner.JobID == jobID
 }
 
 // workStatus reports one job, or the recent jobs, with the task status.

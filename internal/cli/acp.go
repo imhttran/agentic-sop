@@ -233,7 +233,10 @@ func mapWorkState(state string) string {
 //
 //	started          -> started (one new work item, its job identity attached)
 //	already_running  -> already_running
-//	busy             -> busy (not started, not queued)
+//	busy             -> busy (not started, not queued): a started job is running,
+//	                    or the project execution lease is held by another
+//	                    execution (startWork returns busy for both under the
+//	                    execution.lease setting)
 //	task_in_progress -> task_in_progress (a live run holds the project)
 //	plan_blocked     -> busy (a plan reconciliation gate would stop the run)
 //	already_ran      -> reconciled (a persisted prior attempt owns this work)

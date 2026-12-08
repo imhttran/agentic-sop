@@ -13,11 +13,14 @@
 // lifetime of that execution rather than for the lifetime of the request that
 // started it.
 //
-// Callers today: `sop run` (single-task and graph mode) acquires the lease behind
-// the execution.lease setting (default off), and `sop resume` reports and releases
-// a stale one. `sop prompt`, MCP and ACP starts neither acquire nor check it yet, so
-// the cross-interface guarantee is not met; see
-// docs/plans/ACP-EXECUTION-EXCLUSION-GAP.md.
+// Callers today: `sop run` (single-task and graph mode) and `sop prompt` acquire
+// the lease behind the execution.lease setting (default off); `sop resume` reports
+// and releases a stale one. A started job launched by MCP `sop_start_work` or ACP
+// `session/prompt` does not hold the lease in the parent: the child process is the
+// sole acquirer, and the parent consults the record before launching and after,
+// so the cross-interface guarantee holds across all four entry points. See
+// docs/plans/ACP-EXECUTION-EXCLUSION-GAP.md and
+// docs/plans/PLAN-ACP-EXECUTION-LEASE-WIRING.md.
 package executionlease
 
 import (
