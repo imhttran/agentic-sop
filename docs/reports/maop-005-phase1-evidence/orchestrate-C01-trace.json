@@ -1,0 +1,237 @@
+{
+  "schema_version": 8,
+  "run_id": "C01-orchestrate-20261208-015201.654670000",
+  "task_id": "C01",
+  "started_at": "2026-12-08T01:52:01.654819Z",
+  "completed_at": "2026-12-08T01:52:06.391014Z",
+  "execution": {
+    "capability": "PLAN",
+    "model_class": "medium",
+    "routing_source": "policy",
+    "provider": "ollama",
+    "model": "deepseek-v4.1-flash:cloud",
+    "fallback": false
+  },
+  "repository_mutations": 0,
+  "iterations": [
+    {
+      "sequence": 1,
+      "phase": "START",
+      "timestamp": "2026-12-07T19:52:01.655757-06:00",
+      "action": "Off-by-one loop bound",
+      "repository_mutation": false
+    },
+    {
+      "sequence": 2,
+      "phase": "DISCOVER",
+      "timestamp": "2026-12-07T19:52:02.072126-06:00",
+      "action": "listing",
+      "observation": ".",
+      "repository_mutation": false
+    },
+    {
+      "sequence": 3,
+      "phase": "DISCOVER",
+      "timestamp": "2026-12-07T19:52:02.411696-06:00",
+      "action": "listing",
+      "observation": "calibration",
+      "repository_mutation": false
+    },
+    {
+      "sequence": 4,
+      "phase": "DISCOVER",
+      "timestamp": "2026-12-07T19:52:02.836166-06:00",
+      "action": "reading",
+      "observation": "calibration/C01.md",
+      "repository_mutation": false
+    },
+    {
+      "sequence": 5,
+      "phase": "DISCOVER",
+      "timestamp": "2026-12-07T19:52:03.240656-06:00",
+      "action": "reading",
+      "observation": "calibration/PLAN.md",
+      "repository_mutation": false
+    },
+    {
+      "sequence": 6,
+      "phase": "DISCOVER",
+      "timestamp": "2026-12-07T19:52:03.686246-06:00",
+      "action": "inspecting",
+      "observation": "git status",
+      "repository_mutation": false
+    },
+    {
+      "sequence": 7,
+      "phase": "DISCOVER",
+      "timestamp": "2026-12-07T19:52:04.119834-06:00",
+      "action": "reading",
+      "observation": "calibration/C02.md",
+      "repository_mutation": false
+    },
+    {
+      "sequence": 8,
+      "phase": "DISCOVER",
+      "timestamp": "2026-12-07T19:52:04.481732-06:00",
+      "action": "searching",
+      "observation": "func sum(",
+      "repository_mutation": false
+    }
+  ],
+  "verification": null,
+  "termination": {
+    "stage": "ORCHESTRATION",
+    "kind": "ANALYSIS_ONLY",
+    "disposition": "FAILED",
+    "reason": "analysis-only orchestration; worker claims are non-authoritative",
+    "human_required": false
+  },
+  "stages": [
+    {
+      "sequence": 1,
+      "stage": "WORK",
+      "task_id": "C01"
+    },
+    {
+      "sequence": 2,
+      "stage": "RESULTS",
+      "task_id": "C01"
+    },
+    {
+      "sequence": 3,
+      "stage": "INTEGRATE",
+      "task_id": "C01",
+      "inputs": [
+        "assign-1dbde7363ac73fc8"
+      ],
+      "output": "integration:C01",
+      "next_stage": "VERIFY"
+    }
+  ],
+  "orchestration_events": [
+    {
+      "sequence": 1,
+      "kind": "assignment_created",
+      "timestamp": "2026-12-08T01:52:01.654819Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "children": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 2,
+      "kind": "worker_selected",
+      "timestamp": "2026-12-08T01:52:01.654819Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "parents": [
+        "assignment:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 3,
+      "kind": "model_class_selected",
+      "timestamp": "2026-12-08T01:52:01.654819Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "model_class": "medium",
+      "routing_source": "policy",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 4,
+      "kind": "provider_resolved",
+      "timestamp": "2026-12-08T01:52:01.654819Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "provider": "ollama",
+      "model": "deepseek-v4.1-flash:cloud",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 5,
+      "kind": "worker_started",
+      "timestamp": "2026-12-08T01:52:01.654819Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 6,
+      "kind": "worker_completed",
+      "timestamp": "2026-12-08T01:52:06.391014Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ],
+      "status": "failed"
+    },
+    {
+      "sequence": 7,
+      "kind": "result_rejected",
+      "timestamp": "2026-12-08T01:52:06.391014Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "status": "rejected",
+      "reason": "invalid_result"
+    },
+    {
+      "sequence": 8,
+      "kind": "integration_started",
+      "timestamp": "2026-12-08T01:52:01.654819Z",
+      "task_id": "C01",
+      "parents": [
+        "assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 9,
+      "kind": "integration_completed",
+      "timestamp": "2026-12-08T01:52:06.391014Z",
+      "task_id": "C01",
+      "status": "completed",
+      "reason": "claim-only integration; non-authoritative"
+    },
+    {
+      "sequence": 10,
+      "kind": "termination",
+      "timestamp": "2026-12-08T01:52:06.391014Z",
+      "task_id": "C01",
+      "status": "FAILED",
+      "reason": "analysis-only orchestration; worker claims are non-authoritative"
+    }
+  ],
+  "progress_summary": {
+    "discovery": 0,
+    "repository_mutations": 0,
+    "verification": 0,
+    "state_transitions": 0
+  },
+  "budgets": {
+    "implement_iterations": 32,
+    "fix_iterations": 24,
+    "stale_iterations": 5,
+    "tool_calls": 80,
+    "discovery_iterations": 12
+  },
+  "context": {
+    "items": 0,
+    "files": 0,
+    "bytes": 0,
+    "truncated": false
+  }
+}
