@@ -16,6 +16,7 @@ fallback, or recommendation result exists yet.
 | [DAE-002A-SMOKE-REPORT.md](DAE-002A-SMOKE-REPORT.md) | **DAE-002A smoke COMPLETE (not held-out)**: per-model accuracy, safety, refusals, compliance, consistency, calibration, latency caveats, threshold dispositions, uncertainty, and DAE-002B eligibility recommendation. |
 | [DAE-002A-smoke/README.md](DAE-002A-smoke/README.md) | DAE-002A evidence index: 360 attempts, summaries, budget status, run metadata, preflight snapshot, `SHA256SUMS`. |
 | [DAE-002B readiness](../../plans/DAE-002-READINESS/DAE-002B-HELD-OUT-READINESS.md) | **Prepared, not authorized**: held-out config, 670/250k/60min phase budget, cumulative ledger, threshold applicability, exact command, execution prerequisite. |
+| [clef:27b-cloud readiness](../../plans/DAE-002-READINESS/DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md) | **Prepared, not authorized**: supplemental cloud candidate, C0/C1/C2 phase budgets, cloud-disclosure assessment, availability finding, exact commands. |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.

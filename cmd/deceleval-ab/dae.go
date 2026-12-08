@@ -35,6 +35,10 @@ type daeOptions struct {
 	candidate  string // optional exact-id filter
 	warmup     bool
 	dryRun     bool
+	// assumeAvailable dispatches an explicitly authorized candidate even if the
+	// endpoint does not advertise it in /api/tags (cloud model). Evaluation-only;
+	// the request still fails closed if the model cannot serve.
+	assumeAvailable bool
 }
 
 // daeProviderFactory constructs the provider for one candidate. Tests inject a
@@ -245,7 +249,7 @@ func executeDAE(ctx context.Context, auth *dae.Authorization, corpus *deceleval.
 			continue
 		}
 		availCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-		available := provider.Available(availCtx)
+		available := dae.CheckAvailability(availCtx, provider, opt.assumeAvailable)
 		cancel()
 		if !available {
 			cs.Error = "model is not advertised by the endpoint"

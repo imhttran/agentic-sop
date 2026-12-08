@@ -43,6 +43,7 @@ func main() {
 	timeout := flag.Duration("timeout", 120*time.Second, "per-probe timeout")
 	candidate := flag.String("candidate", "", "run only this exact candidate id")
 	dryRun := flag.Bool("dry-run", false, "validate and print the plan without inference")
+	assumeAvailable := flag.Bool("assume-available", false, "dispatch an explicitly authorized candidate even if the endpoint does not advertise it")
 	asJSON := flag.Bool("json", false, "print JSON")
 	flag.Parse()
 
@@ -111,7 +112,7 @@ func main() {
 			break
 		}
 		availableCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		available := provider.Available(availableCtx)
+		available := dae.CheckAvailability(availableCtx, provider, *assumeAvailable)
 		cancel()
 		if !available {
 			results = append(results, dae.ProbeResult{
