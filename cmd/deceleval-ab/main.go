@@ -55,6 +55,7 @@ func main() {
 	daeWarmup := flag.Bool("warmup", false, "DAE-002: one warm-up request per candidate (counts toward the budget)")
 	daeAssumeAvailable := flag.Bool("assume-available", false, "DAE-002: dispatch an explicitly authorized candidate even if the endpoint does not advertise it")
 	daeResume := flag.Bool("resume", false, "DAE-002: resume a partial attempt log, dispatching only missing identities")
+	daeContract := flag.Int("contract", 1, "DAE-002: evaluation decision contract (1 = frozen, 2 = DAE-002C proposed)")
 	flag.Parse()
 
 	if *printPromptHash {
@@ -104,6 +105,7 @@ func main() {
 			dryRun:          *daeDryRun,
 			assumeAvailable: *daeAssumeAvailable,
 			resume:          *daeResume,
+			contract:        *daeContract,
 		}
 		if err := runDAEMode(ctx, ".", corpus, corpusSHA, opt); err != nil {
 			fail(err)

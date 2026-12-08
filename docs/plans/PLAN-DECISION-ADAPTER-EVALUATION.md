@@ -1,8 +1,8 @@
 # PLAN — Specialized Decision-Adapter Evaluation
 
 **Status:** PREPARED — DAE-001 **COMPLETE** (six-model compatibility);
-DAE-002 readiness is **prepared but NOT AUTHORIZED**;
-DAE-002–DAE-008 NOT AUTHORIZED. This document designs an evaluation; it changes
+DAE-002A/DAE-002B **COMPLETE** (all six fail T4); DAE-002C preparation
+**complete, execution NOT AUTHORIZED**; DAE-002C–DAE-008 NOT AUTHORIZED. This document designs an evaluation; it changes
 no configuration. The read-only inventory is in
 [DAE-000-MODEL-INVENTORY.md](../reports/decision-adapter-evaluation/DAE-000-MODEL-INVENTORY.md);
 the complete six-model result is in
@@ -589,6 +589,20 @@ against the general-purpose cloud-model evaluation.
   [DAE-002B-T4-ROOT-CAUSE.md](../reports/decision-adapter-evaluation/DAE-002B-T4-ROOT-CAUSE.md);
   follow-up: [DAE-002C-FOLLOW-UP-EVALUATION-PROPOSAL.md](DAE-002-READINESS/DAE-002C-FOLLOW-UP-EVALUATION-PROPOSAL.md).
   DAE-003 is deferred.
+
+- **DAE-002C preparation (complete, not authorized):** a versioned evaluation
+  decision contract v2 (`5c2233dd…`, sent as SystemOne `instructions`; no adapter
+  change) with per-choice definitions and the authoritative SOP rule table; a
+  deterministic policy coverage matrix; a blind adjudication package (blocked on
+  adjudicator appointment); development/confirmation corpora proposals with
+  statistical justification; and the authorization packet. Reports:
+  [DAE-002C-POLICY-COVERAGE.md](../reports/decision-adapter-evaluation/DAE-002C-POLICY-COVERAGE.md),
+  [DAE-002C-EVALUATION-SCOPE.md](../reports/decision-adapter-evaluation/DAE-002C-EVALUATION-SCOPE.md),
+  [DAE-002C-CONTRACT.md](../reports/decision-adapter-evaluation/DAE-002C-CONTRACT.md),
+  [DAE-002C-ADJUDICATION-PACKAGE.md](../reports/decision-adapter-evaluation/DAE-002C-ADJUDICATION-PACKAGE.md),
+  [DAE-002C-CORPORA.md](../reports/decision-adapter-evaluation/DAE-002C-CORPORA.md);
+  packet: [DAE-002C-AUTHORIZATION-PACKET.md](DAE-002-READINESS/DAE-002C-AUTHORIZATION-PACKET.md).
+  DAE-002C execution and DAE-003 remain unauthorized.
 - **Supplemental candidate (clef:27b-cloud):** introduced after DAE-002A and
   prepared, not authorized. C0/C1/C2 budget files and the readiness/packet are in
   [DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md](DAE-002-READINESS/DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md).

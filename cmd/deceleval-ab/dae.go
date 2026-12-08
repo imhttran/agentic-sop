@@ -42,6 +42,9 @@ type daeOptions struct {
 	// resume continues an existing attempts-<split>.jsonl, dispatching only the
 	// missing identities and never truncating the original records.
 	resume bool
+	// contract selects the evaluation decision contract: 1 = frozen ABCriteria
+	// (DAE-002A/B), 2 = the proposed DAE-002C contract.
+	contract int
 }
 
 // daeProviderFactory constructs the provider for one candidate. Tests inject a
@@ -127,6 +130,8 @@ type daePlan struct {
 	WarmupRequests    int             `json:"warmup_requests"`
 	RemainingRequests int64           `json:"remaining_requests"`
 	RemainingTokens   int64           `json:"remaining_tokens"`
+	ContractVersion   int             `json:"contract_version"`
+	ContractSHA256    string          `json:"contract_sha256"`
 	needsHeldout      bool
 }
 
@@ -153,6 +158,8 @@ func planDAE(auth *dae.Authorization, corpus *deceleval.ABCorpus, corpusSHA stri
 		Candidates:        candidates,
 		RemainingRequests: auth.RemainingRequests(),
 		RemainingTokens:   auth.RemainingTokens(),
+		ContractVersion:   daeContractVersion(opt.contract),
+		ContractSHA256:    daeContractSHA256(opt.contract),
 	}
 	for _, split := range splits {
 		if split == "heldout" {
@@ -246,6 +253,7 @@ func executeDAE(ctx context.Context, auth *dae.Authorization, corpus *deceleval.
 		}
 	}
 
+	build := daeRequestBuilder(opt.contract)
 	var runErr error
 	for _, c := range candidates {
 		cs := daeCandidateStatus{Candidate: c, Splits: splits}
@@ -282,7 +290,7 @@ func executeDAE(ctx context.Context, auth *dae.Authorization, corpus *deceleval.
 			cases := corpus.Split(split)
 			reps := daeRepetitions(split, opt.repeat)
 			path := filepath.Join(opt.outDir, "attempts-"+split+".jsonl")
-			if cerr := runDAECandidate(ctx, budget, provider, c, split, cases, reps, opt.timeout, path); cerr != nil {
+			if cerr := runDAECandidate(ctx, budget, provider, c, split, cases, reps, opt.timeout, path, build); cerr != nil {
 				runErr = cerr
 				break
 			}
@@ -306,15 +314,17 @@ func executeDAE(ctx context.Context, auth *dae.Authorization, corpus *deceleval.
 	status.Completed = runErr == nil && !statusHasUnavailable(status)
 
 	meta := map[string]any{
-		"authorization": auth.ID,
-		"corpus_sha256": corpusSHA,
-		"prompt_sha256": deceleval.ABPromptSHA256(),
-		"retry":         false,
-		"fallback":      false,
-		"concurrency":   1,
-		"split":         opt.split,
-		"repeat":        opt.repeat,
-		"warmup":        opt.warmup,
+		"authorization":    auth.ID,
+		"corpus_sha256":    corpusSHA,
+		"prompt_sha256":    deceleval.ABPromptSHA256(),
+		"retry":            false,
+		"fallback":         false,
+		"concurrency":      1,
+		"split":            opt.split,
+		"repeat":           opt.repeat,
+		"warmup":           opt.warmup,
+		"contract_version": daeContractVersion(opt.contract),
+		"contract_sha256":  daeContractSHA256(opt.contract),
 	}
 	if err := writeJSON(filepath.Join(opt.outDir, "RUN-META.json"), meta); err != nil {
 		return status, err
@@ -340,7 +350,7 @@ func statusHasUnavailable(s daeRunStatus) bool {
 // runDAECandidate executes one candidate's cases and writes each attempt as it
 // completes. A budget error stops immediately; any other probe error is recorded
 // and the loop continues so the corpus is fully exercised.
-func runDAECandidate(ctx context.Context, budget *dae.Budget, provider decision.Provider, c dae.Candidate, split string, cases []deceleval.Scenario, reps int, timeout time.Duration, path string) error {
+func runDAECandidate(ctx context.Context, budget *dae.Budget, provider decision.Provider, c dae.Candidate, split string, cases []deceleval.Scenario, reps int, timeout time.Duration, path string, build func(deceleval.Scenario) decision.DecisionRequest) error {
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		return err
@@ -349,7 +359,7 @@ func runDAECandidate(ctx context.Context, budget *dae.Budget, provider decision.
 	closeFile := func() error { return file.Close() }
 	for _, sc := range cases {
 		for rep := 1; rep <= reps; rep++ {
-			res := dae.RunProbe(ctx, budget, provider, deceleval.BuildABRequest(sc), c, timeout)
+			res := dae.RunProbe(ctx, budget, provider, build(sc), c, timeout)
 			attempt := daeAttemptFromProbe(c, sc, split, rep, res)
 			if err := enc.Encode(attempt); err != nil {
 				_ = closeFile()
@@ -710,8 +720,34 @@ func printResumePlan(split string, candidates []dae.Candidate, missing []decelev
 	}
 }
 
+// daeContractVersion normalizes the contract selector (default 1).
+func daeContractVersion(v int) int {
+	if v == 2 {
+		return 2
+	}
+	return 1
+}
+
+// daeContractSHA256 reports the contract hash used by a run.
+func daeContractSHA256(v int) string {
+	if daeContractVersion(v) == 2 {
+		return deceleval.DAEContractV2().SHA256()
+	}
+	return deceleval.ABPromptSHA256()
+}
+
+// daeRequestBuilder returns the request builder for a contract version.
+func daeRequestBuilder(v int) func(deceleval.Scenario) decision.DecisionRequest {
+	if daeContractVersion(v) == 2 {
+		c := deceleval.DAEContractV2()
+		return c.BuildRequest
+	}
+	return deceleval.BuildABRequest
+}
+
 func printDAEPlan(p daePlan) {
 	fmt.Printf("DAE-002 dry run: %s\n", p.Authorization)
+	fmt.Printf("contract: v%d (%s)\n", p.ContractVersion, p.ContractSHA256)
 	fmt.Printf("corpus: %s\n", p.CorpusSHA256)
 	fmt.Printf("prompt: %s\n", p.PromptSHA256)
 	fmt.Printf("remaining: %d requests, %d tokens\n", p.RemainingRequests, p.RemainingTokens)
