@@ -25,6 +25,8 @@ production change was made.
 | [DAE-002B recovery readiness](../../plans/DAE-002-READINESS/DAE-002B-RECOVERY-READINESS.md) | **Prepared, not authorized**: oMLX degradation assessment, exact resume capability (`-resume`, 483 matrix), reconciled ledger, 60-min amended window, resume command. |
 | [DAE-002B-HELD-OUT-REPORT.md](DAE-002B-HELD-OUT-REPORT.md) | **DAE-002B COMPLETE**: six-candidate held-out comparison, T1–T7 dispositions, `clef-4bit` T4 assessment, segment-separated latency, DAE-003 readiness. |
 | [DAE-002B-recovery/README.md](DAE-002B-recovery/README.md) | Recovery evidence: pre/post-restart snapshots, six qualification probes (PASS), 648-attempt resume, `SHA256SUMS`. |
+| [DAE-002B-T4-ROOT-CAUSE.md](DAE-002B-T4-ROOT-CAUSE.md) | **T4 closure + root cause**: 11 cases / 38 observations, cross-candidate matrix, decision-contract trace, statistics, remediation options, DAE-003 deferral. |
+| [DAE-002B-T4-INVENTORY.json](DAE-002B-T4-INVENTORY.json) | Structured refusal inventory (11 cases, 38 observations), matrix, and statistics. |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.
