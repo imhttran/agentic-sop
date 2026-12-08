@@ -341,13 +341,24 @@ type Record struct {
 	// UsageFromChild marks a record whose token/request account came from a Lane A
 	// child process report rather than the in-process collector, so the parent perf
 	// accounting never overwrites or double-counts it.
-	UsageFromChild     bool `json:"-"`
-	RequestsRefused    int  `json:"requests_refused"`
-	Retries            int  `json:"retries"`
-	FallbackActivated  bool `json:"fallback_activated"`
-	ToolCallsAttempted int  `json:"tool_calls_attempted"`
-	ToolCallsOK        int  `json:"tool_calls_ok"`
-	ToolLoopIterations int  `json:"tool_loop_iterations"`
+	UsageFromChild bool `json:"-"`
+	// FailureClass distinguishes a pre-dispatch configuration failure from a
+	// provider availability failure, a model execution failure, an acceptance
+	// failure, or success. It is set only from measured evidence.
+	FailureClass string `json:"failure_class,omitempty"`
+	// ZeroDispatch is true only when the harness established that no provider
+	// request was dispatched (a pre-dispatch configuration failure). An absent
+	// usage report alone never sets it.
+	ZeroDispatch bool `json:"zero_dispatch,omitempty"`
+	// ChildExit and ChildOutput preserve Lane A child diagnostics.
+	ChildExit          int    `json:"child_exit,omitempty"`
+	ChildOutput        string `json:"child_output,omitempty"`
+	RequestsRefused    int    `json:"requests_refused"`
+	Retries            int    `json:"retries"`
+	FallbackActivated  bool   `json:"fallback_activated"`
+	ToolCallsAttempted int    `json:"tool_calls_attempted"`
+	ToolCallsOK        int    `json:"tool_calls_ok"`
+	ToolLoopIterations int    `json:"tool_loop_iterations"`
 
 	StructuredOutputValid bool `json:"structured_output_valid"`
 	InputTokens           int  `json:"input_tokens"`

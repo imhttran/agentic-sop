@@ -14,11 +14,16 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"time"
 
 	"github.com/imhttran/agentic-sop/internal/agent"
 	"github.com/imhttran/agentic-sop/internal/cloudeval"
+	"github.com/imhttran/agentic-sop/internal/evaltarget"
 	"github.com/imhttran/agentic-sop/internal/perf"
 )
 
@@ -43,6 +48,10 @@ func run(args []string) int {
 	discover := fs.Bool("discover", false, "list served models without inference")
 	allowLive := fs.Bool("allow-live", false, "permit stage execution")
 	timeout := fs.Duration("timeout", 20*time.Minute, "per-request provider timeout")
+	executionLimit := fs.Int("execution-limit", 0, "override the stage execution-attempt ceiling (amendment only)")
+	historyPath := fs.String("history", "", "JSONL ledger of prior attempts to reconcile before dispatch")
+	sopBinary := fs.String("sop-binary", "", "absolute path to the SOP child binary")
+	sourceRevision := fs.String("source-revision", "", "expected VCS revision for the harness and child binary")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -94,6 +103,11 @@ func run(args []string) int {
 		fail("budget", err)
 		return 2
 	}
+	if *executionLimit > 0 {
+		// Operator amendment only: raise the execution-attempt ceiling. Request,
+		// token, and cost limits are never changed by this flag.
+		budget.Executions = *executionLimit
+	}
 	corpus, err := cloudeval.LoadCorpus(*corpusDir)
 	if err != nil {
 		fail("load corpus", err)
@@ -125,7 +139,39 @@ func run(args []string) int {
 	defer restore()
 	_ = os.Setenv("SOP_AGENT_MAX_OUTPUT_TOKENS", "25000")
 
+	resolvedBinary := strings.TrimSpace(*sopBinary)
+	if resolvedBinary == "" {
+		found, err := exec.LookPath("sop")
+		if err != nil {
+			fail("sop binary", err)
+			return 1
+		}
+		resolvedBinary = found
+	}
+	if abs, err := filepath.Abs(resolvedBinary); err == nil {
+		resolvedBinary = abs
+	}
+	meta, err := verifyBinaries(resolvedBinary, *sourceRevision)
+	if err != nil {
+		fail("binary verification", err)
+		return 1
+	}
+	if err := writeBinaryRecord(*outDir, meta); err != nil {
+		fail("binary record", err)
+		return 1
+	}
+	fmt.Printf("binary: %s sha256=%s child_revision=%s harness_revision=%s\n", meta.SOPBinary, meta.SOPSHA256, meta.ChildRevision, meta.HarnessRevision)
+
 	enforcer := cloudeval.NewEnforcer(budget, nil)
+	if *historyPath != "" {
+		historical, attempts, err := loadHistory(*historyPath)
+		if err != nil {
+			fail("history", err)
+			return 1
+		}
+		enforcer.Seed(historical)
+		fmt.Printf("historical reconciliation: %d attempts, %d requests, %d tokens, $%.4f, %s\n", attempts, historical.Requests, historical.Tokens, historical.CostUSD, historical.WallClock)
+	}
 	usage := &perf.Usage{}
 	runID := fmt.Sprintf("%s-%s", stage, time.Now().UTC().Format("20060102T150405Z"))
 	ctx := context.Background()
@@ -144,7 +190,7 @@ func run(args []string) int {
 		runner := &cloudeval.Runner{
 			Corpus:     corpus,
 			Gen:        cloudeval.AgentGenerator{Agent: a, Name: model},
-			Life:       cloudeval.ExecLifecycle{Endpoint: *endpoint, Model: model},
+			Life:       cloudeval.ExecLifecycle{SOPBinary: resolvedBinary, Endpoint: *endpoint, Model: model},
 			Exec:       cloudeval.LocalExec{},
 			Enforcer:   enforcer,
 			OutDir:     *outDir,
@@ -170,6 +216,138 @@ func run(args []string) int {
 		stage, committed.Executions, countAccepted(all), committed.Requests, committed.Tokens, committed.CostUSD)
 	fmt.Printf("artifacts: %s\n", *outDir)
 	return 0
+}
+
+type binaryMeta struct {
+	SourceRevision  string `json:"source_revision"`
+	HarnessRevision string `json:"harness_revision"`
+	ChildRevision   string `json:"child_revision"`
+	SOPBinary       string `json:"sop_binary"`
+	SOPSHA256       string `json:"sop_sha256"`
+	GoVersion       string `json:"go_version"`
+	SOPVersion      string `json:"sop_version"`
+	BuildInfo       string `json:"build_info"`
+	Verified        bool   `json:"verified"`
+}
+
+func verifyBinaries(binary, want string) (binaryMeta, error) {
+	sha, err := cloudeval.HashFile(binary)
+	if err != nil {
+		return binaryMeta{}, err
+	}
+	childRev, buildInfo := childRevision(binary)
+	harnessRev := harnessRevision()
+	sopVersion, _ := runBinary(binary, "version")
+	sopVersion = strings.TrimSpace(strings.SplitN(sopVersion, "\n", 2)[0])
+	meta := binaryMeta{
+		SourceRevision:  want,
+		HarnessRevision: harnessRev,
+		ChildRevision:   childRev,
+		SOPBinary:       binary,
+		SOPSHA256:       sha,
+		GoVersion:       runtime.Version(),
+		SOPVersion:      sopVersion,
+		BuildInfo:       buildInfo,
+	}
+	if want != "" {
+		if harnessRev != want {
+			return meta, fmt.Errorf("harness revision %q != authorized %q; build the harness from the evaluation source", harnessRev, want)
+		}
+		if childRev != want {
+			return meta, fmt.Errorf("child revision %q != authorized %q; build sop from the same source", childRev, want)
+		}
+		meta.Verified = true
+		return meta, nil
+	}
+	if harnessRev != "" && childRev != "" {
+		if harnessRev != childRev {
+			return meta, fmt.Errorf("harness revision %q != child revision %q", harnessRev, childRev)
+		}
+		meta.Verified = true
+	}
+	return meta, nil
+}
+
+func harnessRevision() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return ""
+	}
+	for _, setting := range info.Settings {
+		if setting.Key == "vcs.revision" {
+			return setting.Value
+		}
+	}
+	return ""
+}
+
+func childRevision(binary string) (string, string) {
+	out, err := runBinary("go", "version", "-m", binary)
+	if err != nil {
+		return "", out
+	}
+	return parseVCSRevision(out), out
+}
+
+func parseVCSRevision(out string) string {
+	for _, line := range strings.Split(out, "\n") {
+		if idx := strings.Index(line, "vcs.revision="); idx >= 0 {
+			return strings.TrimSpace(line[idx+len("vcs.revision="):])
+		}
+	}
+	return ""
+}
+
+func runBinary(binary string, args ...string) (string, error) {
+	res, err := evaltarget.RunChild(context.Background(), evaltarget.CommandRequest{
+		Argv: append([]string{binary}, args...),
+		Dir:  os.TempDir(),
+		Root: os.TempDir(),
+		Env:  os.Environ(),
+	})
+	if err != nil || res.Exit != 0 {
+		return res.Output, fmt.Errorf("%s %v: exit %d: %s", binary, args, res.Exit, strings.TrimSpace(res.Output))
+	}
+	return res.Output, nil
+}
+
+func writeBinaryRecord(dir string, meta binaryMeta) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	raw, err := json.MarshalIndent(meta, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "binary.json"), append(raw, '\n'), 0o644)
+}
+
+func loadHistory(path string) (cloudeval.Budget, int, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return cloudeval.Budget{}, 0, err
+	}
+	var budget cloudeval.Budget
+	attempts := 0
+	for _, line := range strings.Split(string(raw), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		var rec cloudeval.Record
+		if err := json.Unmarshal([]byte(line), &rec); err != nil {
+			return cloudeval.Budget{}, attempts, fmt.Errorf("history line %d: %w", attempts+1, err)
+		}
+		attempts++
+		budget.Executions++
+		budget.Requests += rec.Requests
+		budget.Tokens += rec.InputTokens + rec.OutputTokens
+		if rec.CostUSD != nil {
+			budget.CostUSD += *rec.CostUSD
+		}
+		budget.WallClock += time.Duration(rec.WallMS) * time.Millisecond
+	}
+	return budget, attempts, nil
 }
 
 func corpusSHA(root string) string {

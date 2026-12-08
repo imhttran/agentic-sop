@@ -214,17 +214,22 @@ Signature: ______________________
 Operator approval recorded: **Stage 1 only.** Stage 2 and Stage 3 remain
 unauthorized.
 
-| Field          | Authorized value                                                                                                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Models         | `beam:cloud`, `deepseek-v4-pro:cloud`, `glm-5.3-flash:cloud`, `inkling-2-small:cloud`, `nemotron-3-super:cloud`, `deepseek-v4.1-flash:cloud`, `gpt-oss:120b-cloud` |
-| Executions     | 21 maximum                                                                                                                                                         |
-| Requests       | 150 cumulative                                                                                                                                                     |
-| Tokens         | 2.4M (input + output)                                                                                                                                              |
-| Estimated cost | $1.20 maximum                                                                                                                                                      |
-| Wall clock     | 6 hours serial                                                                                                                                                     |
-| Corpus         | `4fe35160ae434760cc8cc1dbd24450f6a30c6bf2b90b04002d67af27e6045f09`                                                                                                 |
-| Status         | **AUTHORIZED — execution blocked before dispatch** by the Lane A budget-accounting gate                                                                            |
-| Blocker        | [STAGE1-READINESS-BLOCKER.md](STAGE1-READINESS-BLOCKER.md)                                                                                                         |
+| Field            | Authorized value                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Models           | `beam:cloud`, `deepseek-v4-pro:cloud`, `glm-5.3-flash:cloud`, `inkling-2-small:cloud`, `nemotron-3-super:cloud`, `deepseek-v4.1-flash:cloud`, `gpt-oss:120b-cloud` |
+| Executions       | 22 maximum (1 historical + 21 planned; amended 2026-12-08)                                                                                                         |
+| Requests         | 150 cumulative                                                                                                                                                     |
+| Tokens           | 2.4M (input + output)                                                                                                                                              |
+| Estimated cost   | $1.20 maximum                                                                                                                                                      |
+| Wall clock       | 6 hours cumulative                                                                                                                                                 |
+| Corpus           | `4fe35160ae434760cc8cc1dbd24450f6a30c6bf2b90b04002d67af27e6045f09`                                                                                                 |
+| Status           | **AUTHORIZED — remediation approved; Stage 1 paused until the remediation PR merges and verifies**                                                                 |
+| Amendment        | [STAGE1-REMEDIATION-AMENDMENT.md](STAGE1-REMEDIATION-AMENDMENT.md)                                                                                                 |
+| Original blocker | [STAGE1-READINESS-BLOCKER.md](STAGE1-READINESS-BLOCKER.md)                                                                                                         |
 
-No model request was made. The blocker must be remediated (or the operator must
-explicitly accept the limitation) before dispatch.
+The original attempt (`SMK-IMP-01`, `beam:cloud`) failed before dispatch with a
+Lane A configuration error and consumed one execution attempt with **zero**
+requests, tokens, or cost. It is preserved as a harness configuration failure,
+not a model-quality failure. Historical consumption is not reset. See the
+amendment for the remediation, binary pinning, resume command, and stop
+conditions.

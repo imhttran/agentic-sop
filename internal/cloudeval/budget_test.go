@@ -114,3 +114,16 @@ func TestEnforcementClass(t *testing.T) {
 		t.Fatal("wall clock must be retrospective")
 	}
 }
+
+func TestHistoricalSeedConsumesSlot(t *testing.T) {
+	e := NewEnforcer(Budget{Executions: 2, Requests: 10, Tokens: 1000, CostUSD: 10, WallClock: time.Hour}, nil)
+	e.Seed(Budget{Executions: 1, Requests: 3, Tokens: 100, CostUSD: 0.1, WallClock: time.Second})
+	first, err := e.Reserve(Budget{Executions: 1, Requests: 3, Tokens: 100, CostUSD: 0.1, WallClock: time.Minute})
+	if err != nil {
+		t.Fatalf("second execution with one historical attempt: %v", err)
+	}
+	first.Settle(Budget{Executions: 1, Requests: 3, Tokens: 100, CostUSD: 0.1, WallClock: time.Second})
+	if _, err := e.Reserve(Budget{Executions: 1, Requests: 1, Tokens: 1, CostUSD: 0.1, WallClock: time.Second}); err == nil {
+		t.Fatal("third execution must exceed the two-attempt ceiling")
+	}
+}
