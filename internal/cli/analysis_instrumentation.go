@@ -24,7 +24,6 @@ import (
 	"github.com/imhttran/agentic-sop/internal/config"
 	"github.com/imhttran/agentic-sop/internal/model"
 	"github.com/imhttran/agentic-sop/internal/orchestration"
-	"github.com/imhttran/agentic-sop/internal/perf"
 	"github.com/imhttran/agentic-sop/internal/runtrace"
 )
 
@@ -51,32 +50,9 @@ func sanitizeRunID(s string) string {
 	return strings.Trim(b.String(), "-.")
 }
 
-// mergeRunTokens adds one worker's usage to the run aggregate without
-// double-counting: the analysis workers carry their own usage collectors, so this
-// is the single place the per-worker records are summed.
-func mergeRunTokens(run *perf.Run, byModel map[string]perf.Tokens) {
-	if run == nil || len(byModel) == 0 {
-		return
-	}
-	if run.Tokens == nil {
-		run.Tokens = map[string]perf.Tokens{}
-	}
-	for m, t := range byModel {
-		run.Tokens[m] = addTokenRecord(run.Tokens[m], t)
-	}
-}
-
-func addTokenRecord(a, b perf.Tokens) perf.Tokens {
-	a.Calls += b.Calls
-	a.Input += b.Input
-	a.Output += b.Output
-	a.UnreportedCalls += b.UnreportedCalls
-	return a
-}
-
 // analysisWaveEvents composes the observation-only orchestration events for one
 // analysis wave, reusing the existing producer.
-func analysisWaveEvents(ev orchestration.OrchestrateEvidence, cfg config.Config, started, finished time.Time) []runtrace.OrchestrationEvent {
+func analysisWaveEvents(ev orchestration.OrchestrateEvidence, cfg config.Config, timings map[string]workerTiming, started, finished time.Time) []runtrace.OrchestrationEvent {
 	outcomes := make(map[string]orchestration.AssignmentOutcome, len(ev.Report.Outcomes))
 	for _, o := range ev.Report.Outcomes {
 		outcomes[o.AssignmentID] = o
@@ -101,6 +77,10 @@ func analysisWaveEvents(ev orchestration.OrchestrateEvidence, cfg config.Config,
 		} else {
 			rejectedReason = "missing outcome"
 		}
+		ws, wf := started, finished
+		if tm, ok := timings[asn.TaskID]; ok && !tm.started.IsZero() && !tm.finished.IsZero() {
+			ws, wf = tm.started, tm.finished
+		}
 		workers = append(workers, runtrace.WorkerRun{
 			AssignmentID:   asn.AssignmentID,
 			TaskID:         asn.TaskID,
@@ -109,8 +89,8 @@ func analysisWaveEvents(ev orchestration.OrchestrateEvidence, cfg config.Config,
 			RoutingSource:  "policy",
 			Provider:       cfg.Agent.Provider,
 			Model:          cfg.Agent.Model,
-			Started:        started,
-			Completed:      finished,
+			Started:        ws,
+			Completed:      wf,
 			Accepted:       accepted,
 			AcceptedReason: acceptedReason,
 			RejectedReason: rejectedReason,
@@ -133,7 +113,7 @@ func analysisWaveEvents(ev orchestration.OrchestrateEvidence, cfg config.Config,
 // writeAnalysisTrace persists a standard run trace for the analysis run. A
 // failure is ignored (diagnostic only). Measured-zero versus unavailable usage is
 // carried by the perf metrics, not invented here.
-func writeAnalysisTrace(dir, runID string, cfg config.Config, started, completed time.Time, events []runtrace.OrchestrationEvent, runErr error) {
+func writeAnalysisTrace(dir, runID string, cfg config.Config, started, completed time.Time, events []runtrace.OrchestrationEvent, failed bool, reason string) {
 	runDir := filepath.Join(dir, stateDirName, "runs", runID)
 	if err := os.MkdirAll(runDir, 0o755); err != nil {
 		return
@@ -150,9 +130,12 @@ func writeAnalysisTrace(dir, runID string, cfg config.Config, started, completed
 		Kind:        "ANALYSIS_ONLY",
 		Disposition: "PASSED",
 	}
-	if runErr != nil {
+	if failed {
 		termination.Disposition = "FAILED"
-		termination.Reason = runtrace.OneLine(runErr.Error())
+		termination.Reason = runtrace.OneLine(reason)
+		if termination.Reason == "" {
+			termination.Reason = "analysis did not complete"
+		}
 	}
 	in := runtrace.Inputs{
 		RunID:               runID,

@@ -49,3 +49,23 @@ func TestCheckTokenBudget(t *testing.T) {
 		t.Fatalf("no usage accounting: err = %v, want refusal", err)
 	}
 }
+
+// TestChildUsageForwardsToParentForBudget proves a per-worker child collector
+// keeps its own attribution while the run-wide budget still sees the aggregate.
+func TestChildUsageForwardsToParentForBudget(t *testing.T) {
+	t.Setenv(EnvMaxTotalTokens, "100")
+	parent := &Usage{}
+	child := NewChildUsage(parent)
+	ctx := WithUsage(context.Background(), child)
+	AddUsage(ctx, "m", 60, 60) // 120 tokens >= 100 budget
+
+	if err := CheckTokenBudget(ctx); !errors.Is(err, ErrTokenBudgetExceeded) {
+		t.Fatalf("budget check on the child ctx = %v, want refusal from the parent aggregate", err)
+	}
+	if got := child.Snapshot()["m"].Calls; got != 1 {
+		t.Fatalf("child attribution calls = %d, want 1", got)
+	}
+	if got := parent.Snapshot()["m"].Calls; got != 1 {
+		t.Fatalf("parent aggregate calls = %d, want 1", got)
+	}
+}

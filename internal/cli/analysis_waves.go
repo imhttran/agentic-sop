@@ -28,7 +28,7 @@ import (
 // implementation task complete, and never writes through Store.Save.
 //
 // N=1 never reaches this function; it keeps the existing serial lifecycle path.
-func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a agent.Agent, d deps, st graphStore, planID string, requested, maxTasks int, stdout, stderr io.Writer) int {
+func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a agent.Agent, d deps, st graphStore, planID string, requested, maxTasks int, stdout, stderr io.Writer) (code int) {
 	budget := orchestrationBudget(cfg)
 	resolvedBudget := budget.ResolveEffective()
 	policy := orchestrationExecutionPolicy(cfg)
@@ -88,14 +88,16 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 	runStart := time.Now().UTC()
 	run := perf.NewRun(runStart)
 	runID := analysisRunID(planID)
+	runUsage := &perf.Usage{}
 	var traceEvents []runtrace.OrchestrationEvent
-	var lastOrchErr error
+	var runFailed bool
+	lastFailure := ""
 	defer func() {
 		run.TotalMS = time.Since(runStart).Milliseconds()
 		writeRunMetrics(dir, runID, run)
-		writeAnalysisTrace(dir, runID, cfg, runStart, time.Now().UTC(), traceEvents, lastOrchErr)
+		writeAnalysisTrace(dir, runID, cfg, runStart, time.Now().UTC(), traceEvents, runFailed || code != exitOK, lastFailure)
 	}()
-	usageCtx := perf.WithUsage(ctx, &perf.Usage{})
+	usageCtx := perf.WithUsage(ctx, runUsage)
 	processed := map[string]bool{}
 	total := 0
 	wave := 0
@@ -157,6 +159,7 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 			session:        session,
 			needsWorkspace: needsWorkspace,
 			projectDir:     dir,
+			runUsage:       runUsage,
 		}
 		ev, orchErr := orchestration.OrchestrateWithFactory(usageCtx, factory, analysisOrchestrateRequest(cfg, planID, orchestration.RepositoryIdentity{Revision: revision}, filtered, size, policy))
 		end := time.Now().UTC()
@@ -166,17 +169,32 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 		// zero. Summing the per-worker records here is the only aggregation, so a
 		// call is never counted twice.
 		usages := factory.UsageByTask()
+		timings := factory.Timings()
 		for _, task := range filtered {
-			run.Tasks = append(run.Tasks, perf.Task{
+			ts, tf := start, end
+			if tm, ok := timings[task.ID]; ok && !tm.started.IsZero() && !tm.finished.IsZero() {
+				ts, tf = tm.started, tm.finished
+			}
+			// Run.Add aggregates run-level counts and tokens exactly once from each
+			// task, so the persisted aggregate is consistent with its tasks.
+			run.Add(perf.Task{
 				ID:      task.ID,
-				TotalMS: end.Sub(start).Milliseconds(),
+				TotalMS: tf.Sub(ts).Milliseconds(),
 				Counts:  perf.Counts{AgentCalls: 1},
 				Tokens:  usages[task.ID],
 			})
-			mergeRunTokens(run, usages[task.ID])
 		}
-		traceEvents = append(traceEvents, analysisWaveEvents(ev, cfg, start, end)...)
-		lastOrchErr = orchErr
+		traceEvents = append(traceEvents, analysisWaveEvents(ev, cfg, timings, start, end)...)
+		if orchErr != nil {
+			runFailed = true
+			lastFailure = orchErr.Error()
+		}
+		if !ev.Report.Succeeded() {
+			runFailed = true
+			if lastFailure == "" {
+				lastFailure = "analysis did not complete cleanly"
+			}
+		}
 		var worktrees map[string]string
 		var evidenceErrs map[string]error
 		if session != nil {
@@ -185,6 +203,12 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 		}
 
 		failed := recordAnalysisAttempts(st, cfg, planID, filtered, ev, content.contents(), worktrees, evidenceErrs, orchErr, start, end, stderr)
+		if failed {
+			runFailed = true
+			if lastFailure == "" {
+				lastFailure = "analysis attempt recording reported a failure"
+			}
+		}
 		for _, task := range filtered {
 			processed[task.ID] = true
 		}

@@ -60,6 +60,9 @@ func TestAnalysisWavesPersistMetricsAndTrace(t *testing.T) {
 	if len(run.Tasks) != 2 {
 		t.Fatalf("metrics tasks = %d, want 2", len(run.Tasks))
 	}
+	if run.Counts.AgentCalls != 2 {
+		t.Fatalf("run agent calls = %d, want 2 (aggregated with the tasks)", run.Counts.AgentCalls)
+	}
 	tok := run.Tokens["test-model"]
 	if tok.Calls != 2 || tok.Input != 20 || tok.Output != 10 {
 		t.Fatalf("run tokens = %+v, want 2 calls / 20 in / 10 out (no double counting)", tok)
@@ -174,5 +177,38 @@ func TestUsageByTaskDistinguishesZeroFromUnavailable(t *testing.T) {
 	}
 	if _, ok := got["T3"]; ok {
 		t.Fatalf("worker with no usage should be absent (unavailable), got %+v", got["T3"])
+	}
+}
+
+type failingAnalysisAgent struct{}
+
+func (failingAnalysisAgent) Generate(context.Context, agent.Request) (agent.Response, error) {
+	return agent.Response{Outcome: &agent.Outcome{Status: agent.OutcomeFailed, Summary: "boom"}}, nil
+}
+
+func TestAnalysisTraceRecordsFailureTermination(t *testing.T) {
+	dir := t.TempDir()
+	gitInitCommit(t, dir)
+	writeFile(t, dir, "PLAN.md", parallelAnalysisPlan)
+	writeConfig(t, dir, parallelAnalysisConfig())
+
+	code, _, _ := runInjectedCLI(t, dir, "  \n", failingAnalysisAgent{}, "run", "PLAN.md", "--parallel-units", "2")
+	if code == exitOK {
+		t.Fatal("failing analysis should not exit OK")
+	}
+	runs := analysisRunDirs(t, dir)
+	if len(runs) != 1 {
+		t.Fatalf("analysis run dirs = %v", runs)
+	}
+	data, err := os.ReadFile(filepath.Join(runs[0], "trace.json"))
+	if err != nil {
+		t.Fatalf("trace.json: %v", err)
+	}
+	var tr runtrace.Trace
+	if err := json.Unmarshal(data, &tr); err != nil {
+		t.Fatalf("parse trace: %v", err)
+	}
+	if tr.Termination.Disposition != "FAILED" {
+		t.Fatalf("termination = %q, want FAILED for a failed analysis", tr.Termination.Disposition)
 	}
 }

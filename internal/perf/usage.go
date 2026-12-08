@@ -33,6 +33,47 @@ func (t Tokens) add(o Tokens) Tokens {
 type Usage struct {
 	mu      sync.Mutex
 	byModel map[string]Tokens
+	// parent, when set, also receives every recorded call. A per-worker child
+	// collector keeps that worker's attribution while the run-level parent keeps
+	// the aggregate that token-budget enforcement reads.
+	parent *Usage
+}
+
+// NewChildUsage returns a usage collector that also forwards every recorded call
+// to parent. The child keeps per-worker attribution; the parent keeps the
+// run-wide aggregate, so replacing the context value with a child never weakens
+// budget enforcement.
+func NewChildUsage(parent *Usage) *Usage {
+	return &Usage{parent: parent}
+}
+
+// root returns the outermost collector, so budget enforcement always reads the
+// run aggregate rather than one worker's slice.
+func (u *Usage) root() *Usage {
+	seen := 0
+	for u != nil && u.parent != nil && seen < 64 {
+		u = u.parent
+		seen++
+	}
+	return u
+}
+
+// Snapshot returns a copy of this collector's own usage, or nil when no call was
+// recorded. It is the per-worker attribution view.
+func (u *Usage) Snapshot() map[string]Tokens {
+	if u == nil {
+		return nil
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if len(u.byModel) == 0 {
+		return nil
+	}
+	out := make(map[string]Tokens, len(u.byModel))
+	for m, t := range u.byModel {
+		out[m] = t
+	}
+	return out
 }
 
 type usageKey struct{}
@@ -58,8 +99,15 @@ func AddUsageWithReport(ctx context.Context, model string, input, output int, re
 	if u == nil {
 		return
 	}
+	u.record(model, input, output, reported)
+}
+
+// record adds one call to this collector and forwards it to the parent chain.
+func (u *Usage) record(model string, input, output int, reported bool) {
+	if u == nil {
+		return
+	}
 	u.mu.Lock()
-	defer u.mu.Unlock()
 	if u.byModel == nil {
 		u.byModel = map[string]Tokens{}
 	}
@@ -74,6 +122,9 @@ func AddUsageWithReport(ctx context.Context, model string, input, output int, re
 		t.UnreportedCalls++
 	}
 	u.byModel[model] = t
+	parent := u.parent
+	u.mu.Unlock()
+	parent.record(model, input, output, reported)
 }
 
 // UsageFrom returns a copy of the usage carried by ctx, or nil when there is none

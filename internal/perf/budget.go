@@ -40,7 +40,9 @@ func CheckTokenBudget(ctx context.Context) error {
 	if u == nil {
 		return fmt.Errorf("%w: %s is set but this run has no usage accounting", ErrTokenBudgetExceeded, EnvMaxTotalTokens)
 	}
-	sum := TotalTokens(UsageFrom(ctx))
+	// Read the outermost collector: a per-worker child forwards into the run-level
+	// parent, so budget enforcement always sees the run aggregate.
+	sum := TotalTokens(u.root().Snapshot())
 	if sum.UnreportedCalls > 0 {
 		return fmt.Errorf("%w: %d earlier call(s) did not report usage, so %s cannot be enforced", ErrTokenBudgetExceeded, sum.UnreportedCalls, EnvMaxTotalTokens)
 	}
