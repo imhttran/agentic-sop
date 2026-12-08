@@ -1,14 +1,14 @@
 {
-  "attempts": 21,
-  "requests": 154,
-  "known_input_tokens": 366087,
-  "known_output_tokens": 80424,
-  "known_cost_usd": 0.23980601999999998,
+  "attempts": 27,
+  "requests": 171,
+  "known_input_tokens": 399574,
+  "known_output_tokens": 91302,
+  "known_cost_usd": 0.256328405,
   "unknown_usage_attempts": 2,
   "unbounded_usage_attempts": 0,
-  "input_token_upper_bound": 616087,
-  "output_token_upper_bound": 170424,
-  "cost_upper_bound_usd": 0.44380602,
-  "wall_clock": 466637000000,
+  "input_token_upper_bound": 649574,
+  "output_token_upper_bound": 181302,
+  "cost_upper_bound_usd": 0.46032840500000005,
+  "wall_clock": 543853000000,
   "corrections_applied": 3
 }

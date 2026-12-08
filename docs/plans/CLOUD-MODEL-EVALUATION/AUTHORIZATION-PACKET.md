@@ -336,3 +336,56 @@ Signature: ______________________
 ```
 
 Stage 2 and Stage 3 remain unauthorized.
+
+## 15. Stage 1 Scope A + Scope B authorization and completion (2026-12-08)
+
+Status: **AUTHORIZED and COMPLETE.** Six authorized executions consumed; Stage 1
+is closed. Stage 2 and Stage 3 remain unauthorized.
+
+Operator decisions recorded in canonical SOP memory (2026-12-08):
+
+- Accept PR #693 Lane A reliability remediation.
+- Accept the corrected cumulative resource ledger and the deterministic
+  end-to-end harness qualification.
+- Accept harness configuration revision `lanea-validation-v1`.
+- Authorize the remaining six Stage 1 executions (Scope A: four D3/D5; Scope B:
+  two D1).
+- Do **not** authorize a uniform D1 rerun, Stage 2, or Stage 3.
+
+| Field | Final value |
+| --- | --- |
+| Execution attempts | 27 / 27 |
+| Provider requests | 171 / 275 |
+| Tokens (upper bound) | 830,876 / 2,200,000 |
+| Estimated cost (upper bound) | $0.4603 / $1.10 |
+| Wall clock | 9m 3.853s / 5h 30m |
+| Concurrency | N=1 |
+| Corpus | `evals/cloud-model-v2` @ `69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b` (unchanged) |
+| Source revision | `b733e45100eba06945e3d9938cf427288e37ec8e` |
+| Harness configuration revision | `lanea-validation-v1` |
+| Additive corrections | 3 (unchanged; not reset, not double-counted) |
+| Security / lifecycle violations | 0 |
+
+Results: [CLOUD-MODEL-EVALUATION-STAGE1-FINAL.md](../../reports/CLOUD-MODEL-EVALUATION-STAGE1-FINAL.md).
+Evidence and digests: `docs/reports/evidence/cloud-model-stage1-v3/`.
+
+Stage 1 disposition: `beam:cloud` is excluded under predeclared criteria E2/E3
+(invalid structured output and zero tool calls on `SMK-TOOL-01`). Six models are
+eligible for Stage 2. D1 is not comparable and is not ranked.
+
+Optional uniform D1 rerun (not authorized):
+[STAGE1-D1-UNIFORM-RERUN-PROPOSAL.md](STAGE1-D1-UNIFORM-RERUN-PROPOSAL.md).
+
+```text
+Stage 1 closeout — operator acknowledgment
+
+Operator: ______________________   Date: ____________
+
+[x] Stage 1 complete; ceilings respected; no further Stage 1 executions authorized
+[ ] Stage 2 authorized (separate packet required)
+[ ] Uniform D1 rerun authorized (see proposal)
+
+Signature: ______________________
+```
+
+Stage 2 and Stage 3 remain unauthorized.
