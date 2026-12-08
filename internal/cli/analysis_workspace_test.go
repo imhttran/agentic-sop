@@ -297,3 +297,20 @@ func TestAnalysisOutcomeUnknownIsNeverSuccess(t *testing.T) {
 		t.Fatalf("unknown status = %q, want unknown (never success)", outcome)
 	}
 }
+
+func TestAnalysisWorkspaceMarkerDoesNotDirtyWorktree(t *testing.T) {
+	dir := t.TempDir()
+	gitInitCommit(t, dir)
+	session := newAnalysisWorkspaceSession(dir, 1)
+	workspace, err := session.Create(context.Background(), &domain.Task{ID: "T1", Title: "One"})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	var buf bytes.Buffer
+	if errs := session.Cleanup(&buf); len(errs) != 0 {
+		t.Fatalf("cleanup errors = %v; a marker must not dirty the worktree: %s", errs, buf.String())
+	}
+	if _, statErr := os.Stat(workspace); !os.IsNotExist(statErr) {
+		t.Fatalf("worktree was not removed: %v", statErr)
+	}
+}

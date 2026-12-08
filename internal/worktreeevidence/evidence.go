@@ -65,6 +65,24 @@ func WriteWorkUnitIdentity(worktree, identity string) error {
 	if err := os.MkdirAll(stateDir, 0o755); err != nil {
 		return err
 	}
+	// A fresh Git worktree may not carry the project's .agent-sdlc/.gitignore (the
+	// file is itself ignored, so it is not copied). Without it the marker would make
+	// the worktree dirty and block the non-forced `git worktree remove`. Ensure the
+	// runtime ignore first, matching internal/cli's ensureRuntimeIgnored convention.
+	ignorePath := filepath.Join(stateDir, ".gitignore")
+	if data, err := os.ReadFile(ignorePath); err == nil {
+		if strings.TrimSpace(string(data)) != "*" {
+			if err := os.WriteFile(ignorePath, []byte("*\n"), 0o644); err != nil {
+				return err
+			}
+		}
+	} else if os.IsNotExist(err) {
+		if err := os.WriteFile(ignorePath, []byte("*\n"), 0o644); err != nil {
+			return err
+		}
+	} else {
+		return err
+	}
 	data, err := json.Marshal(workUnitMeta{WorkUnitID: identity})
 	if err != nil {
 		return err
