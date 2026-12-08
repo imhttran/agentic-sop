@@ -1,6 +1,7 @@
 package cloudeval
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -8,10 +9,11 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/imhttran/agentic-sop/internal/evaltarget"
 )
 
 // ManifestFile is the frozen manifest file name.
@@ -455,23 +457,25 @@ func copyVisibleTree(src, dst string) error {
 
 func gitCommit(dir string) (string, error) {
 	run := func(args ...string) (string, error) {
-		cmd := exec.Command("git", args...)
-		cmd.Dir = dir
-		cmd.Env = append(os.Environ(),
-			"GIT_CONFIG_NOSYSTEM=1",
-			"GIT_CONFIG_GLOBAL="+os.DevNull,
-			"GIT_AUTHOR_NAME=cloud-model-eval",
-			"GIT_AUTHOR_EMAIL=eval@example.invalid",
-			"GIT_COMMITTER_NAME=cloud-model-eval",
-			"GIT_COMMITTER_EMAIL=eval@example.invalid",
-			"GIT_AUTHOR_DATE=2000-01-01T00:00:00Z",
-			"GIT_COMMITTER_DATE=2000-01-01T00:00:00Z",
-		)
-		out, err := cmd.CombinedOutput()
-		if err != nil {
-			return "", fmt.Errorf("git %s: %w: %s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
+		res, err := evaltarget.RunChild(context.Background(), evaltarget.CommandRequest{
+			Argv: append([]string{"git"}, args...),
+			Dir:  dir,
+			Root: dir,
+			Env: append(os.Environ(),
+				"GIT_CONFIG_NOSYSTEM=1",
+				"GIT_CONFIG_GLOBAL="+os.DevNull,
+				"GIT_AUTHOR_NAME=cloud-model-eval",
+				"GIT_AUTHOR_EMAIL=eval@example.invalid",
+				"GIT_COMMITTER_NAME=cloud-model-eval",
+				"GIT_COMMITTER_EMAIL=eval@example.invalid",
+				"GIT_AUTHOR_DATE=2000-01-01T00:00:00Z",
+				"GIT_COMMITTER_DATE=2000-01-01T00:00:00Z",
+			),
+		})
+		if err != nil || res.Exit != 0 {
+			return "", fmt.Errorf("git %s: exit %d: %s", strings.Join(args, " "), res.Exit, strings.TrimSpace(res.Output))
 		}
-		return strings.TrimSpace(string(out)), nil
+		return strings.TrimSpace(res.Output), nil
 	}
 	if _, err := run("init", "-q"); err != nil {
 		return "", err

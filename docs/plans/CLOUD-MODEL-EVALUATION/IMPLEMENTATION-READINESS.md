@@ -30,9 +30,10 @@ was made, and Stage 1 remains unauthorized.
 | CLI                           | `cmd/cloudmodeleval/main.go`                     | tested (refusal, verify) |
 
 The harness reuses `internal/agent` (provider), `internal/perf` (usage and
-pre-dispatch request/token budget), `internal/expharness` (optional proxy), and
-`internal/evaltarget`/`internal/toolharness` conventions. It adds no second
-provider client and no second budget system.
+pre-dispatch request/token budget), `internal/evaltarget` (`RunChild` command
+runner: confined directory and process-group cancellation), and
+`internal/expharness` conventions. It adds no second provider client and no
+second budget system, and it uses no raw `exec.CommandContext`.
 
 ## 2. Corpus
 
@@ -78,6 +79,7 @@ Verified behaviors (tests in `internal/cloudeval` and `cmd/cloudmodeleval`):
 | Evidence preservation                         | `TestRunnerReadOnlyAccept` (reads `attempts-screening.jsonl`)                                                                                                                                               |
 | Report generation and Pareto                  | `TestReportWritesPareto`, `TestReportUnmeasuredCostIsNotZero`                                                                                                                                               |
 | Model pinning                                 | `TestAgentGeneratorPinsModel`, `TestRunnerReadOnlyAccept`                                                                                                                                                   |
+| Process-group binding on commands | `TestCommandContextBindsProcessGroup` (archtest) |
 | Stage execution refused without authorization | `TestStageRefusedWithoutAuthorization`                                                                                                                                                                      |
 
 All tests pass, including `-race`.

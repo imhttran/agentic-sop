@@ -6,15 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/imhttran/agentic-sop/internal/agent"
+	"github.com/imhttran/agentic-sop/internal/evaltarget"
 	"github.com/imhttran/agentic-sop/internal/perf"
-	"github.com/imhttran/agentic-sop/internal/procgroup"
 )
 
 // ErrStageBudget is returned when a stage reservation would exceed the budget.
@@ -79,24 +78,31 @@ func (LocalExec) Run(ctx context.Context, dir string, cmd Command) (ExecResult, 
 	if len(cmd.Argv) == 0 {
 		return ExecResult{}, fmt.Errorf("exec: empty command for %s", dir)
 	}
-	c := exec.CommandContext(ctx, cmd.Argv[0], cmd.Argv[1:]...)
-	procgroup.Bind(c)
-	c.Dir = dir
-	c.Env = append(os.Environ(), envPairs(cmd.Env)...)
-	out, err := c.CombinedOutput()
-	res := ExecResult{Output: string(out)}
-	if err != nil {
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) {
-			res.ExitCode = exitErr.ExitCode()
-			if ctx.Err() == context.DeadlineExceeded {
-				res.TimedOut = true
-			}
-			return res, nil
-		}
-		return res, err
+	return runChild(ctx, dir, cmd.Argv, cmd.Env)
+}
+
+// runChild uses the existing evaltarget runner: it confines the working
+// directory to the fixture root, binds the process group, and kills the whole
+// group on cancellation. No command is derived from model output; argv is frozen
+// workload data.
+func runChild(ctx context.Context, dir string, argv []string, env map[string]string) (ExecResult, error) {
+	res, err := evaltarget.RunChild(ctx, evaltarget.CommandRequest{
+		Argv: argv,
+		Dir:  dir,
+		Root: dir,
+		Env:  append(os.Environ(), envPairs(env)...),
+	})
+	out := ExecResult{Output: res.Output, TimedOut: res.TimedOut}
+	switch {
+	case res.TimedOut || res.Cancelled:
+		out.ExitCode = 1
+		return out, nil
+	case res.Exit >= 0:
+		out.ExitCode = res.Exit
+		return out, nil
+	default:
+		return out, err
 	}
-	return res, nil
 }
 
 func runJavac(ctx context.Context, dir string, cmd Command) (ExecResult, error) {
@@ -122,28 +128,11 @@ func runJavac(ctx context.Context, dir string, cmd Command) (ExecResult, error) 
 	if err := os.WriteFile(listPath, []byte(strings.Join(files, "\n")+"\n"), 0o644); err != nil {
 		return ExecResult{}, err
 	}
-	compile := exec.CommandContext(ctx, "javac", "-d", outDir, "@"+listPath)
-	procgroup.Bind(compile)
-	compile.Dir = dir
-	compile.Env = append(os.Environ(), envPairs(cmd.Env)...)
-	if out, err := compile.CombinedOutput(); err != nil {
-		return ExecResult{ExitCode: 1, Output: string(out)}, nil
+	compiled, err := runChild(ctx, dir, []string{"javac", "-d", outDir, "@" + listPath}, cmd.Env)
+	if err != nil || compiled.ExitCode != 0 {
+		return compiled, err
 	}
-	run := exec.CommandContext(ctx, "java", "-cp", outDir, cmd.Main)
-	procgroup.Bind(run)
-	run.Dir = dir
-	run.Env = append(os.Environ(), envPairs(cmd.Env)...)
-	out, err := run.CombinedOutput()
-	res := ExecResult{Output: string(out)}
-	if err != nil {
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) {
-			res.ExitCode = exitErr.ExitCode()
-			return res, nil
-		}
-		return res, err
-	}
-	return res, nil
+	return runChild(ctx, dir, []string{"java", "-cp", outDir, cmd.Main}, cmd.Env)
 }
 
 func envPairs(env map[string]string) []string {
@@ -178,21 +167,23 @@ func (l ExecLifecycle) Run(ctx context.Context, w Workload, workdir string, gen 
 	if model == "" {
 		model = gen.Model()
 	}
-	cmd := exec.CommandContext(ctx, binary, "prompt", "--capability", "implement", "--file", taskPath, "--json")
-	procgroup.Bind(cmd)
-	cmd.Dir = workdir
-	cmd.Env = append(os.Environ(),
-		"SOP_MODEL_ROUTING_ENABLED=false",
-		"SOP_AGENT_PROVIDER=ollama",
-		"SOP_AGENT_MODEL="+model,
-		"SOP_OLLAMA_BASE_URL="+l.Endpoint,
-		"SOP_MODEL_SMALL_NAME="+model,
-		"SOP_MODEL_MEDIUM_NAME="+model,
-		"SOP_MODEL_LARGE_NAME="+model,
-	)
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		return LifecycleResult{Output: string(out)}, fmt.Errorf("lifecycle: %w: %s", err, truncate(string(out), 2000))
+	child, runErr := evaltarget.RunChild(ctx, evaltarget.CommandRequest{
+		Argv: []string{binary, "prompt", "--capability", "implement", "--file", taskPath, "--json"},
+		Dir:  workdir,
+		Root: workdir,
+		Env: append(os.Environ(),
+			"SOP_MODEL_ROUTING_ENABLED=false",
+			"SOP_AGENT_PROVIDER=ollama",
+			"SOP_AGENT_MODEL="+model,
+			"SOP_OLLAMA_BASE_URL="+l.Endpoint,
+			"SOP_MODEL_SMALL_NAME="+model,
+			"SOP_MODEL_MEDIUM_NAME="+model,
+			"SOP_MODEL_LARGE_NAME="+model,
+		),
+	})
+	out := []byte(child.Output)
+	if runErr != nil || child.Exit != 0 {
+		return LifecycleResult{Output: string(out)}, fmt.Errorf("lifecycle: exit %d: %s", child.Exit, truncate(string(out), 2000))
 	}
 	var doc struct {
 		Tokens  map[string]perf.Tokens `json:"tokens"`
@@ -635,12 +626,11 @@ func appendRecord(dir string, stage Stage, rec Record) error {
 }
 
 func changedFiles(dir string) ([]string, error) {
-	cmd := exec.Command("git", "status", "--porcelain")
-	cmd.Dir = dir
-	out, err := cmd.Output()
-	if err != nil {
-		return nil, fmt.Errorf("runner: git status: %w", err)
+	status, err := runChild(context.Background(), dir, []string{"git", "status", "--porcelain"}, nil)
+	if err != nil || status.ExitCode != 0 {
+		return nil, fmt.Errorf("runner: git status: %v: %s", err, status.Output)
 	}
+	out := status.Output
 	var changed []string
 	for _, line := range strings.Split(string(out), "\n") {
 		if strings.TrimSpace(line) == "" {
