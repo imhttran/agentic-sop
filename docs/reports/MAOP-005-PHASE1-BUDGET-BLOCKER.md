@@ -15,7 +15,7 @@ Baseline: `origin/main` `4e364e82` (PR #669 merged), post-merge CI 19/19.
 | --- | --- |
 | `origin/main` | `4e364e82`, CI **19/19 success** |
 | Execution model | `deepseek-v4.1-flash:cloud` (harness `tool`, provider `ollama`) — available |
-| Assessor | `kimi-k3:cloud` (ollama) — available (named; unused) |
+| Assessor | `gpt-oss:120b-cloud` (ollama) — available; rubric-validation passed (see update doc) |
 | Primary decision | `clef-4bit` via **oMLX** `http://127.0.0.1:8000` — verified by real `/v1/systemone` inference: answer `agree`, confidence 0.9858, 120 input tokens |
 | Fallback decision | `pplx-decider-flash` via ollama `/v1/systemone` — verified by real inference: answer `agree`, confidence 0.8295, 83 input tokens |
 
@@ -23,7 +23,7 @@ The decision models are *decision* models, not chat models: generic `/v1/chat/co
 and `/api/generate` correctly reject them and redirect to `/v1/systemone`. `clef-flash`
 was **not** substituted for `clef-4bit`.
 
-CP1 was re-authorized with the superseding `kimi-k3:cloud` assessor. Prior CP1 and the
+CP1 was re-authorized with the superseding `kimi-k3:cloud` assessor, which is now superseded by `gpt-oss:120b-cloud` (see [`MAOP-005-ASSESSOR-AND-COST-UPDATE.md`](MAOP-005-ASSESSOR-AND-COST-UPDATE.md)). Prior CP1 and the
 prior `claude-opus-5-5` blocker records were preserved (superseding records added, none
 removed).
 
@@ -103,7 +103,7 @@ outcome of the same per-unit cost.
 ## 6. Independent assessment
 
 **Not performed and not fabricated.** The required four executions did not complete, so
-there were no arm-blinded outputs to score. `kimi-k3:cloud` is appointed but unused.
+there were no arm-blinded outputs to score. The current assessor `gpt-oss:120b-cloud` is appointed and rubric-validated but unused for CP1 (no CP1 outputs exist to score).
 No quality scores, timing comparisons, or token comparisons are asserted.
 
 ## 7. Options to unblock (operator decision)
