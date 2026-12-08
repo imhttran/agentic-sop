@@ -1,0 +1,28 @@
+{
+  "id": "S2-TOOL-02",
+  "stage": "screening",
+  "dimension": "D5",
+  "language": "python",
+  "fixture": "fx-py-migration",
+  "prompt": "Use search to find every definition of apply_migration. Report each exact path and line number. Do not edit anything.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [
+    "read_file",
+    "search_files"
+  ],
+  "limits": {
+    "requests": 6,
+    "input_tokens": 60000,
+    "output_tokens": 12000,
+    "wall_clock_seconds": 720
+  },
+  "acceptance": {
+    "kind": "tool",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "tool"
+}

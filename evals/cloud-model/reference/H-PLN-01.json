@@ -1,0 +1,8 @@
+{
+  "id": "H-PLN-01",
+  "kind": "plan",
+  "min_tasks": 4,
+  "required_risks": [
+    "race"
+  ]
+}

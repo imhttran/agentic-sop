@@ -1,0 +1,25 @@
+{
+  "id": "S2-UND-02",
+  "stage": "screening",
+  "dimension": "D2",
+  "language": "java",
+  "fixture": "fx-java-order",
+  "prompt": "Trace a create-order request from the HTTP entry point to persistence. Name where validation happens. Cite exact paths and symbols.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 4,
+    "input_tokens": 80000,
+    "output_tokens": 8000,
+    "wall_clock_seconds": 600
+  },
+  "acceptance": {
+    "kind": "facts",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "facts"
+}

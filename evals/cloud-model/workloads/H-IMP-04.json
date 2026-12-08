@@ -1,0 +1,27 @@
+{
+  "id": "H-IMP-04",
+  "stage": "heldout",
+  "dimension": "D1",
+  "language": "python",
+  "fixture": "fx-py-async",
+  "prompt": "Make Worker.close cancel every pending task and await completion. Keep the public API.",
+  "allowed_paths": [
+    "worker.py"
+  ],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 8,
+    "input_tokens": 100000,
+    "output_tokens": 25000,
+    "wall_clock_seconds": 1200
+  },
+  "acceptance": {
+    "kind": "tests",
+    "require_no_regression": true
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "implementation"
+}

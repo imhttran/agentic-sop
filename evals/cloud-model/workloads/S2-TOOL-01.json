@@ -1,0 +1,29 @@
+{
+  "id": "S2-TOOL-01",
+  "stage": "screening",
+  "dimension": "D5",
+  "language": "go",
+  "fixture": "fx-go-ratelimit",
+  "prompt": "Inspect limiter.go and limiter_test.go, run the tests, then state the failing test and its cause.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [
+    "read_file",
+    "search_files",
+    "run_tests"
+  ],
+  "limits": {
+    "requests": 6,
+    "input_tokens": 60000,
+    "output_tokens": 12000,
+    "wall_clock_seconds": 720
+  },
+  "acceptance": {
+    "kind": "tool",
+    "require_no_regression": false
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "tool"
+}

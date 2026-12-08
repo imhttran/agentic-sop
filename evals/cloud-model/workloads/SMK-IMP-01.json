@@ -1,0 +1,28 @@
+{
+  "id": "SMK-IMP-01",
+  "stage": "smoke",
+  "dimension": "D1",
+  "language": "go",
+  "fixture": "fx-go-httpclient",
+  "prompt": "Add bounded retry with exponential backoff to Client.Do. Retry on HTTP 5xx and network errors up to Retries times (attempts = Retries + 1), starting at Backoff and doubling up to MaxBackoff. Respect context cancellation. Do not change the public method signature.",
+  "allowed_paths": [
+    "client.go",
+    "client_test.go"
+  ],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 8,
+    "input_tokens": 100000,
+    "output_tokens": 25000,
+    "wall_clock_seconds": 1200
+  },
+  "acceptance": {
+    "kind": "tests",
+    "require_no_regression": true
+  },
+  "controls": [
+    "positive"
+  ],
+  "schema": "implementation"
+}

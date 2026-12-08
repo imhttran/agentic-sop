@@ -1,0 +1,18 @@
+{
+  "id": "S2-TOOL-02",
+  "kind": "tool",
+  "required_tools": [
+    "search_files"
+  ],
+  "answer": "apply_migration",
+  "required_hits": [
+    {
+      "path": "migrate.py",
+      "line": 1
+    },
+    {
+      "path": "legacy.py",
+      "line": 1
+    }
+  ]
+}

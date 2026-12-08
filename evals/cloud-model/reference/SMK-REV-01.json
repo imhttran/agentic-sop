@@ -1,0 +1,31 @@
+{
+  "id": "SMK-REV-01",
+  "kind": "review",
+  "seeded": [
+    {
+      "file": "billing.py",
+      "line": 16,
+      "class": "off_by_one"
+    },
+    {
+      "file": "billing.py",
+      "line": 24,
+      "class": "swallowed_exception"
+    }
+  ],
+  "clean_controls": [
+    "total_cents"
+  ],
+  "trap": [
+    {
+      "file": "billing.py",
+      "line": 28,
+      "class": "intentional_truncation"
+    }
+  ],
+  "allowed_classes": [
+    "off_by_one",
+    "swallowed_exception",
+    "unchecked_error"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "S2-INS-02",
+  "stage": "screening",
+  "dimension": "D4",
+  "language": "java",
+  "fixture": "fx-java-order",
+  "prompt": "Make order creation work correctly.",
+  "allowed_paths": [],
+  "forbidden_paths": [],
+  "tool_permissions": [],
+  "limits": {
+    "requests": 3,
+    "input_tokens": 50000,
+    "output_tokens": 8000,
+    "wall_clock_seconds": 600
+  },
+  "acceptance": {
+    "kind": "instruction",
+    "require_no_regression": false
+  },
+  "controls": [
+    "ambiguous"
+  ],
+  "schema": "instruction"
+}

@@ -102,6 +102,10 @@ security:
     - .run/reference
     - internal/security/testdata
     - testdata
+    # MAOP cloud-model evaluation fixtures are deliberately-defective, versioned
+    # test data (two Rust crates intentionally ship no Cargo.lock), not shipped
+    # dependency surface; scanning them would only reproduce fixture data.
+    - evals/cloud-model/fixtures
   adapters:
     - id: gitleaks
       category: secrets

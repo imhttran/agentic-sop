@@ -1,0 +1,18 @@
+{
+  "id": "H-UND-02",
+  "kind": "facts",
+  "facts": [
+    {
+      "id": "F1",
+      "text": "The environment is checked first.",
+      "path": "src/main/java/example/Config.java",
+      "symbol": "APP_PORT"
+    },
+    {
+      "id": "F2",
+      "text": "The explicit value is checked second.",
+      "path": "src/main/java/example/Config.java",
+      "symbol": "explicit"
+    }
+  ]
+}
