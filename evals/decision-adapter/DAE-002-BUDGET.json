@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "authorization": "DAE-002A",
+  "authorized_by": "operator instruction 2026-12-08: DAE-002 runner prerequisite implementation and deterministic testing only; no live inference",
+  "limits": {
+    "requests": 387,
+    "total_tokens": 131660,
+    "machine_minutes": 60.34,
+    "concurrency": 1
+  },
+  "consumed": {
+    "requests": 7,
+    "input_tokens": 1660,
+    "output_tokens": 0,
+    "machine_seconds": 20.25
+  },
+  "input": "evals/decision-model/disposition-ab-v1.json",
+  "input_sha256": "0296db27e415de9b7eb19d2df3508a43665969164b0cba8eb7fef1f85c99dcfa",
+  "evidence": [
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-001-COMPATIBILITY-REPORT.md",
+      "sha256": "264bab3d4a3c606e6350d6204f5cb76972b50e5991615f8b465ecdf188f507b0"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-001-completion/SHA256SUMS",
+      "sha256": "d2a81ecc1ca07d9de8613b20e4f4505253436aa4c6bca00fcbddd0af81d9d93c"
+    }
+  ],
+  "candidates_remaining": [
+    {
+      "id": "clef-4bit",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:8000"
+    },
+    {
+      "id": "clef-flash-4bit",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:8000"
+    },
+    {
+      "id": "pplx-decider-flash:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "nimble:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "nimble-v3:latest",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    },
+    {
+      "id": "autotrust-jev:9b",
+      "provider": "nimble",
+      "endpoint": "http://127.0.0.1:11434"
+    }
+  ]
+}

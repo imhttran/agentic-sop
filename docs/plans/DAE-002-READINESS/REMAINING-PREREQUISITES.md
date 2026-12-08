@@ -1,8 +1,11 @@
 # DAE-002 — remaining implementation prerequisites
 
-**Status:** PREPARED — NOT AUTHORIZED. This document identifies what must be
-built and verified **before** an authorized DAE-002 run. None of it is production
-code, and none of it changes a default, route, JEV lifecycle, or MAOP-005 behavior.
+**Status:** PREPARED — NOT AUTHORIZED. **Implementation status: P1–P7 are
+implemented and deterministically verified** (evaluation-only; no live run); see
+[DAE-002-RUNNER-PREREQUISITES.md](../../reports/decision-adapter-evaluation/DAE-002-RUNNER-PREREQUISITES.md).
+DAE-002A/2B live execution remains not authorized. This document identifies what
+had to be built; none of it is production code, and none of it changes a default,
+route, JEV lifecycle, or MAOP-005 behavior.
 
 ## 1. Reuse inventory (what already exists)
 

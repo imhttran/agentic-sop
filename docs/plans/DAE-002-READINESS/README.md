@@ -37,6 +37,15 @@ frozen, and enforceable run. It does **not** run anything.
 | Resource allocation proposal (bounded initial first) | [RESOURCE-ALLOCATION.md](RESOURCE-ALLOCATION.md) |
 | Remaining implementation prerequisites and minimum corrections | [REMAINING-PREREQUISITES.md](REMAINING-PREREQUISITES.md) |
 | Exact operator authorization requirements | [OPERATOR-AUTHORIZATION-REQUIREMENTS.md](OPERATOR-AUTHORIZATION-REQUIREMENTS.md) |
+| Final T1–T7 operator decision packet (proposed) | [T1-T7-OPERATOR-DECISION-PACKET.md](T1-T7-OPERATOR-DECISION-PACKET.md) |
+
+## Implementation status (P1–P7)
+
+The P1–P7 runner prerequisites are **implemented and deterministically verified**
+(evaluation-only; no live run). Disposition, verification evidence, the exact
+DAE-002A command, resource allocation, and remaining blockers are in
+[DAE-002-RUNNER-PREREQUISITES.md](../../reports/decision-adapter-evaluation/DAE-002-RUNNER-PREREQUISITES.md).
+DAE-002A and DAE-002B live execution remain **NOT AUTHORIZED**.
 
 ## Eligible candidate set (from the merged DAE-001 report)
 
