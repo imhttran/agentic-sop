@@ -54,9 +54,12 @@ type LifecycleResult struct {
 	Requests     int
 	InputTokens  int
 	OutputTokens int
-	// UsageReported is true when the child reported token usage (even a genuine
-	// zero). A missing or malformed report leaves it false so callers fail closed
-	// instead of treating the execution as zero-cost.
+	// UnreportedCalls counts child model calls whose provider omitted usage. Any
+	// such call leaves UsageReported false so callers fail closed.
+	UnreportedCalls int
+	// UsageReported is true only when the child reported usage for every call. A
+	// missing, malformed, or partially-unreported report leaves it false so callers
+	// fail closed instead of treating unknown consumption as zero.
 	UsageReported bool
 }
 
@@ -200,31 +203,34 @@ func (l ExecLifecycle) Run(ctx context.Context, w Workload, workdir string, gen 
 		Root: workdir,
 		Env:  env,
 	})
-	out := []byte(child.Output)
-	// Parse the child's report even on failure/cancellation so partial usage from a
-	// failed, cancelled, or budget-exhausted execution is preserved. A nil Tokens
-	// pointer means the field was absent (or the body was unparsable): usage is then
-	// unavailable, not zero, and the caller fails closed.
+	// Parse the child's STRUCTURED report from stdout only: under --json the SOP CLI
+	// writes progress and the run summary to stderr and the JSON document to stdout,
+	// so parsing the combined streams would fail on a normal run. Parse even on
+	// failure/cancellation so partial usage is preserved.
 	var doc struct {
 		Tokens  *map[string]perf.Tokens `json:"tokens"`
 		Changed []string                `json:"changed_files"`
 		Output  string                  `json:"output"`
 	}
-	_ = json.Unmarshal(out, &doc)
+	_ = json.Unmarshal([]byte(child.Stdout), &doc)
 	res := LifecycleResult{Output: doc.Output, ChangedFiles: doc.Changed}
 	if res.Output == "" {
-		res.Output = string(out)
+		// Fall back to the combined streams (stdout+stderr) for diagnostics.
+		res.Output = child.Output
 	}
 	if doc.Tokens != nil {
-		res.UsageReported = true
 		for _, t := range *doc.Tokens {
 			res.Requests += int(t.Calls)
 			res.InputTokens += int(t.Input)
 			res.OutputTokens += int(t.Output)
+			res.UnreportedCalls += int(t.UnreportedCalls)
 		}
+		// Usage is "reported" only when every call reported; any unreported call
+		// leaves unknown consumption the stage cannot account for.
+		res.UsageReported = res.UnreportedCalls == 0
 	}
 	if runErr != nil || child.Exit != 0 {
-		return res, fmt.Errorf("lifecycle: exit %d: %s", child.Exit, truncate(string(out), 2000))
+		return res, fmt.Errorf("lifecycle: exit %d: %s", child.Exit, truncate(child.Output, 2000))
 	}
 	return res, nil
 }
@@ -559,7 +565,7 @@ func (r *Runner) applyLifecycleUsage(rec *Record, lr LifecycleResult) {
 	rec.InputTokens = lr.InputTokens
 	rec.OutputTokens = lr.OutputTokens
 	rec.UsageReported = lr.UsageReported
-	rec.UnreportedCalls = 0
+	rec.UnreportedCalls = lr.UnreportedCalls
 	rec.CachedInputTokens = nil
 	rec.MissingMeasurements = append(rec.MissingMeasurements, "cached_input_tokens")
 	if cost, unavailable := r.Corpus.Prices.Cost(rec.ModelSent, rec.InputTokens, nil, rec.OutputTokens); !unavailable {

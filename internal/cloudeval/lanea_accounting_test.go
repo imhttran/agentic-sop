@@ -216,6 +216,7 @@ func TestExecLifecycleAppliesChildLimits(t *testing.T) {
 	work := t.TempDir()
 	bin := filepath.Join(work, "fake-sop")
 	script := "#!/bin/sh\n" +
+		"printf 'progress: run summary\\n' 1>&2\n" +
 		"printf '{\"tokens\":{\"m\":{\"calls\":1,\"input\":10,\"output\":5}},\"changed_files\":[],\"output\":\"REQ=%s TOK=%s\"}' \"$SOP_AGENT_MAX_REQUESTS\" \"$SOP_AGENT_MAX_TOTAL_TOKENS\"\n"
 	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
@@ -256,5 +257,44 @@ func TestExecLifecyclePreservesPartialUsageOnFailure(t *testing.T) {
 	}
 	if !res.UsageReported || res.Requests != 2 || res.InputTokens != 40 || res.OutputTokens != 8 {
 		t.Fatalf("partial usage = %+v, want the child report preserved", res)
+	}
+}
+
+// TestExecLifecycleUnreportedCallsNotReported proves a child report whose calls
+// omit usage is not treated as a complete report.
+func TestExecLifecycleUnreportedCallsNotReported(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("sh script")
+	}
+	work := t.TempDir()
+	bin := filepath.Join(work, "fake-sop")
+	script := "#!/bin/sh\nprintf '{\"tokens\":{\"m\":{\"calls\":2,\"input\":10,\"output\":5,\"unreported_calls\":1}},\"output\":\"x\"}'\n"
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	w := Workload{Prompt: "x", Limits: Limits{Requests: 8, InputTokens: 100000, OutputTokens: 25000}}
+	res, err := ExecLifecycle{SOPBinary: bin, Model: "gpt-oss:120b-cloud"}.
+		Run(context.Background(), w, work, scriptedGen{model: "gpt-oss:120b-cloud", fn: canned("{}")})
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	if res.UnreportedCalls != 1 {
+		t.Fatalf("unreported = %d, want 1", res.UnreportedCalls)
+	}
+	if res.UsageReported {
+		t.Fatal("usage must not be reported when a call omitted usage")
+	}
+}
+
+// TestLaneAUnreportedCallsFailClosed proves an unreported call propagates to the
+// record and fails the stage closed instead of settling unknown usage as zero.
+func TestLaneAUnreportedCallsFailClosed(t *testing.T) {
+	r := laneAImplRunner(t, LifecycleResult{UsageReported: false, UnreportedCalls: 1, Requests: 2, InputTokens: 10, OutputTokens: 5}, nil, stageBudget(t, StageSmoke))
+	rec, err := r.RunWorkload(context.Background(), r.Corpus.Workloads["SMK-IMP-01"])
+	if !errors.Is(err, ErrUsageUnavailable) {
+		t.Fatalf("error = %v, want ErrUsageUnavailable", err)
+	}
+	if rec.UnreportedCalls != 1 {
+		t.Fatalf("record unreported = %d, want 1", rec.UnreportedCalls)
 	}
 }

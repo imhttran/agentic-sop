@@ -29,7 +29,12 @@ type CommandRequest struct {
 
 // CommandResult is the captured outcome of one child command.
 type CommandResult struct {
-	Output    string
+	// Output is stdout followed by stderr, for diagnostics.
+	Output string
+	// Stdout and Stderr are the streams separately, so a caller that emits a
+	// structured document on stdout can parse it without stderr noise.
+	Stdout    string
+	Stderr    string
 	Exit      int
 	TimedOut  bool
 	Cancelled bool
@@ -63,9 +68,9 @@ func RunChild(ctx context.Context, req CommandRequest) (CommandResult, error) {
 	cmd.Dir = dir
 	cmd.Env = env
 	cmd.SysProcAttr = sysProcAttrKill()
-	var buf bytes.Buffer
-	cmd.Stdout = &buf
-	cmd.Stderr = &buf
+	var stdoutBuf, stderrBuf bytes.Buffer
+	cmd.Stdout = &stdoutBuf
+	cmd.Stderr = &stderrBuf
 
 	if err := cmd.Start(); err != nil {
 		return CommandResult{Exit: -1}, fmt.Errorf("evaltarget: start command: %w", err)
@@ -84,7 +89,8 @@ func RunChild(ctx context.Context, req CommandRequest) (CommandResult, error) {
 		runErr = <-done
 	}
 
-	res := CommandResult{Output: buf.String(), Exit: processExitCode(runErr)}
+	stdout, stderr := stdoutBuf.String(), stderrBuf.String()
+	res := CommandResult{Output: stdout + stderr, Stdout: stdout, Stderr: stderr, Exit: processExitCode(runErr)}
 	switch {
 	case errors.Is(ctx.Err(), context.Canceled):
 		res.Cancelled = true
