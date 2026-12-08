@@ -1,0 +1,154 @@
+{
+  "stage": "smoke",
+  "corpus_sha256": "69ff9068a9863a2dc5f324e0e32a8fe8e16830a51d749d978b7eab76b9e26a3b",
+  "generated_utc": "2026-12-08T05:46:15.429981Z",
+  "budget": {
+    "executions": 27,
+    "requests": 275,
+    "tokens": 2200000,
+    "cost_usd": 1.1,
+    "wall_clock": 19800000000000
+  },
+  "models": [
+    {
+      "model": "beam:cloud",
+      "stage": "smoke",
+      "attempted": 1,
+      "accepted": 0,
+      "failed": 0,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 43499,
+      "output_tokens": 2393,
+      "requests": 17,
+      "cost_usd": 0.006394575,
+      "cost_per_workload": 0.006394575,
+      "cost_per_success": null,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "deepseek-v4-pro:cloud",
+      "stage": "smoke",
+      "attempted": 1,
+      "accepted": 0,
+      "failed": 0,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 53012,
+      "output_tokens": 4901,
+      "requests": 17,
+      "cost_usd": 0.0893838,
+      "cost_per_workload": 0.0893838,
+      "cost_per_success": null,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "deepseek-v4.1-flash:cloud",
+      "stage": "smoke",
+      "attempted": 3,
+      "accepted": 2,
+      "failed": 0,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        },
+        "D3": {
+          "attempted": 1,
+          "accepted": 1,
+          "score": 1
+        },
+        "D5": {
+          "attempted": 1,
+          "accepted": 1,
+          "score": 1
+        }
+      },
+      "input_tokens": 34350,
+      "output_tokens": 5991,
+      "requests": 16,
+      "cost_usd": 0.017494199999999998,
+      "cost_per_workload": 0.0058314,
+      "cost_per_success": 0.008747099999999999,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "glm-5.3-flash:cloud",
+      "stage": "smoke",
+      "attempted": 1,
+      "accepted": 0,
+      "failed": 0,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 136176,
+      "output_tokens": 8143,
+      "requests": 24,
+      "cost_usd": 0.024497899999999996,
+      "cost_per_workload": 0.024497899999999996,
+      "cost_per_success": null,
+      "unmeasured_cost": 0,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    },
+    {
+      "model": "gpt-oss:120b-cloud",
+      "stage": "smoke",
+      "attempted": 1,
+      "accepted": 0,
+      "failed": 0,
+      "errored": 1,
+      "timed_out": 0,
+      "cancelled": 0,
+      "by_dimension": {
+        "D1": {
+          "attempted": 1,
+          "accepted": 0,
+          "score": 0
+        }
+      },
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "requests": 0,
+      "cost_usd": null,
+      "cost_per_workload": null,
+      "cost_per_success": null,
+      "unmeasured_cost": 1,
+      "security_violations": 0,
+      "lifecycle_violations": 0
+    }
+  ]
+}
