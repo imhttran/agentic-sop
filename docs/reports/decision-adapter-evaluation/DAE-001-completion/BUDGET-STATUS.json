@@ -1,0 +1,172 @@
+{
+  "authorization": "DAE-001",
+  "started_at": "2026-12-08T04:14:29Z",
+  "finished_at": "2026-12-08T04:14:48Z",
+  "attempted": 5,
+  "skipped": 0,
+  "failed": false,
+  "no_retry": true,
+  "no_fallback": true,
+  "budget_summary": {
+    "authorization": "DAE-001",
+    "limits": {
+      "requests": 7,
+      "total_tokens": 14336,
+      "machine_minutes": 30,
+      "concurrency": 1
+    },
+    "historical": {
+      "requests": 2,
+      "input_tokens": 306,
+      "output_tokens": 0,
+      "machine_seconds": 1.6
+    },
+    "current": {
+      "requests": 5,
+      "input_tokens": 1354,
+      "output_tokens": 0,
+      "machine_seconds": 18.651741792
+    },
+    "combined": {
+      "requests": 7,
+      "input_tokens": 1660,
+      "output_tokens": 0,
+      "machine_seconds": 20.251741792
+    },
+    "remaining_requests": 0,
+    "remaining_tokens": 12676,
+    "remaining_machine_seconds": 1779.748258208,
+    "effective_request_cap": 5,
+    "effective_token_cap": 14030,
+    "usage_reported": true,
+    "within_limits": true,
+    "closed": false
+  },
+  "results": [
+    {
+      "candidate": {
+        "id": "clef-4bit",
+        "provider": "clef",
+        "endpoint": "http://127.0.0.1:8000"
+      },
+      "available": true,
+      "provider": "clef",
+      "model": "clef-4bit",
+      "schema_valid": true,
+      "choice": "AUTO_FIX",
+      "confidence": 0.6987,
+      "probabilities": {
+        "AUTO_FIX": 0.6987,
+        "BLOCK": 0.0722,
+        "CONTINUE": 0.1392,
+        "NEEDS_HUMAN": 0.0227,
+        "REPLAN": 0.0452,
+        "RETRY": 0.022
+      },
+      "input_tokens": 272,
+      "output_tokens": 0,
+      "usage_reported": true,
+      "elapsed_ms": 1919
+    },
+    {
+      "candidate": {
+        "id": "clef-flash-4bit",
+        "provider": "clef",
+        "endpoint": "http://127.0.0.1:8000"
+      },
+      "available": true,
+      "provider": "clef",
+      "model": "clef-flash-4bit",
+      "schema_valid": true,
+      "choice": "BLOCK",
+      "confidence": 0.8217,
+      "probabilities": {
+        "AUTO_FIX": 0.027,
+        "BLOCK": 0.8217,
+        "CONTINUE": 0.0204,
+        "NEEDS_HUMAN": 0.0735,
+        "REPLAN": 0.037,
+        "RETRY": 0.0204
+      },
+      "input_tokens": 272,
+      "output_tokens": 0,
+      "usage_reported": true,
+      "elapsed_ms": 2903
+    },
+    {
+      "candidate": {
+        "id": "pplx-decider-flash:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "available": true,
+      "provider": "nimble",
+      "model": "pplx-decider-flash:latest",
+      "schema_valid": true,
+      "choice": "AUTO_FIX",
+      "confidence": 0.34002343050440254,
+      "probabilities": {
+        "AUTO_FIX": 0.4500195254203354,
+        "BLOCK": 0.04194013074806705,
+        "CONTINUE": 0.09760099514067055,
+        "NEEDS_HUMAN": 0.2562606076231212,
+        "REPLAN": 0.13464698803491643,
+        "RETRY": 0.01953175303288923
+      },
+      "input_tokens": 198,
+      "output_tokens": 0,
+      "usage_reported": true,
+      "elapsed_ms": 2154
+    },
+    {
+      "candidate": {
+        "id": "nimble:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "available": true,
+      "provider": "nimble",
+      "model": "nimble:latest",
+      "schema_valid": true,
+      "choice": "NEEDS_HUMAN",
+      "confidence": 0.3886035532614135,
+      "probabilities": {
+        "AUTO_FIX": 0.10141242280049088,
+        "BLOCK": 0.10006131227873077,
+        "CONTINUE": 0.059469533292485104,
+        "NEEDS_HUMAN": 0.6737229335173028,
+        "REPLAN": 0.05896094909456682,
+        "RETRY": 0.006372849016423529
+      },
+      "input_tokens": 306,
+      "output_tokens": 0,
+      "usage_reported": true,
+      "elapsed_ms": 6545
+    },
+    {
+      "candidate": {
+        "id": "nimble-v3:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "available": true,
+      "provider": "nimble",
+      "model": "nimble-v3:latest",
+      "schema_valid": true,
+      "choice": "NEEDS_HUMAN",
+      "confidence": 0.5129492453135848,
+      "probabilities": {
+        "AUTO_FIX": 0.07088338726292731,
+        "BLOCK": 0.10255545670987574,
+        "CONTINUE": 0.08156434008535002,
+        "NEEDS_HUMAN": 0.7409048310678671,
+        "REPLAN": 0.0011174772268287812,
+        "RETRY": 0.0029745076471510653
+      },
+      "input_tokens": 306,
+      "output_tokens": 0,
+      "usage_reported": true,
+      "elapsed_ms": 4866
+    }
+  ]
+}

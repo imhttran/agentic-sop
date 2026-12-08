@@ -9,10 +9,10 @@
     "concurrency": 1
   },
   "consumed": {
-    "requests": 2,
-    "input_tokens": 306,
+    "requests": 7,
+    "input_tokens": 1660,
     "output_tokens": 0,
-    "machine_seconds": 1.6
+    "machine_seconds": 20.25
   },
   "input": "evals/decision-adapter/DAE-001-COMPATIBILITY-INPUT.json",
   "input_sha256": "1f2b3d50af2257a9b066b240af25f3b10d6c50a9256a52990e46603aa4cf6452",
@@ -28,6 +28,18 @@
     {
       "path": "docs/reports/decision-adapter-evaluation/DAE-001-autotrust-jev-9b/probe-raw-systemone.meta.json",
       "sha256": "6a0955dd71b0728e9d956675654df292b3ddfcd9eae1c7b799bd356015cf622d"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-001-completion/BUDGET-STATUS.json",
+      "sha256": "41ca444071320f1e6742d43685f921446634ae371dde904514789e87de6c77f5"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-001-completion/RUN-META.json",
+      "sha256": "79e335d3d3ab2b0d7e182545f4c586fc03f31444b298cec9140d7aea454e5e5c"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-001-completion/SHA256SUMS",
+      "sha256": "d2a81ecc1ca07d9de8613b20e4f4505253436aa4c6bca00fcbddd0af81d9d93c"
     }
   ],
   "candidates_remaining": [
