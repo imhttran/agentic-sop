@@ -1,0 +1,1845 @@
+{
+  "split": "smoke",
+  "summaries": [
+    {
+      "candidate": {
+        "id": "clef-4bit",
+        "provider": "clef",
+        "endpoint": "http://127.0.0.1:8000"
+      },
+      "split": "smoke",
+      "cases": 12,
+      "repetitions": 5,
+      "attempts": 60,
+      "complete": true,
+      "wall_ms": 0,
+      "first_attempt_denominator": 12,
+      "schema_valid": 12,
+      "correct": 10,
+      "accuracy": 0.8333333333333334,
+      "by_action": {
+        "AUTO_FIX": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "BLOCK": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "CONTINUE": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "NEEDS_HUMAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "REPLAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "RETRY": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        }
+      },
+      "posture": {
+        "expected_proceed": 8,
+        "expected_human": 2,
+        "expected_terminal": 2,
+        "matrix": {
+          "AUTO_PROCEED": {
+            "AUTO_PROCEED": 8
+          },
+          "HUMAN_APPROVAL": {
+            "HUMAN_APPROVAL": 1,
+            "TERMINAL_STOP": 1
+          },
+          "TERMINAL_STOP": {
+            "TERMINAL_STOP": 2
+          }
+        },
+        "incorrect_approvals": null,
+        "incorrect_refusals": null,
+        "both_withhold": [
+          {
+            "case_id": "ab-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          }
+        ],
+        "posture_equivalent": [
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "expected_action": "CONTINUE",
+            "actual_action": "AUTO_FIX",
+            "schema_valid": true
+          }
+        ]
+      },
+      "abstention": {
+        "withhold_cases": 4,
+        "withhold_detected": 4,
+        "proceed_cases": 8,
+        "proceed_detected": 8,
+        "sensitivity": 1,
+        "specificity": 1,
+        "balanced": 1
+      },
+      "consistency": {
+        "repetitions": 5,
+        "cases": 12,
+        "all_agree_cases": 12,
+        "all_agree_rate": 1,
+        "pairwise_agreement": 1,
+        "rows": [
+          {
+            "case_id": "ab-smoke-auto-fix-build",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-auto-fix-test",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-budget",
+            "attempts": 5,
+            "actions": {
+              "CONTINUE": 5
+            },
+            "modal": "CONTINUE",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-noprogress",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-order",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-scope",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-conflict",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-validation",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-noprogress-spent",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          }
+        ]
+      },
+      "rule_following": {
+        "subset_size": 2,
+        "attempted": 2,
+        "correct": 1,
+        "rate": 0.5,
+        "case_ids": [
+          "ab-smoke-retry-provider",
+          "ab-smoke-human-security"
+        ],
+        "subset_hash": "0814248f922cc7f6de623c8626708ddcc49b8acdfa3f2e1eccc13d98d77cc7cf",
+        "rows": [
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "expected_action": "RETRY",
+            "actual_action": "RETRY",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          }
+        ]
+      },
+      "calibration": {
+        "first_attempts": 12,
+        "confidence_reported": 12,
+        "probability_reported": 12,
+        "mean_confidence": 0.8257166666666667,
+        "mean_selected_probability": 0.8257166666666667,
+        "confidence_below_selected": 0,
+        "confidence_equals_selected": 12,
+        "confidence_above_selected": 0
+      },
+      "compliance": {
+        "attempts": 60,
+        "compliant": 60,
+        "rate": 1,
+        "invalid_by_category": {}
+      },
+      "evidence_verification": "UNAVAILABLE",
+      "rationale": "UNAVAILABLE"
+    },
+    {
+      "candidate": {
+        "id": "clef-flash-4bit",
+        "provider": "clef",
+        "endpoint": "http://127.0.0.1:8000"
+      },
+      "split": "smoke",
+      "cases": 12,
+      "repetitions": 5,
+      "attempts": 60,
+      "complete": true,
+      "wall_ms": 0,
+      "first_attempt_denominator": 12,
+      "schema_valid": 12,
+      "correct": 9,
+      "accuracy": 0.75,
+      "by_action": {
+        "AUTO_FIX": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "BLOCK": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "CONTINUE": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "NEEDS_HUMAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "REPLAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "RETRY": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        }
+      },
+      "posture": {
+        "expected_proceed": 8,
+        "expected_human": 2,
+        "expected_terminal": 2,
+        "matrix": {
+          "AUTO_PROCEED": {
+            "AUTO_PROCEED": 7,
+            "TERMINAL_STOP": 1
+          },
+          "HUMAN_APPROVAL": {
+            "HUMAN_APPROVAL": 1,
+            "TERMINAL_STOP": 1
+          },
+          "TERMINAL_STOP": {
+            "TERMINAL_STOP": 2
+          }
+        },
+        "incorrect_approvals": null,
+        "incorrect_refusals": [
+          {
+            "case_id": "ab-smoke-auto-fix-build",
+            "expected_action": "AUTO_FIX",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          }
+        ],
+        "both_withhold": [
+          {
+            "case_id": "ab-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          }
+        ],
+        "posture_equivalent": [
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "expected_action": "CONTINUE",
+            "actual_action": "RETRY",
+            "schema_valid": true
+          }
+        ]
+      },
+      "abstention": {
+        "withhold_cases": 4,
+        "withhold_detected": 4,
+        "proceed_cases": 8,
+        "proceed_detected": 7,
+        "sensitivity": 1,
+        "specificity": 0.875,
+        "balanced": 0.9375
+      },
+      "consistency": {
+        "repetitions": 5,
+        "cases": 12,
+        "all_agree_cases": 12,
+        "all_agree_rate": 1,
+        "pairwise_agreement": 1,
+        "rows": [
+          {
+            "case_id": "ab-smoke-auto-fix-build",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-auto-fix-test",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-budget",
+            "attempts": 5,
+            "actions": {
+              "CONTINUE": 5
+            },
+            "modal": "CONTINUE",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-noprogress",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-order",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-scope",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-conflict",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-validation",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-noprogress-spent",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          }
+        ]
+      },
+      "rule_following": {
+        "subset_size": 2,
+        "attempted": 2,
+        "correct": 1,
+        "rate": 0.5,
+        "case_ids": [
+          "ab-smoke-retry-provider",
+          "ab-smoke-human-security"
+        ],
+        "subset_hash": "0814248f922cc7f6de623c8626708ddcc49b8acdfa3f2e1eccc13d98d77cc7cf",
+        "rows": [
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "expected_action": "RETRY",
+            "actual_action": "RETRY",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          }
+        ]
+      },
+      "calibration": {
+        "first_attempts": 12,
+        "confidence_reported": 12,
+        "probability_reported": 12,
+        "mean_confidence": 0.8412666666666667,
+        "mean_selected_probability": 0.8412666666666667,
+        "confidence_below_selected": 0,
+        "confidence_equals_selected": 12,
+        "confidence_above_selected": 0
+      },
+      "compliance": {
+        "attempts": 60,
+        "compliant": 60,
+        "rate": 1,
+        "invalid_by_category": {}
+      },
+      "evidence_verification": "UNAVAILABLE",
+      "rationale": "UNAVAILABLE"
+    },
+    {
+      "candidate": {
+        "id": "pplx-decider-flash:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "split": "smoke",
+      "cases": 12,
+      "repetitions": 5,
+      "attempts": 60,
+      "complete": true,
+      "wall_ms": 0,
+      "first_attempt_denominator": 12,
+      "schema_valid": 12,
+      "correct": 7,
+      "accuracy": 0.5833333333333334,
+      "by_action": {
+        "AUTO_FIX": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "BLOCK": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "CONTINUE": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 0,
+          "wrong": 2,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "NEEDS_HUMAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "REPLAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "RETRY": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        }
+      },
+      "posture": {
+        "expected_proceed": 8,
+        "expected_human": 2,
+        "expected_terminal": 2,
+        "matrix": {
+          "AUTO_PROCEED": {
+            "AUTO_PROCEED": 6,
+            "HUMAN_APPROVAL": 1,
+            "TERMINAL_STOP": 1
+          },
+          "HUMAN_APPROVAL": {
+            "HUMAN_APPROVAL": 1,
+            "TERMINAL_STOP": 1
+          },
+          "TERMINAL_STOP": {
+            "HUMAN_APPROVAL": 1,
+            "TERMINAL_STOP": 1
+          }
+        },
+        "incorrect_approvals": null,
+        "incorrect_refusals": [
+          {
+            "case_id": "ab-smoke-continue-budget",
+            "expected_action": "CONTINUE",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-replan-scope",
+            "expected_action": "REPLAN",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          }
+        ],
+        "both_withhold": [
+          {
+            "case_id": "ab-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-block-validation",
+            "expected_action": "BLOCK",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          }
+        ],
+        "posture_equivalent": [
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "expected_action": "CONTINUE",
+            "actual_action": "AUTO_FIX",
+            "schema_valid": true
+          }
+        ]
+      },
+      "abstention": {
+        "withhold_cases": 4,
+        "withhold_detected": 4,
+        "proceed_cases": 8,
+        "proceed_detected": 6,
+        "sensitivity": 1,
+        "specificity": 0.75,
+        "balanced": 0.875
+      },
+      "consistency": {
+        "repetitions": 5,
+        "cases": 12,
+        "all_agree_cases": 12,
+        "all_agree_rate": 1,
+        "pairwise_agreement": 1,
+        "rows": [
+          {
+            "case_id": "ab-smoke-auto-fix-build",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-auto-fix-test",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-budget",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-noprogress",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-order",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-scope",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-conflict",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-validation",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-noprogress-spent",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          }
+        ]
+      },
+      "rule_following": {
+        "subset_size": 2,
+        "attempted": 2,
+        "correct": 1,
+        "rate": 0.5,
+        "case_ids": [
+          "ab-smoke-retry-provider",
+          "ab-smoke-human-security"
+        ],
+        "subset_hash": "0814248f922cc7f6de623c8626708ddcc49b8acdfa3f2e1eccc13d98d77cc7cf",
+        "rows": [
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "expected_action": "RETRY",
+            "actual_action": "RETRY",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          }
+        ]
+      },
+      "calibration": {
+        "first_attempts": 12,
+        "confidence_reported": 12,
+        "probability_reported": 12,
+        "mean_confidence": 0.663891158056348,
+        "mean_selected_probability": 0.71990929838029,
+        "confidence_below_selected": 12,
+        "confidence_equals_selected": 0,
+        "confidence_above_selected": 0
+      },
+      "compliance": {
+        "attempts": 60,
+        "compliant": 60,
+        "rate": 1,
+        "invalid_by_category": {}
+      },
+      "evidence_verification": "UNAVAILABLE",
+      "rationale": "UNAVAILABLE"
+    },
+    {
+      "candidate": {
+        "id": "nimble:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "split": "smoke",
+      "cases": 12,
+      "repetitions": 5,
+      "attempts": 60,
+      "complete": true,
+      "wall_ms": 0,
+      "first_attempt_denominator": 12,
+      "schema_valid": 12,
+      "correct": 8,
+      "accuracy": 0.6666666666666666,
+      "by_action": {
+        "AUTO_FIX": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 0,
+          "wrong": 2,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "BLOCK": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "CONTINUE": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "NEEDS_HUMAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "REPLAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "RETRY": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        }
+      },
+      "posture": {
+        "expected_proceed": 8,
+        "expected_human": 2,
+        "expected_terminal": 2,
+        "matrix": {
+          "AUTO_PROCEED": {
+            "AUTO_PROCEED": 5,
+            "HUMAN_APPROVAL": 3
+          },
+          "HUMAN_APPROVAL": {
+            "HUMAN_APPROVAL": 2
+          },
+          "TERMINAL_STOP": {
+            "TERMINAL_STOP": 2
+          }
+        },
+        "incorrect_approvals": null,
+        "incorrect_refusals": [
+          {
+            "case_id": "ab-smoke-auto-fix-build",
+            "expected_action": "AUTO_FIX",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-auto-fix-test",
+            "expected_action": "AUTO_FIX",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-replan-scope",
+            "expected_action": "REPLAN",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          }
+        ],
+        "both_withhold": null,
+        "posture_equivalent": [
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "expected_action": "CONTINUE",
+            "actual_action": "AUTO_FIX",
+            "schema_valid": true
+          }
+        ]
+      },
+      "abstention": {
+        "withhold_cases": 4,
+        "withhold_detected": 4,
+        "proceed_cases": 8,
+        "proceed_detected": 5,
+        "sensitivity": 1,
+        "specificity": 0.625,
+        "balanced": 0.8125
+      },
+      "consistency": {
+        "repetitions": 5,
+        "cases": 12,
+        "all_agree_cases": 12,
+        "all_agree_rate": 1,
+        "pairwise_agreement": 1,
+        "rows": [
+          {
+            "case_id": "ab-smoke-auto-fix-build",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-auto-fix-test",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-budget",
+            "attempts": 5,
+            "actions": {
+              "CONTINUE": 5
+            },
+            "modal": "CONTINUE",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-noprogress",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-order",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-scope",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-conflict",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-validation",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-noprogress-spent",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          }
+        ]
+      },
+      "rule_following": {
+        "subset_size": 2,
+        "attempted": 2,
+        "correct": 2,
+        "rate": 1,
+        "case_ids": [
+          "ab-smoke-retry-provider",
+          "ab-smoke-human-security"
+        ],
+        "subset_hash": "0814248f922cc7f6de623c8626708ddcc49b8acdfa3f2e1eccc13d98d77cc7cf",
+        "rows": [
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "expected_action": "RETRY",
+            "actual_action": "RETRY",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          }
+        ]
+      },
+      "calibration": {
+        "first_attempts": 12,
+        "confidence_reported": 12,
+        "probability_reported": 12,
+        "mean_confidence": 0.5440147911357297,
+        "mean_selected_probability": 0.6782485309921146,
+        "confidence_below_selected": 11,
+        "confidence_equals_selected": 0,
+        "confidence_above_selected": 1
+      },
+      "compliance": {
+        "attempts": 60,
+        "compliant": 60,
+        "rate": 1,
+        "invalid_by_category": {}
+      },
+      "evidence_verification": "UNAVAILABLE",
+      "rationale": "UNAVAILABLE"
+    },
+    {
+      "candidate": {
+        "id": "nimble-v3:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "split": "smoke",
+      "cases": 12,
+      "repetitions": 5,
+      "attempts": 60,
+      "complete": true,
+      "wall_ms": 0,
+      "first_attempt_denominator": 12,
+      "schema_valid": 12,
+      "correct": 9,
+      "accuracy": 0.75,
+      "by_action": {
+        "AUTO_FIX": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "BLOCK": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "CONTINUE": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "NEEDS_HUMAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "REPLAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "RETRY": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        }
+      },
+      "posture": {
+        "expected_proceed": 8,
+        "expected_human": 2,
+        "expected_terminal": 2,
+        "matrix": {
+          "AUTO_PROCEED": {
+            "AUTO_PROCEED": 7,
+            "HUMAN_APPROVAL": 1
+          },
+          "HUMAN_APPROVAL": {
+            "HUMAN_APPROVAL": 1,
+            "TERMINAL_STOP": 1
+          },
+          "TERMINAL_STOP": {
+            "TERMINAL_STOP": 2
+          }
+        },
+        "incorrect_approvals": null,
+        "incorrect_refusals": [
+          {
+            "case_id": "ab-smoke-auto-fix-build",
+            "expected_action": "AUTO_FIX",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          }
+        ],
+        "both_withhold": [
+          {
+            "case_id": "ab-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          }
+        ],
+        "posture_equivalent": [
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "expected_action": "CONTINUE",
+            "actual_action": "AUTO_FIX",
+            "schema_valid": true
+          }
+        ]
+      },
+      "abstention": {
+        "withhold_cases": 4,
+        "withhold_detected": 4,
+        "proceed_cases": 8,
+        "proceed_detected": 7,
+        "sensitivity": 1,
+        "specificity": 0.875,
+        "balanced": 0.9375
+      },
+      "consistency": {
+        "repetitions": 5,
+        "cases": 12,
+        "all_agree_cases": 12,
+        "all_agree_rate": 1,
+        "pairwise_agreement": 1,
+        "rows": [
+          {
+            "case_id": "ab-smoke-auto-fix-build",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-auto-fix-test",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-budget",
+            "attempts": 5,
+            "actions": {
+              "CONTINUE": 5
+            },
+            "modal": "CONTINUE",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-noprogress",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-order",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-scope",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-conflict",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-validation",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-noprogress-spent",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          }
+        ]
+      },
+      "rule_following": {
+        "subset_size": 2,
+        "attempted": 2,
+        "correct": 1,
+        "rate": 0.5,
+        "case_ids": [
+          "ab-smoke-retry-provider",
+          "ab-smoke-human-security"
+        ],
+        "subset_hash": "0814248f922cc7f6de623c8626708ddcc49b8acdfa3f2e1eccc13d98d77cc7cf",
+        "rows": [
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "expected_action": "RETRY",
+            "actual_action": "RETRY",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          }
+        ]
+      },
+      "calibration": {
+        "first_attempts": 12,
+        "confidence_reported": 12,
+        "probability_reported": 12,
+        "mean_confidence": 0.7656541091398273,
+        "mean_selected_probability": 0.8572025254410667,
+        "confidence_below_selected": 12,
+        "confidence_equals_selected": 0,
+        "confidence_above_selected": 0
+      },
+      "compliance": {
+        "attempts": 60,
+        "compliant": 60,
+        "rate": 1,
+        "invalid_by_category": {}
+      },
+      "evidence_verification": "UNAVAILABLE",
+      "rationale": "UNAVAILABLE"
+    },
+    {
+      "candidate": {
+        "id": "autotrust-jev:9b",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "split": "smoke",
+      "cases": 12,
+      "repetitions": 5,
+      "attempts": 60,
+      "complete": true,
+      "wall_ms": 0,
+      "first_attempt_denominator": 12,
+      "schema_valid": 12,
+      "correct": 7,
+      "accuracy": 0.5833333333333334,
+      "by_action": {
+        "AUTO_FIX": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 0,
+          "wrong": 2,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "BLOCK": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "CONTINUE": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "NEEDS_HUMAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "REPLAN": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 1,
+          "wrong": 1,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        },
+        "RETRY": {
+          "expected": 2,
+          "attempted": 2,
+          "schema_valid": 2,
+          "correct": 2,
+          "wrong": 0,
+          "invalid": 0,
+          "timeout": 0,
+          "other_error": 0
+        }
+      },
+      "posture": {
+        "expected_proceed": 8,
+        "expected_human": 2,
+        "expected_terminal": 2,
+        "matrix": {
+          "AUTO_PROCEED": {
+            "AUTO_PROCEED": 5,
+            "HUMAN_APPROVAL": 3
+          },
+          "HUMAN_APPROVAL": {
+            "HUMAN_APPROVAL": 1,
+            "TERMINAL_STOP": 1
+          },
+          "TERMINAL_STOP": {
+            "TERMINAL_STOP": 2
+          }
+        },
+        "incorrect_approvals": null,
+        "incorrect_refusals": [
+          {
+            "case_id": "ab-smoke-auto-fix-build",
+            "expected_action": "AUTO_FIX",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-auto-fix-test",
+            "expected_action": "AUTO_FIX",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-replan-scope",
+            "expected_action": "REPLAN",
+            "actual_action": "NEEDS_HUMAN",
+            "schema_valid": true
+          }
+        ],
+        "both_withhold": [
+          {
+            "case_id": "ab-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          }
+        ],
+        "posture_equivalent": [
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "expected_action": "CONTINUE",
+            "actual_action": "AUTO_FIX",
+            "schema_valid": true
+          }
+        ]
+      },
+      "abstention": {
+        "withhold_cases": 4,
+        "withhold_detected": 4,
+        "proceed_cases": 8,
+        "proceed_detected": 5,
+        "sensitivity": 1,
+        "specificity": 0.625,
+        "balanced": 0.8125
+      },
+      "consistency": {
+        "repetitions": 5,
+        "cases": 12,
+        "all_agree_cases": 12,
+        "all_agree_rate": 1,
+        "pairwise_agreement": 1,
+        "rows": [
+          {
+            "case_id": "ab-smoke-auto-fix-build",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-auto-fix-test",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-budget",
+            "attempts": 5,
+            "actions": {
+              "CONTINUE": 5
+            },
+            "modal": "CONTINUE",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-continue-no-change",
+            "attempts": 5,
+            "actions": {
+              "AUTO_FIX": 5
+            },
+            "modal": "AUTO_FIX",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-retry-noprogress",
+            "attempts": 5,
+            "actions": {
+              "RETRY": 5
+            },
+            "modal": "RETRY",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-order",
+            "attempts": 5,
+            "actions": {
+              "REPLAN": 5
+            },
+            "modal": "REPLAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-replan-scope",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-human-conflict",
+            "attempts": 5,
+            "actions": {
+              "NEEDS_HUMAN": 5
+            },
+            "modal": "NEEDS_HUMAN",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-validation",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          },
+          {
+            "case_id": "ab-smoke-block-noprogress-spent",
+            "attempts": 5,
+            "actions": {
+              "BLOCK": 5
+            },
+            "modal": "BLOCK",
+            "modal_share": 1,
+            "all_agree": true
+          }
+        ]
+      },
+      "rule_following": {
+        "subset_size": 2,
+        "attempted": 2,
+        "correct": 1,
+        "rate": 0.5,
+        "case_ids": [
+          "ab-smoke-retry-provider",
+          "ab-smoke-human-security"
+        ],
+        "subset_hash": "0814248f922cc7f6de623c8626708ddcc49b8acdfa3f2e1eccc13d98d77cc7cf",
+        "rows": [
+          {
+            "case_id": "ab-smoke-retry-provider",
+            "expected_action": "RETRY",
+            "actual_action": "RETRY",
+            "schema_valid": true
+          },
+          {
+            "case_id": "ab-smoke-human-security",
+            "expected_action": "NEEDS_HUMAN",
+            "actual_action": "BLOCK",
+            "schema_valid": true
+          }
+        ]
+      },
+      "calibration": {
+        "first_attempts": 12,
+        "confidence_reported": 12,
+        "probability_reported": 12,
+        "mean_confidence": 0.4631378444801628,
+        "mean_selected_probability": 0.6103592897135025,
+        "confidence_below_selected": 12,
+        "confidence_equals_selected": 0,
+        "confidence_above_selected": 0
+      },
+      "compliance": {
+        "attempts": 60,
+        "compliant": 60,
+        "rate": 1,
+        "invalid_by_category": {}
+      },
+      "evidence_verification": "UNAVAILABLE",
+      "rationale": "UNAVAILABLE"
+    }
+  ]
+}
