@@ -53,3 +53,42 @@ func CheckTokenBudget(ctx context.Context) error {
 	}
 	return nil
 }
+
+// EnvMaxRequests is the operator's per-run provider-request budget: the number of
+// model HTTP requests every call under one task or run may dispatch together.
+// Each tool-loop iteration and each retry counts as one request. Unset means no
+// budget.
+const EnvMaxRequests = "SOP_AGENT_MAX_REQUESTS"
+
+// ErrRequestBudgetExceeded is returned before dispatch when the run's request
+// budget is exhausted, or when it cannot be enforced. Unlike the token budget,
+// the request budget is a hard pre-dispatch cap: a slot is atomically reserved
+// before the HTTP request, so concurrent workers can never collectively exceed
+// EnvMaxRequests.
+var ErrRequestBudgetExceeded = errors.New("request budget exceeded")
+
+// CheckRequestBudget is called before every provider request. With a budget set it
+// atomically reserves one request slot on the run aggregate (the outermost usage
+// collector) and refuses when the budget is exhausted, so the count of dispatched
+// requests -- including retries and tool-loop iterations -- never exceeds
+// EnvMaxRequests, even across concurrent workers. It fails closed when usage
+// accounting is absent, exactly like CheckTokenBudget.
+func CheckRequestBudget(ctx context.Context) error {
+	raw := strings.TrimSpace(os.Getenv(EnvMaxRequests))
+	if raw == "" {
+		return nil
+	}
+	budget, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || budget <= 0 {
+		return fmt.Errorf("%w: %s: invalid value %q: want a positive integer", ErrRequestBudgetExceeded, EnvMaxRequests, raw)
+	}
+	u, _ := ctx.Value(usageKey{}).(*Usage)
+	if u == nil {
+		return fmt.Errorf("%w: %s is set but this run has no usage accounting", ErrRequestBudgetExceeded, EnvMaxRequests)
+	}
+	dispatched, ok := u.reserveRequest(budget)
+	if !ok {
+		return fmt.Errorf("%w: %d of %d requests dispatched (%s)", ErrRequestBudgetExceeded, dispatched, budget, EnvMaxRequests)
+	}
+	return nil
+}

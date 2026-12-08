@@ -37,6 +37,10 @@ type Usage struct {
 	// collector keeps that worker's attribution while the run-level parent keeps
 	// the aggregate that token-budget enforcement reads.
 	parent *Usage
+
+	// reservedRequests counts provider requests reserved for dispatch on the run
+	// root. It is only used on the root collector and is guarded by mu.
+	reservedRequests int64
 }
 
 // NewChildUsage returns a usage collector that also forwards every recorded call
@@ -56,6 +60,21 @@ func (u *Usage) root() *Usage {
 		seen++
 	}
 	return u
+}
+
+// reserveRequest atomically claims one provider-request slot on the run
+// aggregate. It returns the number dispatched so far (after a successful claim)
+// and whether the claim fit within max. The claim happens before the HTTP
+// request, so concurrent workers can never collectively exceed max.
+func (u *Usage) reserveRequest(max int64) (int64, bool) {
+	root := u.root()
+	root.mu.Lock()
+	defer root.mu.Unlock()
+	if root.reservedRequests >= max {
+		return root.reservedRequests, false
+	}
+	root.reservedRequests++
+	return root.reservedRequests, true
 }
 
 // Snapshot returns a copy of this collector's own usage, or nil when no call was
@@ -81,6 +100,14 @@ type usageKey struct{}
 // WithUsage returns ctx carrying u, so model clients below it can report into it.
 func WithUsage(ctx context.Context, u *Usage) context.Context {
 	return context.WithValue(ctx, usageKey{}, u)
+}
+
+// UsageCollector returns the usage collector carried by ctx, or nil. It lets a
+// caller reuse the run-root collector so a budget spans plan preparation and
+// execution instead of starting fresh at each stage.
+func UsageCollector(ctx context.Context) *Usage {
+	u, _ := ctx.Value(usageKey{}).(*Usage)
+	return u
 }
 
 // AddUsage records one model call on the Usage carried by ctx, if any. It treats

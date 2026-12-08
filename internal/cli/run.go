@@ -161,7 +161,7 @@ func parseRunArgs(args []string, stderr io.Writer) (runOptions, bool) {
 		fmt.Fprintln(stderr, runUsage)
 		return runOptions{}, false
 	}
-	if opts.taskArg != "" && opts.parallelUnits > 1 {
+	if opts.taskArg != "" && opts.parallelUnits > 0 {
 		fmt.Fprintln(stderr, "run: --parallel-units applies to the persisted task graph, not a single --task invocation")
 		fmt.Fprintln(stderr, runUsage)
 		return runOptions{}, false

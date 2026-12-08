@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"math"
+	"strconv"
+	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -67,5 +70,74 @@ func TestChildUsageForwardsToParentForBudget(t *testing.T) {
 	}
 	if got := parent.Snapshot()["m"].Calls; got != 1 {
 		t.Fatalf("parent aggregate calls = %d, want 1", got)
+	}
+}
+
+// TestCheckRequestBudgetReservesBeforeDispatch proves the request budget is a
+// hard pre-dispatch cap: it admits exactly the budgeted number of dispatches,
+// refuses the next, and fails closed on an invalid budget or missing accounting.
+func TestCheckRequestBudgetReservesBeforeDispatch(t *testing.T) {
+	ctx := WithUsage(context.Background(), &Usage{})
+	t.Setenv(EnvMaxRequests, "")
+	if err := CheckRequestBudget(ctx); err != nil {
+		t.Fatalf("no budget set: %v", err)
+	}
+	t.Setenv(EnvMaxRequests, "2")
+	if err := CheckRequestBudget(ctx); err != nil {
+		t.Fatalf("request 1 of 2 refused: %v", err)
+	}
+	if err := CheckRequestBudget(ctx); err != nil {
+		t.Fatalf("request 2 of 2 refused: %v", err)
+	}
+	if err := CheckRequestBudget(ctx); !errors.Is(err, ErrRequestBudgetExceeded) {
+		t.Fatalf("request 3 of 2: err = %v, want refusal", err)
+	}
+	t.Setenv(EnvMaxRequests, "abc")
+	if err := CheckRequestBudget(WithUsage(context.Background(), &Usage{})); !errors.Is(err, ErrRequestBudgetExceeded) {
+		t.Fatalf("invalid budget: err = %v, want fail-closed", err)
+	}
+	t.Setenv(EnvMaxRequests, "5")
+	if err := CheckRequestBudget(context.Background()); !errors.Is(err, ErrRequestBudgetExceeded) {
+		t.Fatalf("no usage accounting: err = %v, want fail-closed", err)
+	}
+}
+
+// TestCheckRequestBudgetConcurrentNeverExceeds proves concurrent workers share one
+// atomic reservation: exactly `max` dispatches are admitted and the rest refused,
+// even under heavy contention.
+func TestCheckRequestBudgetConcurrentNeverExceeds(t *testing.T) {
+	const max = 25
+	const workers = 400
+	t.Setenv(EnvMaxRequests, strconv.Itoa(max))
+	ctx := WithUsage(context.Background(), &Usage{})
+	var admitted int64
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := CheckRequestBudget(ctx); err == nil {
+				atomic.AddInt64(&admitted, 1)
+			}
+		}()
+	}
+	wg.Wait()
+	if admitted != max {
+		t.Fatalf("admitted dispatches = %d, want exactly %d", admitted, max)
+	}
+}
+
+// TestCheckRequestBudgetChildReservesOnRoot proves a per-worker child collector
+// still reserves on the run root, so two workers cannot each spend the full budget.
+func TestCheckRequestBudgetChildReservesOnRoot(t *testing.T) {
+	t.Setenv(EnvMaxRequests, "1")
+	parent := &Usage{}
+	childA := NewChildUsage(parent)
+	childB := NewChildUsage(parent)
+	if err := CheckRequestBudget(WithUsage(context.Background(), childA)); err != nil {
+		t.Fatalf("first worker's request refused: %v", err)
+	}
+	if err := CheckRequestBudget(WithUsage(context.Background(), childB)); !errors.Is(err, ErrRequestBudgetExceeded) {
+		t.Fatalf("second worker's request: err = %v, want refusal from the shared root", err)
 	}
 }

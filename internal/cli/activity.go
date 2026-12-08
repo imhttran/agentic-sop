@@ -128,7 +128,12 @@ func taskActivityContext(ctx context.Context, runDir string, stdout io.Writer, t
 	rec.Emit(activity.StageStart, title, "")
 	// Every model call under this task reports its token usage here, whichever
 	// stage makes it (early JEV, plan, implement, fix, review).
-	ctx = perf.WithUsage(ctx, &perf.Usage{})
+	if root := perf.UsageCollector(ctx); root != nil {
+		// Keep per-task attribution while the run root still enforces the run budget.
+		ctx = perf.WithUsage(ctx, perf.NewChildUsage(root))
+	} else {
+		ctx = perf.WithUsage(ctx, &perf.Usage{})
+	}
 	return runtrace.WithCollector(activity.WithRecorder(ctx, rec), collector)
 }
 

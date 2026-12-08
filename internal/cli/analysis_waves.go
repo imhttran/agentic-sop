@@ -52,7 +52,7 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 	if cfg.Orchestration.DecompositionLimit > 0 && cfg.Orchestration.DecompositionLimit < waveSize {
 		waveSize = cfg.Orchestration.DecompositionLimit
 	}
-	if waveSize < 2 {
+	if requested > 1 && waveSize < 2 {
 		fmt.Fprintf(stderr, "run: --parallel-units %d cannot be honored within the configured bounds (effective wave size %d); refusing rather than silently serializing\n", requested, waveSize)
 		return exitError
 	}
@@ -70,7 +70,7 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 	if waveSize > totalLimit {
 		waveSize = totalLimit
 	}
-	if waveSize < 2 {
+	if requested > 1 && waveSize < 2 {
 		fmt.Fprintf(stderr, "run: --parallel-units %d cannot be honored with the total bound %d; refusing rather than silently serializing\n", requested, totalLimit)
 		return exitError
 	}
@@ -88,7 +88,13 @@ func driveAnalysisWaves(ctx context.Context, dir string, cfg config.Config, a ag
 	runStart := time.Now().UTC()
 	run := perf.NewRun(runStart)
 	runID := analysisRunID(planID)
-	runUsage := &perf.Usage{}
+	// Reuse the run-root collector attached by runGraph so plan preparation and
+	// the analysis waves share one request/token allowance; fall back to a fresh
+	// root when invoked without one (for example from a test).
+	runUsage := perf.UsageCollector(ctx)
+	if runUsage == nil {
+		runUsage = &perf.Usage{}
+	}
 	var traceEvents []runtrace.OrchestrationEvent
 	var runFailed bool
 	lastFailure := ""

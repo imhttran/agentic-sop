@@ -344,3 +344,40 @@ func TestChatReportsTokenUsage(t *testing.T) {
 		t.Errorf("usage = %+v", got)
 	}
 }
+
+// TestChatEnforcesRequestBudgetBeforeDispatch proves the request budget refuses a
+// dispatch BEFORE the HTTP request is made: with one slot, the first chat runs and
+// the second is refused without ever reaching the server.
+func TestChatEnforcesRequestBudgetBeforeDispatch(t *testing.T) {
+	f, url := newRetryFixture(t, step{body: retryOKBody})
+	c := newRetryClient(url)
+	t.Setenv(perf.EnvMaxRequests, "1")
+	ctx := perf.WithUsage(context.Background(), &perf.Usage{})
+
+	if _, _, err := c.chat(ctx, retryMessages); err != nil {
+		t.Fatalf("first chat refused: %v", err)
+	}
+	if _, _, err := c.chat(ctx, retryMessages); !errors.Is(err, perf.ErrRequestBudgetExceeded) {
+		t.Fatalf("second chat err = %v, want request-budget refusal", err)
+	}
+	if f.count() != 1 {
+		t.Fatalf("http requests = %d, want 1 (second refused before dispatch)", f.count())
+	}
+}
+
+// TestChatRetryCountsAgainstRequestBudget proves a provider-boundary retry is a
+// distinct dispatch that consumes a request slot, so retries cannot slip past the
+// request cap.
+func TestChatRetryCountsAgainstRequestBudget(t *testing.T) {
+	f, url := newRetryFixture(t, step{body: retryEmptyBody}, step{body: retryOKBody})
+	c := newRetryClient(url)
+	t.Setenv(perf.EnvMaxRequests, "1")
+	ctx := perf.WithUsage(context.Background(), &perf.Usage{})
+
+	if _, _, err := c.chat(ctx, retryMessages); !errors.Is(err, perf.ErrRequestBudgetExceeded) {
+		t.Fatalf("retry beyond budget err = %v, want request-budget refusal", err)
+	}
+	if f.count() != 1 {
+		t.Fatalf("http requests = %d, want 1 (retry refused before dispatch)", f.count())
+	}
+}
