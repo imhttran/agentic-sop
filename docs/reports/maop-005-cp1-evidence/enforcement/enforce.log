@@ -1,0 +1,30 @@
+SOP
+
+Project: maop005-cp1
+Harness: tool
+Provider: ollama
+Model: deepseek-v4.1-flash:cloud
+Provider source: configuration
+
+Source: calibration/PLAN.md
+Plan ID: plan
+
+Compiling plan...
+Validated 2 tasks.
+Created 2 task(s).
+
+Analysis waves: requested N=2, effective wave size=2, total bound=16
+analysis only: no lifecycle transitions, no repository mutation; mutating units never run concurrently
+sop-ollama-agent: tools: 1 calls, 1 allowed, 0 denied
+sop-ollama-agent: trace: 1 turns
+  PLAN DISCOVERY #1 list_files path=. [ok]
+sop-ollama-agent: tools: 2 calls, 2 allowed, 0 denied
+sop-ollama-agent: trace: 2 turns
+  PLAN DISCOVERY #1 list_files path=. [ok]
+  PLAN DISCOVERY #2 list_files path=calibration [ok]
+wave 1: 2 unit(s) completed=0 needs_human=0 failed=0 cancelled=0 errored=2
+  C01: transport_error ()
+  C02: transport_error ()
+real 2.08
+user 0.11
+sys 0.11

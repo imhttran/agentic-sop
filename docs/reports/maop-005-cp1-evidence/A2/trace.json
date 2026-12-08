@@ -1,0 +1,218 @@
+{
+  "schema_version": 8,
+  "run_id": "plan-analysis-1796699177045735000",
+  "started_at": "2026-12-08T03:06:17.04573Z",
+  "completed_at": "2026-12-08T03:06:27.801651Z",
+  "execution": {
+    "capability": "plan",
+    "model_class": "medium",
+    "routing_source": "policy",
+    "provider": "ollama",
+    "model": "deepseek-v4.1-flash:cloud",
+    "fallback": false
+  },
+  "repository_mutations": 0,
+  "iterations": null,
+  "verification": null,
+  "termination": {
+    "stage": "ANALYSIS",
+    "kind": "ANALYSIS_ONLY",
+    "disposition": "PASSED",
+    "human_required": false
+  },
+  "orchestration_events": [
+    {
+      "sequence": 1,
+      "kind": "assignment_created",
+      "timestamp": "2026-12-08T03:06:17.091003Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "children": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 2,
+      "kind": "worker_selected",
+      "timestamp": "2026-12-08T03:06:17.091003Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "parents": [
+        "assignment:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 3,
+      "kind": "model_class_selected",
+      "timestamp": "2026-12-08T03:06:17.091003Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "model_class": "medium",
+      "routing_source": "policy",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 4,
+      "kind": "provider_resolved",
+      "timestamp": "2026-12-08T03:06:17.091003Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "provider": "ollama",
+      "model": "deepseek-v4.1-flash:cloud",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 5,
+      "kind": "worker_started",
+      "timestamp": "2026-12-08T03:06:17.091003Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ]
+    },
+    {
+      "sequence": 6,
+      "kind": "worker_completed",
+      "timestamp": "2026-12-08T03:06:21.782947Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "parents": [
+        "worker:assign-1dbde7363ac73fc8"
+      ],
+      "status": "completed"
+    },
+    {
+      "sequence": 7,
+      "kind": "result_accepted",
+      "timestamp": "2026-12-08T03:06:21.782947Z",
+      "assignment_id": "assign-1dbde7363ac73fc8",
+      "task_id": "C01",
+      "worker_id": "assign-1dbde7363ac73fc8",
+      "status": "accepted",
+      "reason": "completed"
+    },
+    {
+      "sequence": 8,
+      "kind": "termination",
+      "timestamp": "2026-12-08T03:06:21.783002Z",
+      "status": "COMPLETED",
+      "reason": "analysis-only orchestration; worker claims are non-authoritative"
+    },
+    {
+      "sequence": 1,
+      "kind": "assignment_created",
+      "timestamp": "2026-12-08T03:06:21.908037Z",
+      "assignment_id": "assign-86c7e45c1d002f5f",
+      "task_id": "C02",
+      "children": [
+        "worker:assign-86c7e45c1d002f5f"
+      ]
+    },
+    {
+      "sequence": 2,
+      "kind": "worker_selected",
+      "timestamp": "2026-12-08T03:06:21.908037Z",
+      "assignment_id": "assign-86c7e45c1d002f5f",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e45c1d002f5f",
+      "parents": [
+        "assignment:assign-86c7e45c1d002f5f"
+      ]
+    },
+    {
+      "sequence": 3,
+      "kind": "model_class_selected",
+      "timestamp": "2026-12-08T03:06:21.908037Z",
+      "assignment_id": "assign-86c7e45c1d002f5f",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e45c1d002f5f",
+      "model_class": "medium",
+      "routing_source": "policy",
+      "parents": [
+        "worker:assign-86c7e45c1d002f5f"
+      ]
+    },
+    {
+      "sequence": 4,
+      "kind": "provider_resolved",
+      "timestamp": "2026-12-08T03:06:21.908037Z",
+      "assignment_id": "assign-86c7e45c1d002f5f",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e45c1d002f5f",
+      "provider": "ollama",
+      "model": "deepseek-v4.1-flash:cloud",
+      "parents": [
+        "worker:assign-86c7e45c1d002f5f"
+      ]
+    },
+    {
+      "sequence": 5,
+      "kind": "worker_started",
+      "timestamp": "2026-12-08T03:06:21.908037Z",
+      "assignment_id": "assign-86c7e45c1d002f5f",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e45c1d002f5f",
+      "parents": [
+        "worker:assign-86c7e45c1d002f5f"
+      ]
+    },
+    {
+      "sequence": 6,
+      "kind": "worker_completed",
+      "timestamp": "2026-12-08T03:06:27.716209Z",
+      "assignment_id": "assign-86c7e45c1d002f5f",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e45c1d002f5f",
+      "parents": [
+        "worker:assign-86c7e45c1d002f5f"
+      ],
+      "status": "completed"
+    },
+    {
+      "sequence": 7,
+      "kind": "result_accepted",
+      "timestamp": "2026-12-08T03:06:27.716209Z",
+      "assignment_id": "assign-86c7e45c1d002f5f",
+      "task_id": "C02",
+      "worker_id": "assign-86c7e45c1d002f5f",
+      "status": "accepted",
+      "reason": "completed"
+    },
+    {
+      "sequence": 8,
+      "kind": "termination",
+      "timestamp": "2026-12-08T03:06:27.716307Z",
+      "status": "COMPLETED",
+      "reason": "analysis-only orchestration; worker claims are non-authoritative"
+    }
+  ],
+  "progress_summary": {
+    "discovery": 0,
+    "repository_mutations": 0,
+    "verification": 0,
+    "state_transitions": 0
+  },
+  "budgets": {
+    "implement_iterations": 32,
+    "fix_iterations": 24,
+    "stale_iterations": 5,
+    "tool_calls": 80,
+    "discovery_iterations": 12
+  },
+  "context": {
+    "items": 0,
+    "files": 0,
+    "bytes": 0,
+    "truncated": false
+  }
+}

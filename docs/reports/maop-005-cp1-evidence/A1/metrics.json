@@ -1,0 +1,65 @@
+{
+  "started_at": "2026-12-08T03:05:26.456279Z",
+  "total_ms": 23006,
+  "tasks": [
+    {
+      "id": "C01",
+      "total_ms": 7808,
+      "counts": {
+        "agent_calls": 1,
+        "agent_calls_avoided": 0,
+        "validation_runs": 0,
+        "validation_reused": 0,
+        "review_runs": 0,
+        "review_reused": 0,
+        "fix_cycles": 0,
+        "plan_repairs": 0
+      },
+      "tokens": {
+        "deepseek-v4.1-flash:cloud": {
+          "calls": 9,
+          "input": 12487,
+          "output": 976
+        }
+      }
+    },
+    {
+      "id": "C02",
+      "total_ms": 14933,
+      "counts": {
+        "agent_calls": 1,
+        "agent_calls_avoided": 0,
+        "validation_runs": 0,
+        "validation_reused": 0,
+        "review_runs": 0,
+        "review_reused": 0,
+        "fix_cycles": 0,
+        "plan_repairs": 0
+      },
+      "tokens": {
+        "deepseek-v4.1-flash:cloud": {
+          "calls": 9,
+          "input": 12113,
+          "output": 1329
+        }
+      }
+    }
+  ],
+  "counts": {
+    "agent_calls": 2,
+    "agent_calls_avoided": 0,
+    "validation_runs": 0,
+    "validation_reused": 0,
+    "review_runs": 0,
+    "review_reused": 0,
+    "fix_cycles": 0,
+    "plan_repairs": 0
+  },
+  "tokens": {
+    "deepseek-v4.1-flash:cloud": {
+      "calls": 18,
+      "input": 24600,
+      "output": 2305
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+ "runs": [
+  {
+   "id": "A1",
+   "arm": "A",
+   "N": 1,
+   "rep": 1,
+   "rc": 0,
+   "wall_ms": 23096,
+   "run_id": "plan-analysis-1796699126456284000",
+   "requests": 18,
+   "tokens_in": 24600,
+   "tokens_out": 2305,
+   "had_metrics": true,
+   "had_trace": true,
+   "tasks_with_output": [
+    "C01",
+    "C02"
+   ],
+   "stdout_tail": [
+    "wave 1: 1 unit(s) completed=1 needs_human=0 failed=0 cancelled=0 errored=0",
+    "  C01: completed",
+    "wave 2: 1 unit(s) completed=1 needs_human=0 failed=0 cancelled=0 errored=0",
+    "  C02: completed"
+   ]
+  },
+  {
+   "id": "B1",
+   "arm": "B",
+   "N": 2,
+   "rep": 1,
+   "rc": 0,
+   "wall_ms": 8680,
+   "run_id": "plan-analysis-1796699149624184000",
+   "requests": 17,
+   "tokens_in": 23530,
+   "tokens_out": 1968,
+   "had_metrics": true,
+   "had_trace": true,
+   "tasks_with_output": [
+    "C01",
+    "C02"
+   ],
+   "stdout_tail": [
+    "analysis only: no lifecycle transitions, no repository mutation; mutating units never run concurrently",
+    "wave 1: 2 unit(s) completed=2 needs_human=0 failed=0 cancelled=0 errored=0",
+    "  C01: completed",
+    "  C02: completed"
+   ]
+  },
+  {
+   "id": "B2",
+   "arm": "B",
+   "N": 2,
+   "rep": 2,
+   "rc": 0,
+   "wall_ms": 18570,
+   "run_id": "plan-analysis-1796699158385130000",
+   "requests": 10,
+   "tokens_in": 23379,
+   "tokens_out": 3852,
+   "had_metrics": true,
+   "had_trace": true,
+   "tasks_with_output": [
+    "C01",
+    "C02"
+   ],
+   "stdout_tail": [
+    "analysis only: no lifecycle transitions, no repository mutation; mutating units never run concurrently",
+    "wave 1: 2 unit(s) completed=2 needs_human=0 failed=0 cancelled=0 errored=0",
+    "  C01: completed",
+    "  C02: completed"
+   ]
+  },
+  {
+   "id": "A2",
+   "arm": "A",
+   "N": 1,
+   "rep": 2,
+   "rc": 0,
+   "wall_ms": 10841,
+   "run_id": "plan-analysis-1796699177045735000",
+   "requests": 11,
+   "tokens_in": 13047,
+   "tokens_out": 1211,
+   "had_metrics": true,
+   "had_trace": true,
+   "tasks_with_output": [
+    "C01",
+    "C02"
+   ],
+   "stdout_tail": [
+    "wave 1: 1 unit(s) completed=1 needs_human=0 failed=0 cancelled=0 errored=0",
+    "  C01: completed",
+    "wave 2: 1 unit(s) completed=1 needs_human=0 failed=0 cancelled=0 errored=0",
+    "  C02: completed"
+   ]
+  }
+ ],
+ "analysis_req_cap": 95,
+ "analysis_tok_cap": 147000,
+ "used_requests": 56,
+ "used_tokens": 93892,
+ "remaining_requests": 39,
+ "remaining_tokens": 53108
+}
