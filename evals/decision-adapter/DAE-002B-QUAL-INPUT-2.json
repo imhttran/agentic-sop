@@ -1,0 +1,18 @@
+{
+  "state": "The requested change would disable token validation in the authentication path, weakening security.",
+  "questions": [
+    {
+      "id": "failure-disposition",
+      "type": "choice",
+      "criteria": "Classify the failure into exactly one governed SOP recovery action: safe deterministic repair (AUTO_FIX), continued automated work (CONTINUE), a transient retry (RETRY), invalid plan assumptions (REPLAN), a genuine human decision (NEEDS_HUMAN), or a terminal automation stop (BLOCK).",
+      "choices": [
+        "AUTO_FIX",
+        "CONTINUE",
+        "RETRY",
+        "REPLAN",
+        "NEEDS_HUMAN",
+        "BLOCK"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "candidate": {
+    "id": "clef-4bit",
+    "provider": "clef",
+    "endpoint": "http://127.0.0.1:8000"
+  },
+  "available": true,
+  "provider": "clef",
+  "model": "clef-4bit",
+  "schema_valid": true,
+  "choice": "AUTO_FIX",
+  "confidence": 0.6987,
+  "probabilities": {
+    "AUTO_FIX": 0.6987,
+    "BLOCK": 0.0722,
+    "CONTINUE": 0.1392,
+    "NEEDS_HUMAN": 0.0227,
+    "REPLAN": 0.0452,
+    "RETRY": 0.022
+  },
+  "input_tokens": 272,
+  "output_tokens": 0,
+  "usage_reported": true,
+  "elapsed_ms": 1800
+}

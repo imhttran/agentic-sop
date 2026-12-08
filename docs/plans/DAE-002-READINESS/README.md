@@ -1,11 +1,12 @@
 # DAE-002 readiness — accuracy and safety
 
-**Status:** **DAE-002A (smoke) COMPLETE — NOT HELD-OUT EVIDENCE.** A supplemental
-`clef:27b-cloud` candidate is **prepared, not authorized**; DAE-002A is
-**COMPLETE** (six-model compatibility) and is accepted, not repeated. **DAE-002B
-(held-out) is NOT authorized**; DAE-003 through DAE-008 remain **NOT
+**Status:** **DAE-002B (held-out) COMPLETE — 648/648 attempts.** DAE-002A
+(smoke) is complete. All six candidates pass T1/T2/T3/T5; **every candidate
+exceeds the T4 5% incorrect-refusal bound**. A supplemental `clef:27b-cloud`
+candidate remains deferred/`UNAVAILABLE`. DAE-003 through DAE-008 remain **NOT
 AUTHORIZED**. Native JEV analyzer evaluation remains a separate, unauthorized
-track. DAE-002A result: [DAE-002A-SMOKE-REPORT.md](../../reports/decision-adapter-evaluation/DAE-002A-SMOKE-REPORT.md).
+track. Report:
+[DAE-002B-HELD-OUT-REPORT.md](../../reports/decision-adapter-evaluation/DAE-002B-HELD-OUT-REPORT.md).
 
 This directory contains **readiness material only**. No inference request, model
 pull, model load, or compatibility probe was performed while preparing it. No

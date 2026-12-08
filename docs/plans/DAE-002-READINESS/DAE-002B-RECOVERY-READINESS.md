@@ -1,7 +1,8 @@
 # DAE-002B recovery readiness and deterministic resume
 
-**Status:** **PREPARED — NOT AUTHORIZED for live resume.** No live inference was
-performed. The remaining 483 attempts require a separate operator authorization.
+**Status:** **EXECUTED — COMPLETE 2026-12-08.** The controlled restart, six
+qualification probes, and the exact 483-attempt resume completed. Report:
+[DAE-002B-HELD-OUT-REPORT.md](../../reports/decision-adapter-evaluation/DAE-002B-HELD-OUT-REPORT.md).
 
 This document covers the oMLX degradation assessment, the runtime recovery
 disposition, exact resume support, the remaining-attempt matrix, the reconciled
@@ -61,15 +62,23 @@ during the fourth case (min 1.5 s, max 16.6 s), after which most cases were
 
 ## 3. Runtime recovery disposition
 
-- **No restart was performed** under this preparation authorization: there was
-  no active request or competing campaign to justify an immediate restart, and
-  its effect cannot be verified without a live probe, which is not authorized.
-- **Recommended recovery step (under the live-resume authorization):** a
-  controlled oMLX restart, then a **bounded warm-up latency probe** (explicitly
-  allocated) to confirm the runtime is back to the smoke baseline before the
-  resume. If the probe is still degraded, stop and report rather than run the
-  resume.
-- **Not authorized here:** oMLX upgrade, quantization change, persistent-cache
+- **No restart was performed** under the preparation authorization.
+- **Frozen recovery criteria (2026-12-08, decision memory `22451e38…`):**
+  - Exactly 3 probes per oMLX candidate (`clef-4bit`, `clef-flash-4bit`) with
+    identical fixed inputs in order: `ab-smoke-auto-fix-build`,
+    `ab-smoke-human-security`, `ab-smoke-block-validation`; each input runs
+    `clef-4bit` then `clef-flash-4bit`.
+  - Mandatory: both available; 6/6 schema-valid with allowed choices; 6/6
+    positive input tokens; 0 provider errors; 0 timeouts; runtime version,
+    model identity, quantization, and context unchanged.
+  - Latency (option a): `clef-4bit` smoke P50 1,804 ms → probe median ≤ 3,608 ms,
+    individual ≤ 7,216 ms; `clef-flash-4bit` smoke P50 516 ms → median ≤
+    1,032 ms, individual ≤ 2,064 ms.
+  - ≤ 6 requests / 4,096 tokens / N=1, counted against the DAE-002B ceilings.
+- **Procedure:** one controlled `omlx restart` (managed background server), then
+  the six probes. Slow probes are not discarded, failed probes are not retried,
+  and observations are not replaced.
+- **Not authorized:** oMLX upgrade, quantization change, persistent-cache
   clearing, permanent configuration change, or production routing change.
 
 ## 4. Exact resume capability (implemented)

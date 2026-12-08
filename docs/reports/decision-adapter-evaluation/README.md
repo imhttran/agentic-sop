@@ -1,9 +1,10 @@
 # Decision-adapter evaluation reports
 
-**Status:** DAE-001 is **COMPLETE** (six-model compatibility). **DAE-002A (smoke)
-is COMPLETE**; its findings are not held-out evidence. **DAE-002B (held-out),
-DAE-003–DAE-008, native JEV, and Track D remain NOT AUTHORIZED.** No performance,
-fallback, or recommendation result exists yet.
+**Status:** **DAE-002B is COMPLETE** (648/648 held-out attempts) after the
+recovery restart and exact resume. All six candidates pass T1/T2/T3/T5 but
+**every candidate exceeds the T4 5% incorrect-refusal bound**. DAE-003 through
+DAE-008, cloud C1/C2, native JEV, and Track D remain **NOT AUTHORIZED**. No
+production change was made.
 
 | Artifact | Content |
 | --- | --- |
@@ -22,6 +23,8 @@ fallback, or recommendation result exists yet.
 | [DAE-002B-PARTIAL-BLOCKER-REPORT.md](DAE-002B-PARTIAL-BLOCKER-REPORT.md) | **DAE-002B INCOMPLETE (165/648), BLOCKED**: oMLX ~11× degradation; partial `clef-4bit`/`clef-flash` metrics; accounting; resume/ceiling blocker. |
 | [DAE-002B-20261208T062618Z/README.md](DAE-002B-20261208T062618Z/README.md) | Partial DAE-002B evidence index: 165 attempts, runtime snapshots, `SHA256SUMS`. |
 | [DAE-002B recovery readiness](../../plans/DAE-002-READINESS/DAE-002B-RECOVERY-READINESS.md) | **Prepared, not authorized**: oMLX degradation assessment, exact resume capability (`-resume`, 483 matrix), reconciled ledger, 60-min amended window, resume command. |
+| [DAE-002B-HELD-OUT-REPORT.md](DAE-002B-HELD-OUT-REPORT.md) | **DAE-002B COMPLETE**: six-candidate held-out comparison, T1–T7 dispositions, `clef-4bit` T4 assessment, segment-separated latency, DAE-003 readiness. |
+| [DAE-002B-recovery/README.md](DAE-002B-recovery/README.md) | Recovery evidence: pre/post-restart snapshots, six qualification probes (PASS), 648-attempt resume, `SHA256SUMS`. |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.

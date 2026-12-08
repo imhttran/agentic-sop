@@ -1,0 +1,9 @@
+Tue Dec  8 16:32:13 UTC 2026
+103079215104
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                   374156.
+Pages active:                                2391827.
+Pages inactive:                              2397075.
+Pages speculative:                             63652.
+Pages throttled:                                   0.
+vm.swapusage: total = 1024.00M  used = 12.19M  free = 1011.81M  (encrypted)

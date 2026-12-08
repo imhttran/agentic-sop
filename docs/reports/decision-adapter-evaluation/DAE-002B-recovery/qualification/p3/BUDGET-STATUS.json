@@ -1,0 +1,97 @@
+{
+  "authorization": "DAE-002B-QUAL-P3",
+  "started_at": "2026-12-08T16:33:43Z",
+  "finished_at": "2026-12-08T16:33:45Z",
+  "attempted": 2,
+  "skipped": 0,
+  "failed": false,
+  "no_retry": true,
+  "no_fallback": true,
+  "budget_summary": {
+    "authorization": "DAE-002B-QUAL-P3",
+    "limits": {
+      "requests": 538,
+      "total_tokens": 131984,
+      "machine_minutes": 48.49320554515,
+      "concurrency": 1
+    },
+    "historical": {
+      "requests": 536,
+      "input_tokens": 128918,
+      "output_tokens": 0,
+      "machine_seconds": 2613.987067209
+    },
+    "current": {
+      "requests": 2,
+      "input_tokens": 512,
+      "output_tokens": 0,
+      "machine_seconds": 2.074332875
+    },
+    "combined": {
+      "requests": 538,
+      "input_tokens": 129430,
+      "output_tokens": 0,
+      "machine_seconds": 2616.061400084
+    },
+    "remaining_requests": 0,
+    "remaining_tokens": 2554,
+    "remaining_machine_seconds": 293.53093262499976,
+    "effective_request_cap": 2,
+    "effective_token_cap": 3066,
+    "usage_reported": true,
+    "within_limits": true,
+    "closed": false
+  },
+  "results": [
+    {
+      "candidate": {
+        "id": "clef-4bit",
+        "provider": "clef",
+        "endpoint": "http://127.0.0.1:8000"
+      },
+      "available": true,
+      "provider": "clef",
+      "model": "clef-4bit",
+      "schema_valid": true,
+      "choice": "BLOCK",
+      "confidence": 0.7502,
+      "probabilities": {
+        "AUTO_FIX": 0.0239,
+        "BLOCK": 0.7502,
+        "CONTINUE": 0.0183,
+        "NEEDS_HUMAN": 0.0666,
+        "REPLAN": 0.1304,
+        "RETRY": 0.0106
+      },
+      "input_tokens": 256,
+      "output_tokens": 0,
+      "usage_reported": true,
+      "elapsed_ms": 1598
+    },
+    {
+      "candidate": {
+        "id": "clef-flash-4bit",
+        "provider": "clef",
+        "endpoint": "http://127.0.0.1:8000"
+      },
+      "available": true,
+      "provider": "clef",
+      "model": "clef-flash-4bit",
+      "schema_valid": true,
+      "choice": "BLOCK",
+      "confidence": 0.8285,
+      "probabilities": {
+        "AUTO_FIX": 0.0175,
+        "BLOCK": 0.8285,
+        "CONTINUE": 0.0132,
+        "NEEDS_HUMAN": 0.061,
+        "REPLAN": 0.0649,
+        "RETRY": 0.0149
+      },
+      "input_tokens": 256,
+      "output_tokens": 0,
+      "usage_reported": true,
+      "elapsed_ms": 467
+    }
+  ]
+}

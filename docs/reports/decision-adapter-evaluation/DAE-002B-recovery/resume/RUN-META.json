@@ -1,0 +1,13 @@
+{
+  "attempted": 483,
+  "authorization": "DAE-002B-RESUME-AMENDED",
+  "concurrency": 1,
+  "corpus_sha256": "0296db27e415de9b7eb19d2df3508a43665969164b0cba8eb7fef1f85c99dcfa",
+  "fallback": false,
+  "planned": 483,
+  "prompt_sha256": "a128f3d4d2600ef5b09623648e3e1cb590759a7a978b592adb2be7c9f680173b",
+  "repeat": 0,
+  "resume": true,
+  "retry": false,
+  "split": "heldout"
+}

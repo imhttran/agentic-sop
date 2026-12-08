@@ -1,0 +1,11 @@
+lsof: WARNING: can't stat() smbfs file system /Volumes/.timemachine/ASUSTOR (Time Machine: SMB)._smb._tcp.local./430EEDC3-B9AC-4D5E-B06E-E205AFB946BD/MacBook
+      Output information may be incomplete.
+      assuming "dev=3600001f" from mount table
+COMMAND     PID     USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+oMLX      87620 imhttran   12u  IPv4 0x72ddc95036aff0be      0t0  TCP 127.0.0.1:60429->127.0.0.1:8000 (ESTABLISHED)
+oMLX      87620 imhttran   14u  IPv4 0x81fb745b91abad24      0t0  TCP 127.0.0.1:60511->127.0.0.1:8000 (ESTABLISHED)
+oMLX      87620 imhttran   16u  IPv4 0xdfb082bb77ab55a0      0t0  TCP 127.0.0.1:58804->127.0.0.1:8000 (ESTABLISHED)
+python3.1 87624 imhttran    4u  IPv4 0x423353a3a1865790      0t0  TCP 127.0.0.1:8000 (LISTEN)
+python3.1 87624 imhttran   12u  IPv4 0x29b93458043c9625      0t0  TCP 127.0.0.1:8000->127.0.0.1:60429 (ESTABLISHED)
+python3.1 87624 imhttran   14u  IPv4 0x1bafbf93700774e7      0t0  TCP 127.0.0.1:8000->127.0.0.1:60511 (ESTABLISHED)
+python3.1 87624 imhttran   15u  IPv4 0xafde7d2e3151d957      0t0  TCP 127.0.0.1:8000->127.0.0.1:58804 (ESTABLISHED)

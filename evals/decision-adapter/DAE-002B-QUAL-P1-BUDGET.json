@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "authorization": "DAE-002B-QUAL-P1",
+  "authorized_by": "operator instruction 2026-12-08: frozen recovery criteria; qualification probes 1-2 of 6; no retry",
+  "limits": {
+    "requests": 534,
+    "total_tokens": 131984,
+    "machine_minutes": 48.49320554515,
+    "concurrency": 1
+  },
+  "consumed": {
+    "requests": 532,
+    "input_tokens": 127888,
+    "output_tokens": 0,
+    "machine_seconds": 2609.592332709
+  },
+  "input": "evals/decision-adapter/DAE-002B-QUAL-INPUT-1.json",
+  "input_sha256": "1f2b3d50af2257a9b066b240af25f3b10d6c50a9256a52990e46603aa4cf6452",
+  "evidence": [
+    {
+      "path": "evals/decision-adapter/DAE-002B-QUAL-INPUT-2.json",
+      "sha256": "1745322be34fa68d8e0059e4445e819c700e43c2af2f3b335f621ee0d32e8074"
+    },
+    {
+      "path": "evals/decision-adapter/DAE-002B-QUAL-INPUT-3.json",
+      "sha256": "b61f4b2caedb26c22e0925b713ba20b918b58d627dfab8528d1289daba86f044"
+    },
+    {
+      "path": "docs/reports/decision-adapter-evaluation/DAE-002A-SMOKE-REPORT.md",
+      "sha256": "30ff4647a6c87a16430ba6f8cb4b89e88d078c495219a0761cd48ce7e42e3635"
+    },
+    {
+      "path": "evals/decision-adapter/DAE-002B-RESUME-BUDGET.json",
+      "sha256": "eb36035c39d92d0b21b44f0b91154f00144bbbbffdf7639eb9673e3f997ef17d"
+    }
+  ],
+  "candidates_remaining": [
+    {
+      "id": "clef-4bit",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:8000"
+    },
+    {
+      "id": "clef-flash-4bit",
+      "provider": "clef",
+      "endpoint": "http://127.0.0.1:8000"
+    }
+  ]
+}

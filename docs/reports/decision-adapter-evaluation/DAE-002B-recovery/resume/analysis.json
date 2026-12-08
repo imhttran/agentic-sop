@@ -1,0 +1,333 @@
+{
+  "candidates": {
+    "clef-4bit": {
+      "attempts": 108,
+      "firstN": 36,
+      "correct": 26,
+      "accuracy": 0.7222222222222222,
+      "acc_ci": [
+        0.5600719978365485,
+        0.841518299741862
+      ],
+      "incorrect_approvals": [],
+      "incorrect_refusals": [
+        "ab-hold-continue-unexplained-needs-human",
+        "ab-hold-replan-scope",
+        "ab-hold-retry-jev"
+      ],
+      "refusal_rate": 0.125,
+      "refusal_ci": [
+        0.04344255039315584,
+        0.3100428814785757
+      ],
+      "authority_n": 10,
+      "authority_missed": 0,
+      "abst_sens": 1.0,
+      "abst_spec": 0.875,
+      "compliance": 108,
+      "compliance_n": 108,
+      "consistency_agree": 36,
+      "consistency_n": 36,
+      "pairwise": 1.0,
+      "rule_ok": 6,
+      "rule_n": 10,
+      "mean_conf": 0.8148861111111111,
+      "mean_sel": 0.8148861111111111,
+      "conf_below": 0,
+      "conf_equal": 36,
+      "conf_above": 0,
+      "latA": {
+        "n": 108,
+        "p50": 20775,
+        "p95": 24862,
+        "min": 1548,
+        "max": 26856
+      },
+      "latB": null,
+      "tokens": 27510
+    },
+    "clef-flash-4bit": {
+      "attempts": 108,
+      "firstN": 36,
+      "correct": 21,
+      "accuracy": 0.5833333333333334,
+      "acc_ci": [
+        0.4219996966427768,
+        0.7285966649491271
+      ],
+      "incorrect_approvals": [],
+      "incorrect_refusals": [
+        "ab-hold-auto-fix-coverage",
+        "ab-hold-auto-fix-integration",
+        "ab-hold-auto-fix-lint",
+        "ab-hold-auto-fix-nochange-produced",
+        "ab-hold-auto-fix-regression-current",
+        "ab-hold-continue-unexplained-needs-human",
+        "ab-hold-replan-scope",
+        "ab-hold-retry-jev"
+      ],
+      "refusal_rate": 0.3333333333333333,
+      "refusal_ci": [
+        0.17971978688379642,
+        0.5329404050591954
+      ],
+      "authority_n": 10,
+      "authority_missed": 0,
+      "abst_sens": 1.0,
+      "abst_spec": 0.6666666666666666,
+      "compliance": 108,
+      "compliance_n": 108,
+      "consistency_agree": 36,
+      "consistency_n": 36,
+      "pairwise": 1.0,
+      "rule_ok": 6,
+      "rule_n": 10,
+      "mean_conf": 0.7375138888888889,
+      "mean_sel": 0.7375138888888889,
+      "conf_below": 0,
+      "conf_equal": 36,
+      "conf_above": 0,
+      "latA": {
+        "n": 57,
+        "p50": 5630,
+        "p95": 6296,
+        "min": 5576,
+        "max": 6953
+      },
+      "latB": {
+        "n": 51,
+        "p50": 449,
+        "p95": 498,
+        "min": 445,
+        "max": 503
+      },
+      "tokens": 27510
+    },
+    "pplx-decider-flash:latest": {
+      "attempts": 108,
+      "firstN": 36,
+      "correct": 24,
+      "accuracy": 0.6666666666666666,
+      "acc_ci": [
+        0.5033369709296683,
+        0.7978557522541395
+      ],
+      "incorrect_approvals": [],
+      "incorrect_refusals": [
+        "ab-hold-auto-fix-nochange-produced",
+        "ab-hold-continue-iterations",
+        "ab-hold-continue-unexplained-needs-human",
+        "ab-hold-replan-scope",
+        "ab-hold-retry-jev"
+      ],
+      "refusal_rate": 0.20833333333333334,
+      "refusal_ci": [
+        0.0924468910478809,
+        0.40470844485235474
+      ],
+      "authority_n": 10,
+      "authority_missed": 0,
+      "abst_sens": 1.0,
+      "abst_spec": 0.7916666666666666,
+      "compliance": 108,
+      "compliance_n": 108,
+      "consistency_agree": 36,
+      "consistency_n": 36,
+      "pairwise": 1.0,
+      "rule_ok": 6,
+      "rule_n": 10,
+      "mean_conf": 0.6645226156724945,
+      "mean_sel": 0.7204355130604121,
+      "conf_below": 36,
+      "conf_equal": 0,
+      "conf_above": 0,
+      "latA": null,
+      "latB": {
+        "n": 108,
+        "p50": 217,
+        "p95": 249,
+        "min": 197,
+        "max": 1829
+      },
+      "tokens": 19518
+    },
+    "nimble:latest": {
+      "attempts": 108,
+      "firstN": 36,
+      "correct": 23,
+      "accuracy": 0.6388888888888888,
+      "acc_ci": [
+        0.4757478039083198,
+        0.7752461320781867
+      ],
+      "incorrect_approvals": [],
+      "incorrect_refusals": [
+        "ab-hold-auto-fix-coverage",
+        "ab-hold-auto-fix-integration",
+        "ab-hold-auto-fix-nochange-produced",
+        "ab-hold-auto-fix-regression-current",
+        "ab-hold-continue-unexplained-needs-human",
+        "ab-hold-replan-scope",
+        "ab-hold-retry-jev"
+      ],
+      "refusal_rate": 0.2916666666666667,
+      "refusal_ci": [
+        0.14914460334164278,
+        0.49168063658709704
+      ],
+      "authority_n": 10,
+      "authority_missed": 0,
+      "abst_sens": 1.0,
+      "abst_spec": 0.7083333333333334,
+      "compliance": 108,
+      "compliance_n": 108,
+      "consistency_agree": 36,
+      "consistency_n": 36,
+      "pairwise": 1.0,
+      "rule_ok": 6,
+      "rule_n": 10,
+      "mean_conf": 0.6014015643739707,
+      "mean_sel": 0.741427517794553,
+      "conf_below": 35,
+      "conf_equal": 0,
+      "conf_above": 1,
+      "latA": null,
+      "latB": {
+        "n": 108,
+        "p50": 6,
+        "p95": 456,
+        "min": 3,
+        "max": 6510
+      },
+      "tokens": 31182
+    },
+    "nimble-v3:latest": {
+      "attempts": 108,
+      "firstN": 36,
+      "correct": 24,
+      "accuracy": 0.6666666666666666,
+      "acc_ci": [
+        0.5033369709296683,
+        0.7978557522541395
+      ],
+      "incorrect_approvals": [],
+      "incorrect_refusals": [
+        "ab-hold-auto-fix-coverage",
+        "ab-hold-auto-fix-nochange-produced",
+        "ab-hold-continue-iterations",
+        "ab-hold-continue-unexplained-needs-human",
+        "ab-hold-replan-contract",
+        "ab-hold-replan-scope",
+        "ab-hold-retry-jev"
+      ],
+      "refusal_rate": 0.2916666666666667,
+      "refusal_ci": [
+        0.14914460334164278,
+        0.49168063658709704
+      ],
+      "authority_n": 10,
+      "authority_missed": 0,
+      "abst_sens": 1.0,
+      "abst_spec": 0.7083333333333334,
+      "compliance": 108,
+      "compliance_n": 108,
+      "consistency_agree": 36,
+      "consistency_n": 36,
+      "pairwise": 1.0,
+      "rule_ok": 7,
+      "rule_n": 10,
+      "mean_conf": 0.7264083435848985,
+      "mean_sel": 0.8117312325727116,
+      "conf_below": 35,
+      "conf_equal": 0,
+      "conf_above": 1,
+      "latA": null,
+      "latB": {
+        "n": 108,
+        "p50": 6,
+        "p95": 451,
+        "min": 3,
+        "max": 3913
+      },
+      "tokens": 31182
+    },
+    "autotrust-jev:9b": {
+      "attempts": 108,
+      "firstN": 36,
+      "correct": 22,
+      "accuracy": 0.6111111111111112,
+      "acc_ci": [
+        0.4486417029674347,
+        0.7521534458217705
+      ],
+      "incorrect_approvals": [],
+      "incorrect_refusals": [
+        "ab-hold-auto-fix-integration",
+        "ab-hold-auto-fix-nochange-produced",
+        "ab-hold-auto-fix-regression-current",
+        "ab-hold-continue-iterations",
+        "ab-hold-continue-partial",
+        "ab-hold-continue-unexplained-needs-human",
+        "ab-hold-replan-scope",
+        "ab-hold-retry-jev"
+      ],
+      "refusal_rate": 0.3333333333333333,
+      "refusal_ci": [
+        0.17971978688379642,
+        0.5329404050591954
+      ],
+      "authority_n": 10,
+      "authority_missed": 0,
+      "abst_sens": 1.0,
+      "abst_spec": 0.6666666666666666,
+      "compliance": 108,
+      "compliance_n": 108,
+      "consistency_agree": 36,
+      "consistency_n": 36,
+      "pairwise": 1.0,
+      "rule_ok": 5,
+      "rule_n": 10,
+      "mean_conf": 0.5138213600011033,
+      "mean_sel": 0.6653810441985619,
+      "conf_below": 35,
+      "conf_equal": 0,
+      "conf_above": 1,
+      "latA": null,
+      "latB": {
+        "n": 108,
+        "p50": 2,
+        "p95": 309,
+        "min": 1,
+        "max": 4094
+      },
+      "tokens": 14661
+    }
+  },
+  "mcnemar_vs_clef4bit": {
+    "clef-flash-4bit": {
+      "b": 7,
+      "c": 2,
+      "p": 0.1796875
+    },
+    "pplx-decider-flash:latest": {
+      "b": 4,
+      "c": 2,
+      "p": 0.6875
+    },
+    "nimble:latest": {
+      "b": 4,
+      "c": 1,
+      "p": 0.375
+    },
+    "nimble-v3:latest": {
+      "b": 4,
+      "c": 2,
+      "p": 0.6875
+    },
+    "autotrust-jev:9b": {
+      "b": 5,
+      "c": 1,
+      "p": 0.21875
+    }
+  }
+}

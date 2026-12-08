@@ -578,6 +578,11 @@ against the general-purpose cloud-model evaluation.
   threshold applicability, and the operator packet are in
   [DAE-002B-HELD-OUT-READINESS.md](DAE-002-READINESS/DAE-002B-HELD-OUT-READINESS.md) and
   [DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md](DAE-002-READINESS/DAE-002B-OPERATOR-AUTHORIZATION-PACKET.md).
+- **Result (DAE-002B, held-out):** complete 2026-12-08 (648/648 attempts after a
+  controlled oMLX restart and exact resume). All six pass T1/T2/T3/T5; every
+  candidate exceeds T4's 5% incorrect-refusal bound. Report:
+  [DAE-002B-HELD-OUT-REPORT.md](../reports/decision-adapter-evaluation/DAE-002B-HELD-OUT-REPORT.md).
+  DAE-003–DAE-008 remain unauthorized.
 - **Supplemental candidate (clef:27b-cloud):** introduced after DAE-002A and
   prepared, not authorized. C0/C1/C2 budget files and the readiness/packet are in
   [DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md](DAE-002-READINESS/DAE-SUPPLEMENTAL-CLEF-27B-CLOUD-READINESS.md).

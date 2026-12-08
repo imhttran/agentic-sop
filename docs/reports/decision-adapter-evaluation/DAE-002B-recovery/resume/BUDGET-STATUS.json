@@ -1,0 +1,113 @@
+{
+  "authorization": "DAE-002B-RESUME-AMENDED",
+  "started_at": "2026-12-08T16:34:07Z",
+  "finished_at": "2026-12-08T16:35:53Z",
+  "candidates": [
+    {
+      "candidate": {
+        "id": "clef-4bit",
+        "provider": "clef",
+        "endpoint": "http://127.0.0.1:8000"
+      },
+      "available": true,
+      "splits": [
+        "heldout"
+      ]
+    },
+    {
+      "candidate": {
+        "id": "clef-flash-4bit",
+        "provider": "clef",
+        "endpoint": "http://127.0.0.1:8000"
+      },
+      "available": true,
+      "splits": [
+        "heldout"
+      ]
+    },
+    {
+      "candidate": {
+        "id": "pplx-decider-flash:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "available": true,
+      "splits": [
+        "heldout"
+      ]
+    },
+    {
+      "candidate": {
+        "id": "nimble:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "available": true,
+      "splits": [
+        "heldout"
+      ]
+    },
+    {
+      "candidate": {
+        "id": "nimble-v3:latest",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "available": true,
+      "splits": [
+        "heldout"
+      ]
+    },
+    {
+      "candidate": {
+        "id": "autotrust-jev:9b",
+        "provider": "nimble",
+        "endpoint": "http://127.0.0.1:11434"
+      },
+      "available": true,
+      "splits": [
+        "heldout"
+      ]
+    }
+  ],
+  "completed": true,
+  "budget_error": false,
+  "no_retry": true,
+  "no_fallback": true,
+  "resume": true,
+  "budget_summary": {
+    "authorization": "DAE-002B-RESUME-AMENDED",
+    "limits": {
+      "requests": 1037,
+      "total_tokens": 335780,
+      "machine_minutes": 103.49320554515,
+      "concurrency": 1
+    },
+    "historical": {
+      "requests": 538,
+      "input_tokens": 129430,
+      "output_tokens": 0,
+      "machine_seconds": 2616.061400084
+    },
+    "current": {
+      "requests": 483,
+      "input_tokens": 109455,
+      "output_tokens": 0,
+      "machine_seconds": 105.425458333
+    },
+    "combined": {
+      "requests": 1021,
+      "input_tokens": 238885,
+      "output_tokens": 0,
+      "machine_seconds": 2721.486858417
+    },
+    "remaining_requests": 16,
+    "remaining_tokens": 96895,
+    "remaining_machine_seconds": 3488.1054742920005,
+    "effective_request_cap": 499,
+    "effective_token_cap": 206350,
+    "usage_reported": true,
+    "within_limits": true,
+    "closed": false
+  }
+}
