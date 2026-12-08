@@ -64,6 +64,13 @@ Prerequisites:
 **Phase 2 is independently authorizable** but should follow Phase 1 so its
 instrumentation is already validated.
 
+> **Assessor status (superseding, 2026-12-07):** the current independent assessor is
+> `gpt-oss:120b-cloud` (superseding `kimi-k3:cloud` and `claude-opus-5-5`). Cost pricing:
+> input \$0.15/M, cached input \$0.014/M, output \$0.60/M. See
+> [`docs/reports/MAOP-005-ASSESSOR-AND-COST-UPDATE.md`](../reports/MAOP-005-ASSESSOR-AND-COST-UPDATE.md).
+> CP1 remains authorized-but-blocked and is not restarted pending budget enforcement,
+> baseline equivalence, and revised resource authorization.
+
 ## What authorizes what
 
 - CP1: only the four Phase 1 A/B executions.
