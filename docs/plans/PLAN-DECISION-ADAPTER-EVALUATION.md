@@ -691,23 +691,25 @@ DAE-001 used 2 of the 7 authorized inference requests and 306 of the 14,336
 authorized total tokens; the remaining 5 requests are reserved for the other
 candidates. The combined 7-request DAE-001 ceiling is unchanged.
 
-**Enforcement mechanism (pre-execution deliverable, not implemented here).** An
+**Enforcement mechanism (implemented in `internal/deceleval/dae`).** An
 evaluation-only adapter around the existing `internal/perf` budget primitives
 (`SOP_AGENT_MAX_REQUESTS`, `SOP_AGENT_MAX_TOTAL_TOKENS`,
 `perf.CheckRequestBudget`, `perf.CheckTokenBudget`) that:
 
 - creates a stage-scoped `perf.Usage` collector and sets the stage caps;
-- calls the existing budget checks before each `clef.DecideOnce` / nimble call;
+- calls the existing budget checks before each `clef`/`nimble` provider call;
 - records reported usage with `perf.AddUsageWithReport`;
-- applies the wall-clock deadline and memory sampling;
+- applies the machine-time cap; memory is observed externally;
 - writes `BUDGET-STATUS.json` and never deletes or rewrites existing evidence;
 - has a documented kill switch and no automatic resume.
 
 It introduces no second budget counter, env var, or budget package. It is not a
 production adapter and changes no default. The MAOP-005 CP1 remediation
 (`internal/perf`, commits `20530171`/`0fd98dce`) is the dependency; if its
-semantics change, revalidate. Until the adapter exists and passes a dry run with
-no inference, the live run is **not authorized**.
+semantics change, revalidate. The adapter is implemented and has passed a dry
+run with no inference; the live run remains blocked until this change is merged
+and the DAE-001 completion authorization is confirmed. Design and test detail:
+[DAE-001-BUDGET-INTEGRATION.md](DAE-001-BUDGET-INTEGRATION.md).
 
 ## 10. Separation from the general-purpose cloud-model evaluation and MAOP-005
 

@@ -252,9 +252,10 @@ separate design and authorization.
    eligible set until a bounded DAE-001 probe is authorized.
 3. **Native JEV analyzer suitability is not evaluated.** It is a separate
    candidate/track; the decision-interface pass does not establish it.
-4. **The eval-only `internal/perf` budget adapter is not implemented or
-   dry-run verified.** DAE-001 was manually counted (2 of 7 requests); DAE-002+
-   remains blocked until the existing budget primitive wraps the decision calls.
+4. **The eval-only `internal/perf` budget adapter is implemented and
+   dry-run verified, but merge/verification is pending.** DAE-001 was manually
+   counted (2 of 7 requests); DAE-002+ remains blocked until the change is
+   merged and the DAE-001 completion authorization is confirmed.
 5. **Cost basis is not supplied.** Cost per decision will be `UNAVAILABLE`
    unless the operator provides a dated host-cost basis.
 6. **Thresholds and stage budgets are not signed.**
