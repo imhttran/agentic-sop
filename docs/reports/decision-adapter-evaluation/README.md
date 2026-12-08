@@ -1,8 +1,9 @@
 # Decision-adapter evaluation reports
 
-**Status:** DAE-001 is **COMPLETE** (six-model compatibility). DAE-002–DAE-008
-remain **NOT AUTHORIZED**. No accuracy, performance, fallback, or recommendation
-result exists yet.
+**Status:** DAE-001 is **COMPLETE** (six-model compatibility). **DAE-002A (smoke)
+is COMPLETE**; its findings are not held-out evidence. **DAE-002B (held-out),
+DAE-003–DAE-008, native JEV, and Track D remain NOT AUTHORIZED.** No performance,
+fallback, or recommendation result exists yet.
 
 | Artifact | Content |
 | --- | --- |
@@ -12,6 +13,8 @@ result exists yet.
 | [DAE-001-autotrust-jev-9b/README.md](DAE-001-autotrust-jev-9b/README.md) | Earlier AutoTrust SystemOne probe; raw and normalized evidence, fail-closed controls. |
 | [DAE-002 readiness](../../plans/DAE-002-READINESS/README.md) | **Prepared, not authorized**: accuracy/safety readiness — eligible candidates, frozen configuration, threshold packet, resource allocation, prerequisites, operator authorization. |
 | [DAE-002-RUNNER-PREREQUISITES.md](DAE-002-RUNNER-PREREQUISITES.md) | **P1–P7 implemented, deterministically verified; no live run**: provider selection, repeats+consistency, budget wiring, DAE-002A budget, aggregation, `UNAVAILABLE` handling, smoke→held-out gate, exact 2A command, blockers. |
+| [DAE-002A-SMOKE-REPORT.md](DAE-002A-SMOKE-REPORT.md) | **DAE-002A smoke COMPLETE (not held-out)**: per-model accuracy, safety, refusals, compliance, consistency, calibration, latency caveats, threshold dispositions, uncertainty, and DAE-002B eligibility recommendation. |
+| [DAE-002A-smoke/README.md](DAE-002A-smoke/README.md) | DAE-002A evidence index: 360 attempts, summaries, budget status, run metadata, preflight snapshot, `SHA256SUMS`. |
 
 This directory is separate from `docs/reports/decision-model/` (the completed
 DME results) and from the MAOP-005 general-purpose cloud-model evaluation.

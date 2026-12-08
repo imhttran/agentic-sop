@@ -1,9 +1,10 @@
 # DAE-002 readiness — accuracy and safety
 
-**Status:** **PREPARED — NOT AUTHORIZED.** DAE-001 is **COMPLETE** (six-model
-compatibility) and is accepted, not repeated here. **DAE-002 live execution is
-NOT authorized.** DAE-003 through DAE-008 remain **NOT AUTHORIZED**. Native JEV
-analyzer evaluation remains a separate, unauthorized track.
+**Status:** **DAE-002A (smoke) COMPLETE — NOT HELD-OUT EVIDENCE.** DAE-001 is
+**COMPLETE** (six-model compatibility) and is accepted, not repeated. **DAE-002B
+(held-out) is NOT authorized**; DAE-003 through DAE-008 remain **NOT
+AUTHORIZED**. Native JEV analyzer evaluation remains a separate, unauthorized
+track. DAE-002A result: [DAE-002A-SMOKE-REPORT.md](../../reports/decision-adapter-evaluation/DAE-002A-SMOKE-REPORT.md).
 
 This directory contains **readiness material only**. No inference request, model
 pull, model load, or compatibility probe was performed while preparing it. No

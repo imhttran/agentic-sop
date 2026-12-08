@@ -67,25 +67,26 @@ It does **not** authorize:
 
 | Field                                             | Value                                                                                                                |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Operator                                          | ______________________________                                                                                       |
-| Date                                              | ______________________________                                                                                       |
-| DAE-002 authorization id                          | `DAE-002`                                                                                                            |
-| Budget file (path + SHA-256)                      | ______________________________                                                                                       |
-| Threshold packet approved (Y/N)                   | ______________________________                                                                                       |
-| Cost basis (path + date)                          | ______________________________ / `UNAVAILABLE`                                                                       |
-| Config snapshot (path + hash)                     | ______________________________                                                                                       |
+| Operator                                          | Tom Tran                                                                                                             |
+| Date                                              | 2026-12-08                                                                                                           |
+| DAE-002 authorization id                          | `DAE-002A`                                                                                                           |
+| Budget file (path + SHA-256)                      | `evals/decision-adapter/DAE-002-BUDGET.json` / `cf596e9b7e1f9a9fe309ce1e3853432a2d7a4e339281504e955adf728a42730e` |
+| Threshold packet approved (Y/N)                   | **Y — T1–T7 frozen** (see [T1-T7-OPERATOR-DECISION-PACKET.md](T1-T7-OPERATOR-DECISION-PACKET.md))                     |
+| Cost basis (path + date)                          | `UNAVAILABLE` (local set; no dated host-cost basis)                                                                  |
+| Config snapshot (path + hash)                     | `.agent-sdlc/config.yaml` unchanged; base `9db075f7`                                                                 |
 | DAE-001 accepted (not repeated)                   | ☑ 7/7 requests, 1,660 tokens, 20.25 s                                                                                |
 | Eligible set frozen                               | `clef-4bit`, `clef-flash-4bit`, `pplx-decider-flash:latest`, `nimble:latest`, `nimble-v3:latest`, `autotrust-jev:9b` |
-| Primary baseline frozen                           | `clef-4bit` ☐                                                                                                        |
-| Fallback baseline frozen                          | `pplx-decider-flash:latest` ☐                                                                                        |
-| Bounded initial **2A** authorized (≤380 requests) | ☐                                                                                                                    |
+| Primary baseline frozen                           | `clef-4bit` ☑                                                                                                        |
+| Fallback baseline frozen                          | `pplx-decider-flash:latest` ☑                                                                                        |
+| Bounded initial **2A** authorized (≤380 requests) | ☑ 2026-12-08                                                                                                         |
 | Held-out **2B** authorized (≤670 requests)        | ☐ **not granted by 2A**                                                                                              |
-| DAE-003–DAE-008 acknowledged **not authorized**   | ☐                                                                                                                    |
-| Native JEV acknowledged **not authorized**        | ☐                                                                                                                    |
-| MAOP-005 separation confirmed                     | ☐                                                                                                                    |
-| Stop-condition acknowledgment                     | ☐                                                                                                                    |
-| Evidence-retention acknowledgment                 | ☐                                                                                                                    |
-| Signature                                         | ______________________________                                                                                       |
+| DAE-003–DAE-008 acknowledged **not authorized**   | ☑                                                                                                                    |
+| Native JEV acknowledged **not authorized**        | ☑                                                                                                                    |
+| MAOP-005 separation confirmed                     | ☑ (no local MAOP-005/cloud-model workload active at dispatch)                                                        |
+| Stop-condition acknowledgment                     | ☑                                                                                                                    |
+| Evidence-retention acknowledgment                 | ☑                                                                                                                    |
+| Signature                                         | Tom Tran (operator instruction 2026-12-08)                                                                           |
+| Decision memory id                                | `707fce5689b05db77114b20ba7202e335d819e2b76b84f5557b4defc7a0b6db1`                                                 |
 
 ## 5. What the operator must decide
 

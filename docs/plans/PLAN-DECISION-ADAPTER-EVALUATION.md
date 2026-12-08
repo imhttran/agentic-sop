@@ -569,6 +569,11 @@ against the general-purpose cloud-model evaluation.
   [DAE-002-READINESS/](DAE-002-READINESS/README.md). DAE-002 live execution still
   requires a signed authorization, a frozen budget, merged prerequisites, and a
   separate run authorization.
+- **Result (DAE-002A, smoke):** complete 2026-12-08 (360 requests, 84,120 input
+  tokens, 190.64 s, N=1, no retry/fallback). Report:
+  [DAE-002A-SMOKE-REPORT.md](../reports/decision-adapter-evaluation/DAE-002A-SMOKE-REPORT.md).
+  Smoke findings are not held-out evidence; DAE-002B and DAE-003–DAE-008 remain
+  unauthorized.
 
 ### DAE-003 — Performance
 
