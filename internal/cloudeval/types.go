@@ -352,9 +352,16 @@ type Record struct {
 	// ValidationSource records how the required validation policy was established
 	// for a Lane A mutation.
 	ValidationSource string `json:"validation_source,omitempty"`
-	// UsageSource names where the usage account came from (stdout or the child's
-	// persisted metrics.json). Empty means no usage evidence was recovered.
+	// UsageSource names where the usage account came from (provider_response,
+	// child_stdout, child_metrics, conservative_bound, zero_dispatch, or
+	// unavailable). Exactly one category is set on every record.
 	UsageSource string `json:"usage_source,omitempty"`
+	// ClassificationKind is the child's own typed failure classification kind. It is
+	// structured evidence; the failure class is derived from it, never from output
+	// text.
+	ClassificationKind string `json:"classification_kind,omitempty"`
+	// ClassificationReason is the bounded reason that accompanied the kind.
+	ClassificationReason string `json:"classification_reason,omitempty"`
 	// FailureClass distinguishes a pre-dispatch configuration failure from a
 	// provider availability failure, a model execution failure, an acceptance
 	// failure, or success. It is set only from measured evidence.

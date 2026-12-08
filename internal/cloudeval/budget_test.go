@@ -11,9 +11,18 @@ func TestStageBudgets(t *testing.T) {
 		stage Stage
 		want  Budget
 	}{
-		{StageSmoke, Budget{Executions: 21, Requests: 150, Tokens: 2_400_000, CostUSD: 1.20, WallClock: 6 * time.Hour}},
-		{StageScreening, Budget{Executions: 98, Requests: 510, Tokens: 9_700_000, CostUSD: 4.50, WallClock: 22 * time.Hour}},
-		{StageHeldout, Budget{Executions: 108, Requests: 675, Tokens: 12_300_000, CostUSD: 21.40, WallClock: 26 * time.Hour}},
+		{StageSmoke, Budget{
+			Executions: 21, Requests: 150, Tokens: 2_400_000,
+			InputTokens: 1_540_000, OutputTokens: 329_000, CostUSD: 1.20, WallClock: 6 * time.Hour,
+		}},
+		{StageScreening, Budget{
+			Executions: 98, Requests: 510, Tokens: 9_700_000,
+			InputTokens: 6_580_000, OutputTokens: 1_162_000, CostUSD: 4.50, WallClock: 22 * time.Hour,
+		}},
+		{StageHeldout, Budget{
+			Executions: 108, Requests: 675, Tokens: 12_300_000,
+			InputTokens: 8_190_000, OutputTokens: 1_584_000, CostUSD: 21.40, WallClock: 26 * time.Hour,
+		}},
 	}
 	for _, tc := range cases {
 		got, err := StageBudget(tc.stage)
@@ -125,5 +134,29 @@ func TestHistoricalSeedConsumesSlot(t *testing.T) {
 	first.Settle(Budget{Executions: 1, Requests: 3, Tokens: 100, CostUSD: 0.1, WallClock: time.Second})
 	if _, err := e.Reserve(Budget{Executions: 1, Requests: 1, Tokens: 1, CostUSD: 0.1, WallClock: time.Second}); err == nil {
 		t.Fatal("third execution must exceed the two-attempt ceiling")
+	}
+}
+
+// TestSeparateTokenCeilings proves input and output tokens are enforced as their
+// own pre-dispatch ceilings, not only as a combined total.
+func TestSeparateTokenCeilings(t *testing.T) {
+	limit := Budget{Executions: 2, Requests: 10, Tokens: 1_000_000, InputTokens: 600, OutputTokens: 400, CostUSD: 10, WallClock: time.Hour}
+	e := NewEnforcer(limit, nil)
+	_, err := e.Reserve(Budget{Executions: 1, Requests: 1, Tokens: 700, InputTokens: 650, OutputTokens: 50, CostUSD: 0.1, WallClock: time.Minute})
+	var budgetErr *ErrorBudget
+	if !errors.As(err, &budgetErr) || budgetErr.Field != "input_tokens" {
+		t.Fatalf("error = %v, want an input_tokens budget error", err)
+	}
+
+	e = NewEnforcer(limit, nil)
+	_, err = e.Reserve(Budget{Executions: 1, Requests: 1, Tokens: 700, InputTokens: 300, OutputTokens: 450, CostUSD: 0.1, WallClock: time.Minute})
+	if !errors.As(err, &budgetErr) || budgetErr.Field != "output_tokens" {
+		t.Fatalf("error = %v, want an output_tokens budget error", err)
+	}
+
+	// Within both separate ceilings, the reservation is accepted.
+	e = NewEnforcer(limit, nil)
+	if _, err := e.Reserve(Budget{Executions: 1, Requests: 1, Tokens: 700, InputTokens: 500, OutputTokens: 200, CostUSD: 0.1, WallClock: time.Minute}); err != nil {
+		t.Fatalf("reservation within the separate ceilings: %v", err)
 	}
 }

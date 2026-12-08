@@ -137,12 +137,29 @@ type mockOllama struct {
 	input    int
 	output   int
 	impl     int
+	// patchPath and patchContent are the file the mock writes on its first
+	// implementation turn. They default to the SMK-IMP-01 fixture patch.
+	patchPath    string
+	patchContent string
+	// plan is the plan document the mock returns for a PLAN capability.
+	plan string
 }
 
 func (m *mockOllama) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	body := make([]byte, 1<<20)
 	n, _ := r.Body.Read(body)
 	text := string(body[:n])
+
+	patchPath, patchContent, plan := m.patchPath, m.patchContent, m.plan
+	if patchPath == "" {
+		patchPath = "client.go"
+	}
+	if patchContent == "" {
+		patchContent = retryClientSource
+	}
+	if plan == "" {
+		plan = qualificationPlan
+	}
 
 	m.mu.Lock()
 	m.requests++
@@ -152,7 +169,7 @@ func (m *mockOllama) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var toolCalls []any
 	switch {
 	case strings.Contains(text, "Capability: PLAN"):
-		content = qualificationPlan
+		content = plan
 	case strings.Contains(text, "Capability: REVIEW"):
 		content = qualificationReview
 	default:
@@ -162,11 +179,11 @@ func (m *mockOllama) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				"id": "call_1", "type": "function",
 				"function": map[string]any{
 					"name":      "write_file",
-					"arguments": map[string]any{"path": "client.go", "content": retryClientSource},
+					"arguments": map[string]any{"path": patchPath, "content": patchContent},
 				},
 			}}
 		} else {
-			content = `{"status":"completed","summary":"added bounded retry","changes_expected":true}`
+			content = `{"status":"completed","summary":"applied the requested change","changes_expected":true}`
 		}
 	}
 	m.mu.Unlock()
@@ -289,7 +306,7 @@ func TestLaneAGovernedLifecycleEndToEnd(t *testing.T) {
 	}
 
 	// 4. Usage is attributed to the child's real report, not inferred.
-	if !res.UsageReported || res.UsageSource != usageSourceStdout {
+	if !res.UsageReported || res.UsageSource != UsageSourceChildStdout {
 		t.Fatalf("usage = reported:%t source:%q, want the child's stdout report", res.UsageReported, res.UsageSource)
 	}
 	requests, input, output := fake.totals()

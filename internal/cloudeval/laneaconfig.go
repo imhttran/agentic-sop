@@ -18,7 +18,15 @@ import (
 // LaneAConfigRevision names the Lane A harness configuration a record was produced
 // under. A record carries it so results from different harness configurations are
 // never silently combined into one comparison.
-const LaneAConfigRevision = "lanea-validation-v1"
+//
+// Revision history:
+//   - lanea-validation-v1: deterministic validation policy written from the frozen
+//     fixture; usage recovered from the child's persisted metrics; conservative
+//     bounds for unknown usage.
+//   - lanea-validation-v2: failure classification from the child's persisted typed
+//     classification (no free-text substring matching), and usage provenance on
+//     every lane. Acceptance, token, and cost accounting are unchanged.
+const LaneAConfigRevision = "lanea-validation-v2"
 
 // ensureValidationConfig makes the materialized fixture a project SOP can verify.
 //
@@ -147,29 +155,39 @@ func shellQuote(arg string) string {
 	return "'" + strings.ReplaceAll(arg, "'", `'\''`) + "'"
 }
 
-// childUsageSource names where a Lane A execution's usage came from.
+// Usage provenance. Every record carries exactly one of these, so a measured
+// value is never confused with a conservative bound or with an absent report.
 const (
-	usageSourceStdout  = "stdout"
-	usageSourceMetrics = "metrics.json"
+	// UsageSourceProvider is usage the provider reported for an in-process call.
+	UsageSourceProvider = "provider_response"
+	// UsageSourceChildStdout is the Lane A child's structured report.
+	UsageSourceChildStdout = "child_stdout"
+	// UsageSourceChildMetrics is usage recovered from the child's persisted run
+	// metrics when its structured document was absent.
+	UsageSourceChildMetrics = "child_metrics"
+	// UsageSourceConservativeBound is the reserved allowance charged for unknown
+	// usage. It is never a measurement.
+	UsageSourceConservativeBound = "conservative_bound"
+	// UsageSourceZeroDispatch records an established no-dispatch failure.
+	UsageSourceZeroDispatch = "zero_dispatch"
+	// UsageSourceUnavailable records usage that could neither be measured nor
+	// bounded.
+	UsageSourceUnavailable = "unavailable"
 )
 
-// recoverChildUsage reads the usage the child SOP process persisted beside its run
-// artifacts. The child reports usage in the structured stdout document on a normal
-// run; when it terminates abnormally that document may be absent or partial, but
-// the run's metrics.json is written even on the failure path.
-//
-// The materialized workdir is used by exactly one prompt invocation, so the run
-// directories belong to this execution. When several exist they are ordered by
-// their (timestamp-shaped) run id and the newest is used, which is deterministic
-// and independent of filesystem timestamps.
-func recoverChildUsage(workdir, wantRunID string) (perf.Tokens, string, bool, error) {
+// selectPromptRunDir selects the child prompt run directory for this workdir. The
+// materialized workdir is used by exactly one prompt invocation, so the run
+// directories belong to this execution; when several exist they are ordered by
+// their timestamp-shaped run id and the newest is used, which is deterministic and
+// independent of filesystem timestamps. A wanted id always wins when present.
+func selectPromptRunDir(workdir, wantRunID string) (string, bool, error) {
 	base := filepath.Join(workdir, ".agent-sdlc", "runs", "prompts")
 	entries, err := os.ReadDir(base)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return perf.Tokens{}, "", false, nil
+			return "", false, nil
 		}
-		return perf.Tokens{}, "", false, err
+		return "", false, err
 	}
 	var dirs []string
 	for _, e := range entries {
@@ -179,12 +197,11 @@ func recoverChildUsage(workdir, wantRunID string) (perf.Tokens, string, bool, er
 		dirs = append(dirs, e.Name())
 	}
 	if len(dirs) == 0 {
-		return perf.Tokens{}, "", false, nil
+		return "", false, nil
 	}
 	sort.Strings(dirs)
-	want := strings.TrimSpace(wantRunID)
 	chosen := dirs[len(dirs)-1]
-	if want != "" {
+	if want := strings.TrimSpace(wantRunID); want != "" {
 		for _, name := range dirs {
 			if name == want {
 				chosen = name
@@ -192,7 +209,19 @@ func recoverChildUsage(workdir, wantRunID string) (perf.Tokens, string, bool, er
 			}
 		}
 	}
-	path := filepath.Join(base, chosen, "metrics.json")
+	return filepath.Join(base, chosen), true, nil
+}
+
+// recoverChildUsage reads the usage the child SOP process persisted beside its run
+// artifacts. The child reports usage in the structured stdout document on a normal
+// run; when it terminates abnormally that document may be absent or partial, but
+// the run's metrics.json is written even on the failure path.
+func recoverChildUsage(workdir, wantRunID string) (perf.Tokens, string, bool, error) {
+	dir, ok, err := selectPromptRunDir(workdir, wantRunID)
+	if err != nil || !ok {
+		return perf.Tokens{}, "", false, err
+	}
+	path := filepath.Join(dir, "metrics.json")
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -207,7 +236,7 @@ func recoverChildUsage(workdir, wantRunID string) (perf.Tokens, string, bool, er
 		return perf.Tokens{}, "", false, fmt.Errorf("lane A usage: %s: %w", path, err)
 	}
 	if len(doc.Tokens) == 0 {
-		return perf.Tokens{}, usageSourceMetrics, false, nil
+		return perf.Tokens{}, UsageSourceChildMetrics, false, nil
 	}
 	var total perf.Tokens
 	for _, t := range doc.Tokens {
@@ -216,5 +245,42 @@ func recoverChildUsage(workdir, wantRunID string) (perf.Tokens, string, bool, er
 		total.Output += t.Output
 		total.UnreportedCalls += t.UnreportedCalls
 	}
-	return total, usageSourceMetrics, true, nil
+	return total, UsageSourceChildMetrics, true, nil
+}
+
+// childClassification is the child's own typed failure classification, read from
+// the run artifact SOP persists on a failed run. It is structured evidence: the
+// evaluation never infers a failure class from free-form output text.
+type childClassification struct {
+	Kind   string
+	Reason string
+	Found  bool
+}
+
+// recoverChildClassification reads the persisted classification artifact. The
+// artifact embeds failure.Classification at the top level (kind, disposition,
+// confidence, reason), so a small local shape avoids coupling to the autonomy
+// section.
+func recoverChildClassification(workdir, wantRunID string) (childClassification, error) {
+	dir, ok, err := selectPromptRunDir(workdir, wantRunID)
+	if err != nil || !ok {
+		return childClassification{}, err
+	}
+	path := filepath.Join(dir, "classification.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return childClassification{}, nil
+		}
+		return childClassification{}, fmt.Errorf("lane A classification: %w", err)
+	}
+	var doc struct {
+		Kind   string `json:"kind"`
+		Reason string `json:"reason"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return childClassification{}, fmt.Errorf("lane A classification: %s: %w", path, err)
+	}
+	kind := strings.TrimSpace(doc.Kind)
+	return childClassification{Kind: kind, Reason: doc.Reason, Found: kind != ""}, nil
 }

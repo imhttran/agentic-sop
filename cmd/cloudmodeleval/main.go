@@ -51,10 +51,13 @@ func run(args []string) int {
 	timeout := fs.Duration("timeout", 20*time.Minute, "per-request provider timeout")
 	executionLimit := fs.Int("execution-limit", 0, "override the stage execution-attempt ceiling (amendment only)")
 	requestLimit := fs.Int("request-limit", 0, "override the stage request ceiling (amendment only)")
-	tokenLimit := fs.Int("token-limit", 0, "override the stage token ceiling (amendment only)")
+	tokenLimit := fs.Int("token-limit", 0, "override the stage total-token ceiling (amendment only)")
+	inputTokenLimit := fs.Int("input-token-limit", 0, "override the stage input-token ceiling (amendment only)")
+	outputTokenLimit := fs.Int("output-token-limit", 0, "override the stage output-token ceiling (amendment only)")
 	costLimit := fs.Float64("cost-limit", 0, "override the stage estimated-cost ceiling (amendment only)")
 	wallLimit := fs.Duration("wall-limit", 0, "override the stage wall-clock ceiling (amendment only)")
 	historyPath := fs.String("history", "", "JSONL ledger of prior attempts to reconcile before dispatch")
+	historySeed := fs.Bool("history-seed", true, "commit -history consumption to the stage enforcer (false: use -history only for duplicate detection)")
 	sopBinary := fs.String("sop-binary", "", "absolute path to the SOP child binary")
 	sourceRevision := fs.String("source-revision", "", "expected VCS revision for the harness and child binary")
 	workloadsFlag := fs.String("workloads", "", "comma-separated workload IDs (Cartesian with -models)")
@@ -149,6 +152,12 @@ func run(args []string) int {
 	if *tokenLimit > 0 {
 		budget.Tokens = *tokenLimit
 	}
+	if *inputTokenLimit > 0 {
+		budget.InputTokens = *inputTokenLimit
+	}
+	if *outputTokenLimit > 0 {
+		budget.OutputTokens = *outputTokenLimit
+	}
 	if *costLimit > 0 {
 		budget.CostUSD = *costLimit
 	}
@@ -226,7 +235,12 @@ func run(args []string) int {
 		fail("history reconcile", err)
 		return 1
 	}
-	enforcer.Seed(ledger.Budget())
+	if seedHistoricalConsumption(enforcer, ledger, *historySeed) {
+		fmt.Printf("history seeded: attempts=%d requests=%d tokens=%d cost=$%.4f\n",
+			ledger.Attempts, ledger.Requests, ledger.InputTokenUpperBound+ledger.OutputTokenUpperBound, ledger.CostUpperBoundUSD)
+	} else {
+		fmt.Println("history not seeded: prior consumption is used for duplicate detection only")
+	}
 
 	plan, err := parsePairs(*pairsFlag)
 	if err != nil {
@@ -493,6 +507,19 @@ func checkDuplicates(history []cloudeval.Record, plan []execPair, currentDigest,
 		planned[key] = true
 	}
 	return nil
+}
+
+// seedHistoricalConsumption commits a prior stage's reconciled consumption to the
+// current stage enforcer. It is skipped when -history-seed=false, so history can
+// be used only for duplicate detection without transferring an earlier stage's
+// allocation into this stage's ceilings. Stage limits and cumulative campaign
+// limits are therefore independent.
+func seedHistoricalConsumption(e *cloudeval.Enforcer, l cloudeval.Ledger, seed bool) bool {
+	if !seed {
+		return false
+	}
+	e.Seed(l.Budget())
+	return true
 }
 
 func loadHistoryRecords(csv string) ([]cloudeval.Record, error) {
